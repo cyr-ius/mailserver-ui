@@ -108,6 +108,10 @@ Seeded on first boot, then edited from the UI (Settings → Mail connector).
 | `RATE_LIMIT_LOGIN_WINDOW_SECONDS` | `300`             | Window for those attempts.                        |
 | `RATE_LIMIT_LOGIN_PATH`           | `/api/auth/login` | Path the stricter login budget applies to.        |
 
+The counters are kept in the database, so every Uvicorn worker shares them: the
+limits apply to the whole application, not to each worker. Once the login
+budget is spent, the address is blocked until its window ends (`Retry-After`).
+
 ## OIDC / SSO
 
 OIDC is managed from **Settings → OIDC / SSO** in the UI and stored in the

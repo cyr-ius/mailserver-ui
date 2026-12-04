@@ -55,6 +55,8 @@ select = ["E", "F", "W", "I", "B", "C4", "UP"]
 python_version = "3.14"
 strict = true
 ignore_missing_imports = true
+# Alembic revisions are generated code (sqlmodel column types are untyped).
+exclude = ["backend/app/migrations/versions/"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]

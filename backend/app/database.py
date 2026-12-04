@@ -120,6 +120,7 @@ def register_models() -> None:
         mail_models,
         pat_models,
         pending_action_models,
+        rate_limit_models,
         settings_models,
         user_models,
     )
