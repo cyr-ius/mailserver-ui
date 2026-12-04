@@ -46,6 +46,30 @@ AI agents **must not**:
 - bypass failing validation checks;
 - create duplicated implementations when an existing component can be extended.
 
+## Security invariants
+
+Each invariant is tested once, next to the module that guarantees it. A change
+that breaks one must not weaken its test: fix the change.
+
+| Invariant                                                                                          | Test                            |
+| -------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Every API route outside the public list rejects an anonymous caller (401).                         | `tests/test_depends.py`         |
+| Admin routes reject guests and mailbox managers, manager routes reject guests (403).               | `tests/test_depends.py`         |
+| Token management refuses personal access tokens: a stolen PAT cannot mint or revoke tokens.        | `tests/test_depends.py`         |
+| A deactivated account loses its sessions at once.                                                  | `tests/test_depends.py`         |
+| A failed login does not tell whether the account exists or is deactivated.                         | `tests/test_auth.py`            |
+| The session cookie is `HttpOnly`.                                                                  | `tests/test_auth.py`            |
+| State-changing requests with the session cookie, and the login, require the CSRF header.           | `tests/test_security.py`        |
+| Rate limits, login block included, are shared by every worker and per client address.              | `tests/test_security.py`        |
+| Secrets (`SECRET_KEY`, OIDC client secret, SMTP password) never show in a repr or a log.           | `tests/test_config.py`          |
+| A generated `SECRET_KEY` is written once, `0600`, and shared by the workers.                       | `tests/test_config.py`          |
+| Every new password meets the policy (12 characters, four character classes).                       | `tests/test_password_policy.py` |
+| The initial administrator password is never generated at startup nor logged; only the CLI sets it. | `tests/test_cli.py`             |
+| Services do not depend on FastAPI.                                                                 | `tests/test_audit_service.py`   |
+| The Alembic revisions build exactly the schema of the models.                                      | `tests/test_database.py`        |
+
+Run them with `uv run pytest`.
+
 ## Before writing code
 
 - Call `get_development_standards` with the files you are going to change
