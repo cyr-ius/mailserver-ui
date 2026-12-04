@@ -18,6 +18,7 @@ dependencies = [
     "python-multipart==0.0.34",
     "sqlmodel>=0.0.50",
     "sqlalchemy[asyncio]",
+    "alembic>=1.16",
 ]
 
 [project.urls]

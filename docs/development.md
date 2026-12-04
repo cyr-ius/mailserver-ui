@@ -14,6 +14,29 @@ A throwaway docker-mailserver instance for end-to-end testing is available with
 `.devcontainer/scripts/mailserver-up.sh` (see
 [`.devcontainer/compose.yaml`](https://github.com/cyr-ius/mailserver-ui/blob/master/.devcontainer/compose.yaml)).
 
+### Tests
+
+```bash
+uv run pytest            # in parallel (pytest-xdist), in-memory SQLite, no network
+```
+
+`tests/conftest.py` ignores your `.env` and the application variables of your
+shell: a test that needs a setting defines it itself.
+
+### Database migrations
+
+The schema is managed by [Alembic](https://alembic.sqlalchemy.org/)
+(`backend/app/migrations`). The application applies the pending revisions on
+startup, one worker at a time. Every change to a table comes with a revision:
+
+```bash
+uv run alembic revision --autogenerate -m "Describe the change"
+```
+
+Review the generated file (SQLite needs batch mode, already enabled), and never
+edit a revision that has been released. `tests/test_database.py` fails when a
+model and the revisions disagree.
+
 ## Frontend (Angular)
 
 ```bash

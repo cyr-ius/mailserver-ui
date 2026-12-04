@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from .config import settings
-from .database import create_db_and_tables, engine
+from .database import engine, migrate_database
 from .exceptions import BaseAPIException
 from .routers import (
     audit,
@@ -42,7 +42,7 @@ logging.basicConfig(
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Initialise the database, seed the default admin and trim the audit trail."""
-    await create_db_and_tables()
+    await migrate_database()
     async with AsyncSession(engine, expire_on_commit=False) as session:
         await user_service.ensure_default_admin(session)
         await audit_service.purge(session, settings.audit_retention_days)
