@@ -20,7 +20,7 @@ jobs:
     needs: ci
     uses: cyr-ius/.github/.github/workflows/web-check-version.yml@v1
     with:
-      files: backend/pyproject.toml frontend/package.json
+      files: pyproject.toml frontend/package.json
 
   docker:
     needs: check-version

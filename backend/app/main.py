@@ -62,9 +62,7 @@ app = FastAPI(
 
 # ── Exception handlers ────────────────────────────────────────────────────────
 @app.exception_handler(BaseAPIException)
-async def api_exception_handler(
-    request: Request, exc: BaseAPIException
-) -> JSONResponse:
+async def api_exception_handler(request: Request, exc: BaseAPIException) -> JSONResponse:
     """Turn typed application exceptions into consistent JSON error responses."""
     return JSONResponse(
         status_code=exc.status_code,
@@ -133,8 +131,8 @@ async def serve_spa(full_path: str) -> FileResponse:
     """
 
     # Resolve once at module load — avoids repeated filesystem calls per request.
-    project_root = Path(__file__).resolve().parents[2]
-    frontend_dist = (project_root / "frontend").resolve()
+    project_root = Path(__file__).resolve().parent
+    frontend_dist = (project_root / "webui").resolve()
     frontend_index = frontend_dist / "index.html"
 
     if not frontend_index.is_file():

@@ -13,8 +13,8 @@ Two committed pieces do the work. Paths are relative to the repo root.
 
 | Piece                                         | What it does                                                                                                            |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `.claude/skills/run-mailserver-ui/launch.sh`  | Starts backend + Angular dev server on non-colliding ports, seeds a throwaway DB, captures the one-time admin password. |
-| `.claude/skills/run-mailserver-ui/driver.mjs` | Playwright: signs in, navigates, clicks, screenshots, reports card/placeholder/error counts.                            |
+| `.agents/skills/run-mailserver-ui/launch.sh`  | Starts backend + Angular dev server on non-colliding ports, seeds a throwaway DB, captures the one-time admin password. |
+| `.agents/skills/run-mailserver-ui/driver.mjs` | Playwright: signs in, navigates, clicks, screenshots, reports card/placeholder/error counts.                            |
 
 ## Prerequisites
 
@@ -31,8 +31,8 @@ If nothing matches, the app still starts — every mailserver tile just shows
 Dependencies (all verified in this container):
 
 ```bash
-# Python deps into backend/.venv
-(cd backend && uv sync)
+# Python deps into .venv (repo root)
+uv sync --all-extras
 
 # Node deps (already vendored in this repo; only needed on a clean clone)
 (cd frontend && npm ci)
@@ -48,17 +48,17 @@ mkdir -p /tmp/mailserver-ui-run && (cd /tmp/mailserver-ui-run && npm install pla
 
 ```bash
 # Start. Backend :8010, frontend :4210 — chosen to avoid a dev instance on :8000.
-.claude/skills/run-mailserver-ui/launch.sh start
+.agents/skills/run-mailserver-ui/launch.sh start
 # → ready: http://127.0.0.1:4210  (admin / <generated password>)
 
 # Drive it. Signs in automatically; state lives in /tmp/mailserver-ui-run.
-node .claude/skills/run-mailserver-ui/driver.mjs \
+node .agents/skills/run-mailserver-ui/driver.mjs \
   --route /dashboard \
   --screenshot /tmp/mailserver-ui-run/dashboard.png \
   --click 'button:has-text("Refresh")' \
   --dump --assert-loaded
 
-.claude/skills/run-mailserver-ui/launch.sh stop
+.agents/skills/run-mailserver-ui/launch.sh stop
 ```
 
 `launch.sh status` reports both ports. **Always `stop` when done** — a leftover
@@ -87,9 +87,9 @@ Routes worth driving: `/dashboard`, `/mailboxes`, `/mailserver/tls`,
 This is how to check that a failing tile degrades instead of blanking the page:
 
 ```bash
-.claude/skills/run-mailserver-ui/launch.sh stop
-.claude/skills/run-mailserver-ui/launch.sh start --degraded
-node .claude/skills/run-mailserver-ui/driver.mjs --route /dashboard \
+.agents/skills/run-mailserver-ui/launch.sh stop
+.agents/skills/run-mailserver-ui/launch.sh start --degraded
+node .agents/skills/run-mailserver-ui/driver.mjs --route /dashboard \
   --screenshot /tmp/mailserver-ui-run/degraded.png --assert-loaded
 # 11 cards, 0 placeholders, each mailserver tile red. Non-container tiles still fill.
 ```
@@ -113,7 +113,7 @@ them with `app.openapi()['paths']` instead.
 ## Run (human path)
 
 `frontend/proxy.conf.json` hardwires the dev proxy to `http://localhost:8000`, so
-the human loop is a backend on `:8000` (`uv run uvicorn app.main:app --port 8000`)
+the human loop is a backend on `:8000` (`uv run uvicorn backend.app.main:app --port 8000`)
 plus `npm start` in `frontend/`. **Not exercised here** — `:8000` was already
 owned by a developer's own instance, which is why `launch.sh` uses `:8010`/`:4210`
 and writes its own proxy config. Useless headless anyway: you get a URL, no window.
@@ -122,7 +122,7 @@ and writes its own proxy config. Useless headless anyway: you get a URL, no wind
 
 ```bash
 (cd frontend && npx ng test --watch=false)   # vitest
-(cd backend && .venv/bin/ruff check app && .venv/bin/ruff format --check app)
+uv run ruff check backend && uv run ruff format --check backend
 ```
 
 `ng test --browsers=ChromeHeadless` does **not** work — this project runs vitest,

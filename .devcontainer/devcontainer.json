@@ -23,7 +23,7 @@
   },
 
   // ─── Cycle de vie ──────────────────────────────────────────────────────
-  "postCreateCommand": "git config --global --add safe.directory ${containerWorkspaceFolder} && sudo apt-get update -qq && prek install --overwrite && uv sync --directory backend/ --link-mode=copy && npm --prefix frontend ci --no-audit --no-fund",
+  "postCreateCommand": "git config --global --add safe.directory ${containerWorkspaceFolder} && sudo apt-get update -qq && prek install --overwrite && uv sync --all-extras --link-mode=copy && npm --prefix frontend ci --no-audit --no-fund",
   "postStartCommand": "bash .devcontainer/scripts/mailserver-up.sh ${containerWorkspaceFolder}",
 
   // ─── VS Code extensions ────────────────────────────────────────────────
@@ -43,8 +43,8 @@
       ],
       "settings": {
         // ── Python ──────────────────────────────────────────────────────
-        "python.defaultInterpreterPath": "${workspaceFolder}/backend/.venv/bin/python",
-        "python.pythonPath": "${workspaceFolder}/backend/.venv/bin/python",
+        "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+        "python.pythonPath": "${workspaceFolder}/.venv/bin/python",
         "python.terminal.activateEnvInCurrentTerminal": true,
         "[python]": {
           "editor.defaultFormatter": "charliermarsh.ruff",

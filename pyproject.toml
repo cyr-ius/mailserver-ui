@@ -1,0 +1,56 @@
+[project]
+name = "mailserver-ui"
+version = "2.0.1"
+description = "Web UI to manage docker-mailserver"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.14"
+dependencies = [
+    "aiosqlite>=0.22.1",
+    "bcrypt>=5.0.0",
+    "cryptography>=50.0.2",
+    "fastapi[standard]>=0.165.0",
+    "packaging>=26.4",
+    "passlib[bcrypt]==1.9.5",
+    "pydantic-settings==2.16.3",
+    "python-jose[cryptography]==3.5.0",
+    "python-multipart==0.0.34",
+    "sqlmodel>=0.0.50",
+    "sqlalchemy[asyncio]",
+]
+
+[project.urls]
+Homepage = "https://github.com/cyr-ius/mailserver-ui"
+Documentation = "https://cyr-ius.github.io/mailserver-ui/"
+Repository = "https://github.com/cyr-ius/mailserver-ui"
+Issues = "https://github.com/cyr-ius/mailserver-ui/issues"
+
+[project.optional-dependencies]
+dev = ["pytest>=9.2.0", "pytest-xdist>=3.6", "ruff>=0.17.3", "debugpy>=1.8", "mypy>=2.4.1", "prek>=0.5.11"]
+docs = [
+    "mkdocs>=1.6,<2",
+    "mkdocs-material>=9.8.0",
+    "mkdocs-static-i18n>=1.2",
+]
+
+[tool.setuptools]
+packages = ["backend"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["backend"]
+addopts = "-n auto"
+markers = ["real_password_hashing: hash passwords with the production scrypt cost"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "C4", "UP"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+ignore_missing_imports = true

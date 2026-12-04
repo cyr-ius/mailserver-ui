@@ -3,51 +3,38 @@
 # Install: prek install --install-hooks
 # Run manually: prek run --all-files
 
+# Vendored Swagger UI assets and the CHANGELOG written by Release Please stay as generated
+exclude: ^(backend/app/static/swagger/|CHANGELOG\.md$)
+
 repos:
   # ── General ──────────────────────────────────────────────────────────────
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
-      - id: trailing-whitespace
-      - id: end-of-file-fixer
-        exclude: swagger
       - id: check-yaml
-      - id: check-json
-        exclude: .devcontainer|.vscode|tsconfig.*
+        args: [--allow-multiple-documents]
+      - id: check-toml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
       - id: check-merge-conflict
+      - id: check-added-large-files
       - id: detect-private-key
-      - id: mixed-line-ending
-        args: [--fix=lf]
-        exclude: .devcontainer|.vscode|.agents
+        exclude: ^tests/ # scanner tests use fake key fixtures
 
-  # ── Python: Ruff (formatter + linter + import sort) ──────────────────────────────────
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.15.11
+  - repo: local
     hooks:
-      - id: ruff
-        args: [--fix]
-        exclude: .agents
+      - id: ruff-check
+        name: ruff check
+        entry: uv run --frozen ruff check --fix
+        language: system
+        types_or: [python, pyi]
       - id: ruff-format
-        exclude: .agents
-
-  - repo: https://github.com/codespell-project/codespell
-    rev: v2.4.2
-    hooks:
-      - id: codespell
-        args:
-          - --ignore-words-list=mailserver
-          - --skip="./.*,*.csv,*.json,*.ambr"
-          - --quiet-level=2
-        exclude_types: [csv, json, html]
-        # CHANGELOG.md is written by Release Please: its pull request must pass as generated
-        exclude: .devcontainer|.agents|swagger|^CHANGELOG\.md$
-
-  # ── TypeScript / Angular: Prettier ───────────────────────────────────────
-  - repo: https://github.com/pre-commit/mirrors-prettier
-    rev: v4.0.0-alpha.8
-    hooks:
+        name: ruff format
+        entry: uv run --frozen ruff format
+        language: system
+        types_or: [python, pyi]
       - id: prettier
-        args: ["--print-width=100"]
-        types_or: [javascript, html, css, scss, json, yaml, markdown]
-        # CHANGELOG.md is written by Release Please: its pull request must pass as generated
-        exclude: node_modules|.agents|swagger|^CHANGELOG\.md$
+        name: prettier
+        entry: npm --prefix frontend exec --no -- prettier --write --ignore-unknown
+        language: system
+        files: ^(frontend/src/.*\.(ts|html|css)|.*\.(ya?ml|json))$

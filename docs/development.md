@@ -3,17 +3,16 @@
 ## Backend (FastAPI)
 
 ```bash
-cd backend
-uv sync
-uv run uvicorn app.main:app --reload   # http://localhost:8000
+uv sync --all-extras
+uv run uvicorn backend.app.main:app --reload   # http://localhost:8000
 ```
 
 Over plain HTTP the auth cookie is issued without the `Secure` flag
 automatically, so local development works without any extra configuration.
 
 A throwaway docker-mailserver instance for end-to-end testing is available with
-`scripts/mailserver-up.sh` (see
-[`.devcontainer/docker-compose.mailserver.yml`](https://github.com/cyr-ius/mailserver-ui/blob/master/.devcontainer/docker-compose.mailserver.yml)).
+`.devcontainer/scripts/mailserver-up.sh` (see
+[`.devcontainer/compose.yaml`](https://github.com/cyr-ius/mailserver-ui/blob/master/.devcontainer/compose.yaml)).
 
 ## Frontend (Angular)
 
@@ -45,7 +44,7 @@ docker run -d \
 
 ```bash
 # Backend
-cd backend && uv run ruff check app/ && uv run ruff format --check app/
+uv run ruff check backend/ && uv run ruff format --check backend/
 # Frontend
 cd frontend && npx prettier --check "src/app/**/*.{ts,html,css}"
 ```
@@ -56,8 +55,7 @@ This site is built with [MkDocs](https://www.mkdocs.org/) and the
 [Material theme](https://squidfunk.github.io/mkdocs-material/).
 
 ```bash
-pip install -r docs/requirements.txt
-mkdocs serve   # http://localhost:8000
+uv run --extra docs mkdocs serve   # http://localhost:8000
 ```
 
 It is automatically built and published to GitHub Pages on every push to

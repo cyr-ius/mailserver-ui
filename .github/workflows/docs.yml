@@ -7,11 +7,13 @@ on:
     paths:
       - "docs/**"
       - "mkdocs.yml"
+      - "pyproject.toml"
       - ".github/workflows/docs.yml"
   pull_request:
     paths:
       - "docs/**"
       - "mkdocs.yml"
+      - "pyproject.toml"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
@@ -29,3 +31,6 @@ jobs:
       pages: write
       id-token: write
     uses: cyr-ius/.github/.github/workflows/web-docs.yml@v1
+    with:
+      # MkDocs and its plugins are the "docs" extra of pyproject.toml
+      build: uv run --frozen --extra docs mkdocs build --strict

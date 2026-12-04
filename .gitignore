@@ -9,5 +9,8 @@ node_modules/
 
 # MkDocs build output
 site/
-.venv-docs/
 .mcp.json
+.venv
+
+# Angular build output (served by the backend)
+backend/app/webui/

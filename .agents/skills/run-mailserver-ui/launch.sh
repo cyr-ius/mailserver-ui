@@ -75,7 +75,7 @@ JSON
     MAILSERVER_CONTAINER="$CONTAINER" \
     RATE_LIMIT_ENABLED=false \
     spawn "$RUN_DIR/backend.pid" "$RUN_DIR/backend.log" \
-      .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port "$API_PORT" )
+      "$REPO/.venv/bin/uvicorn" app.main:app --host 127.0.0.1 --port "$API_PORT" )
 
   for _ in $(seq 1 30); do
     curl -sf -m 2 -o /dev/null "http://127.0.0.1:${API_PORT}/api/health" && break

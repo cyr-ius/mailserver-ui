@@ -9,13 +9,13 @@
       "extra-files": [
         {
           "type": "toml",
-          "path": "backend/pyproject.toml",
+          "path": "pyproject.toml",
           "jsonpath": "$.project.version"
         },
         {
           "type": "toml",
-          "path": "backend/uv.lock",
-          "jsonpath": "$.package[?(@.name.value=='myproject')].version"
+          "path": "uv.lock",
+          "jsonpath": "$.package[?(@.name.value=='mailserver-ui')].version"
         },
         {
           "type": "json",
