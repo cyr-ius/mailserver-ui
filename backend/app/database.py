@@ -1,6 +1,6 @@
 """Database engine configuration.
 
-A single SQLite database (path derived from ``DATA_DIR``) stores the local and
+A single SQLite database (path derived from ``Settings.data_dir``) stores the local and
 OIDC users. The engine is created once at import time; tables are created on
 application startup via :func:`create_db_and_tables`. The request-scoped
 session dependency lives in :mod:`app.depends`.

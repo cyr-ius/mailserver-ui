@@ -106,14 +106,14 @@ def create_session_token(user: SessionUser) -> str:
         "iat": now,
         "exp": now + settings.access_token_expire_minutes * 60,
     }
-    token: str = jwt.encode(payload, settings.secret_key, algorithm=_ALGORITHM)
+    token: str = jwt.encode(payload, settings.signing_key, algorithm=_ALGORITHM)
     return token
 
 
 def decode_session_token(token: str) -> SessionUser | None:
     """Decode and validate a session JWT, returning the user or None."""
     try:
-        payload = jwt.decode(token, settings.secret_key, algorithms=[_ALGORITHM])
+        payload = jwt.decode(token, settings.signing_key, algorithms=[_ALGORITHM])
     except JWTError:
         return None
     try:

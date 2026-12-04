@@ -160,14 +160,14 @@ def _encode_state(state: str, nonce: str) -> str:
         "nonce": nonce,
         "exp": int(time.time()) + _OIDC_STATE_TTL_S,
     }
-    token: str = jwt.encode(payload, settings.secret_key, algorithm=_STATE_ALGORITHM)
+    token: str = jwt.encode(payload, settings.signing_key, algorithm=_STATE_ALGORITHM)
     return token
 
 
 def _decode_state(token: str) -> dict[str, str] | None:
     try:
         payload: dict[str, str] = jwt.decode(
-            token, settings.secret_key, algorithms=[_STATE_ALGORITHM]
+            token, settings.signing_key, algorithms=[_STATE_ALGORITHM]
         )
         return payload
     except JWTError:
