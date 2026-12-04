@@ -23,3 +23,4 @@ jobs:
       backend-run: |
         npm --prefix frontend ci --no-audit --no-fund
         uv run --frozen prek run --all-files --show-diff-on-failure
+        uv run --frozen --extra dev pytest

@@ -54,3 +54,6 @@ select = ["E", "F", "W", "I", "B", "C4", "UP"]
 python_version = "3.14"
 strict = true
 ignore_missing_imports = true
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
