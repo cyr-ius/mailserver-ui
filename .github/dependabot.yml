@@ -12,7 +12,7 @@ updates:
       interval: "weekly"
   - package-ecosystem: "uv"
     target-branch: "dev"
-    directory: "/backend"
+    directory: "/"
     schedule:
       interval: "weekly"
     groups:
