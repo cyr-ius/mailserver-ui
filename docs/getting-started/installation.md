@@ -7,7 +7,8 @@ is provided at the root of the repository. It starts both docker-mailserver and
 the UI, pulling the published image from GHCR — no local build required.
 
 ```bash
-cp backend/.env.example .env   # sensible defaults; nothing is required
+cp backend/.env.example .env   # sensible defaults
+echo "DOCKER_GID=$(stat -c %g /var/run/docker.sock)" >> .env
 docker compose up -d
 ```
 
@@ -34,9 +35,11 @@ docker run -d \
   ghcr.io/cyr-ius/mailserver-ui:latest
 ```
 
-- `-v /var/run/docker.sock:/var/run/docker.sock:ro` is **required** — the UI
-  drives docker-mailserver through `docker exec` (see
-  [Architecture](../architecture.md)).
+- `-v /var/run/docker.sock:/var/run/docker.sock:ro` gives the UI the Docker
+  access it needs to drive docker-mailserver through `docker exec` (see
+  [Architecture](../architecture.md)), but also root-equivalent control of the
+  host. On a host running other containers, prefer the `docker-compose.yml`
+  setup, where the UI only reaches Docker through a filtering socket proxy.
 - `-e MAILSERVER_CONTAINER=mailserver` must match the name (or ID) of your
   docker-mailserver container.
 - `-v mailserver-ui:/var/lib/mailserver-ui` persists the SQLite database

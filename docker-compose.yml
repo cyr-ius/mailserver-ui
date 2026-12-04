@@ -44,20 +44,60 @@ services:
     image: ghcr.io/cyr-ius/mailserver-ui:latest
     depends_on:
       - mailserver
+      - docker-socket-proxy
     environment:
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
       - MAILSERVER_CONTAINER=${MAILSERVER_CONTAINER:-mailserver}
+      # Docker API reached through the filtering proxy below, never the raw socket
+      - DOCKER_HOST=tcp://docker-socket-proxy:2375
     ports:
       - "8000:8000"
+    networks:
+      - default
+      - docker-api
     volumes:
       - mailserver-ui:/var/lib/mailserver-ui
-      - /var/run/docker.sock:/var/run/docker.sock:ro
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
       interval: 30s
       timeout: 10s
       retries: 3
     restart: unless-stopped
+
+  # Only proxy with access to the Docker socket. It lets the UI exec into and
+  # restart the mailserver container and nothing else: no other container, no
+  # container creation, no listing. Blocked requests are logged.
+  docker-socket-proxy:
+    image: wollomatic/socket-proxy:1.13.2
+    # DOCKER_GID: group owning /var/run/docker.sock on the host (see .env.example)
+    user: "65534:${DOCKER_GID:-999}"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 64M
+    command:
+      - -listenip=0.0.0.0
+      - -allowfrom=mailserver-ui
+      - -allowHEAD=/_ping
+      - -allowGET=(/v[0-9.]+)?/(_ping|version)
+      - -allowGET=/v[0-9.]+/containers/${MAILSERVER_CONTAINER:-mailserver}/json
+      - -allowGET=/v[0-9.]+/exec/[0-9a-f]+/json
+      - -allowPOST=/v[0-9.]+/containers/${MAILSERVER_CONTAINER:-mailserver}/(exec|restart)
+      - -allowPOST=/v[0-9.]+/exec/[0-9a-f]+/(start|resize)
+      - -watchdoginterval=3600
+      - -stoponwatchdog
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - docker-api
+    restart: unless-stopped
+
+networks:
+  # Internal: the proxy is reachable from the UI only, never from outside
+  docker-api:
+    internal: true
 
 volumes:
   mailserver-mail:

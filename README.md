@@ -71,10 +71,20 @@ directory is bind-mounted** into the UI container.
 
 This means:
 
-- `/var/run/docker.sock` **must** be mounted into the `mailserver-ui` container;
+- the UI needs access to the Docker API, but only to `exec` into and `restart`
+  the mailserver container;
 - `MAILSERVER_CONTAINER` must name the docker-mailserver container;
-- mounting the Docker socket grants the container root-equivalent control of the
-  host — only enable it if you accept that risk. Mount it read-only (`:ro`).
+- the provided `docker-compose.yml` never mounts the Docker socket into the UI:
+  the UI reaches Docker through
+  [`wollomatic/socket-proxy`](https://github.com/wollomatic/socket-proxy)
+  (`DOCKER_HOST=tcp://docker-socket-proxy:2375`), on an internal network, with
+  an allowlist limited to that container. A compromised UI cannot start a
+  container, list the others or exec into them;
+- set `DOCKER_GID` to the group owning `/var/run/docker.sock` on the host
+  (`stat -c %g /var/run/docker.sock`) so the proxy can read the socket;
+- mounting `/var/run/docker.sock` directly into the UI still works but grants
+  root-equivalent control of the host (`:ro` does not restrict the API): avoid
+  it on a host running other containers.
 
 Mailbox management requires the mailserver to run with
 `ACCOUNT_PROVISIONER=FILE`, because the UI edits `postfix-accounts.cf` and
@@ -93,7 +103,8 @@ root of the repository. It starts both docker-mailserver and the UI, pulling
 the published image from GHCR — no local build required.
 
 ```bash
-cp backend/.env.example .env   # sensible defaults; nothing is required
+cp backend/.env.example .env   # sensible defaults
+echo "DOCKER_GID=$(stat -c %g /var/run/docker.sock)" >> .env
 docker compose up -d
 ```
 
@@ -120,9 +131,11 @@ docker run -d \
   ghcr.io/cyr-ius/mailserver-ui:latest
 ```
 
-- `-v /var/run/docker.sock:/var/run/docker.sock:ro` is **required** — the UI
-  drives docker-mailserver through `docker exec` (see
-  [How it talks to docker-mailserver](#how-it-talks-to-docker-mailserver)).
+- `-v /var/run/docker.sock:/var/run/docker.sock:ro` gives the UI the Docker
+  access it needs to drive docker-mailserver through `docker exec` (see
+  [How it talks to docker-mailserver](#how-it-talks-to-docker-mailserver)), but also root-equivalent control of the
+  host. On a host running other containers, prefer the `docker-compose.yml`
+  setup, where the UI only reaches Docker through a filtering socket proxy.
 - `-e MAILSERVER_CONTAINER=mailserver` must match the name (or ID) of your
   docker-mailserver container.
 - `-v mailserver-ui:/var/lib/mailserver-ui` persists the SQLite database
