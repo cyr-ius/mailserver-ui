@@ -91,9 +91,14 @@
                     type="password"
                     autocomplete="new-password"
                     class="form-control form-control-sm"
+                    [attr.aria-describedby]="'newPasswordPolicy'"
                     [formField]="passwordForm.password"
                   />
-                  <div class="form-text">Minimum {{ minLength }} characters.</div>
+                  <app-password-policy
+                    [id]="'newPasswordPolicy'"
+                    [password]="model().password"
+                    [confirm]="model().confirm"
+                  />
                 </div>
                 <div class="col-12 col-md-6">
                   <label for="confirmPassword" class="form-label small mb-1"

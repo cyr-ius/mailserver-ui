@@ -93,9 +93,14 @@
                     type="password"
                     autocomplete="new-password"
                     class="form-control form-control-sm"
+                    [attr.aria-describedby]="'newUserPasswordPolicy'"
                     [formField]="userForm.password"
                   />
-                  <div class="form-text">Minimum {{ minLength }} characters.</div>
+                  <app-password-policy
+                    [id]="'newUserPasswordPolicy'"
+                    [password]="userModel().password"
+                    [confirm]="userModel().confirm"
+                  />
                 </div>
                 <div class="col-12 col-md-6">
                   <label for="newUserConfirm" class="form-label small mb-1"
@@ -267,7 +272,13 @@
                             type="password"
                             autocomplete="new-password"
                             class="form-control form-control-sm"
+                            [attr.aria-describedby]="'pw-policy-' + u.id"
                             [formField]="passwordForm.password"
+                          />
+                          <app-password-policy
+                            [id]="'pw-policy-' + u.id"
+                            [password]="model().password"
+                            [confirm]="model().confirm"
                           />
                         </div>
                         <div class="col-12 col-sm-4">
@@ -311,9 +322,6 @@
                             <div class="text-danger small">{{ msg }}</div>
                           </div>
                         }
-                        <div class="col-12">
-                          <div class="form-text">Minimum {{ minLength }} characters.</div>
-                        </div>
                       </form>
                     </td>
                   </tr>

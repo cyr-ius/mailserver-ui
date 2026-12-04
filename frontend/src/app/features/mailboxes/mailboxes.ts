@@ -3,16 +3,17 @@ import { Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 
+import { passwordPolicyError } from '../../core/password-policy';
+import { PasswordPolicy } from '../../shared/password-policy/password-policy';
 import { AuthService } from '../../core/auth.service';
 import { MailboxesService } from '../../core/mailboxes.service';
 import { Alias, Mailbox } from '../../core/mailbox.models';
 
-const MIN_PASSWORD_LENGTH = 8;
 const QUOTA_PATTERN = /^\d+[KMGT]$/;
 
 @Component({
   selector: 'app-mailboxes',
-  imports: [FormField],
+  imports: [PasswordPolicy, FormField],
   templateUrl: './mailboxes.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -30,7 +31,6 @@ export class Mailboxes {
   protected readonly quotasEnabled = signal(true);
 
   protected readonly successMessage = signal<string | null>(null);
-  protected readonly minLength = MIN_PASSWORD_LENGTH;
 
   // ── Create mailbox form ─────────────────────────────────────────────────────
   protected readonly creating = signal(false);
@@ -114,8 +114,9 @@ export class Mailboxes {
     this.successMessage.set(null);
     submit(this.createForm, async () => {
       const { email, password, confirm, quota } = this.createModel();
-      if (password.length < MIN_PASSWORD_LENGTH) {
-        this.createError.set(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+      const policyError = passwordPolicyError(password);
+      if (policyError) {
+        this.createError.set(policyError);
         return;
       }
       if (password !== confirm) {
@@ -172,8 +173,9 @@ export class Mailboxes {
       if (!email) {
         return;
       }
-      if (password.length < MIN_PASSWORD_LENGTH) {
-        this.formError.set(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+      const policyError = passwordPolicyError(password);
+      if (policyError) {
+        this.formError.set(policyError);
         return;
       }
       if (password !== confirm) {

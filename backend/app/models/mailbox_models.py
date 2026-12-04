@@ -17,6 +17,8 @@ from typing import Annotated
 
 from pydantic import BaseModel, EmailStr, Field
 
+from .password_policy import StrongPassword
+
 # A Dovecot quota, e.g. ``5G`` or ``512M``. Units: K/M/G/T (binary suffixes).
 QuotaStr = Annotated[str, Field(pattern=r"^\d+[KMGT]$")]
 
@@ -33,14 +35,14 @@ class MailboxCreate(BaseModel):
     """Request schema for creating a mailbox."""
 
     email: EmailStr
-    password: str = Field(min_length=8, max_length=1024)
+    password: StrongPassword
     quota: QuotaStr | None = None
 
 
 class MailboxPasswordUpdate(BaseModel):
     """Request schema for resetting a mailbox password."""
 
-    new_password: str = Field(min_length=8, max_length=1024)
+    new_password: StrongPassword
 
 
 class QuotaUpdate(BaseModel):

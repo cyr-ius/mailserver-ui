@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from sqlmodel import Field, SQLModel
 
 from ..auth import Role
+from .password_policy import StrongPassword
 
 
 def _utcnow() -> datetime:
@@ -72,7 +73,7 @@ class UserCreate(SQLModel):
 
     username: str = Field(min_length=1, max_length=255)
     display_name: str = Field(default="", max_length=255)
-    password: str = Field(min_length=8, max_length=1024)
+    password: StrongPassword
 
 
 class UserStatusUpdate(SQLModel):
@@ -84,7 +85,7 @@ class UserStatusUpdate(SQLModel):
 class PasswordChangeRequest(SQLModel):
     """Request schema for changing a local user's password."""
 
-    new_password: str = Field(min_length=8, max_length=1024)
+    new_password: StrongPassword
 
 
 class SelfPasswordChangeRequest(SQLModel):
@@ -95,4 +96,4 @@ class SelfPasswordChangeRequest(SQLModel):
     """
 
     current_password: str = Field(min_length=1, max_length=1024)
-    new_password: str = Field(min_length=8, max_length=1024)
+    new_password: StrongPassword

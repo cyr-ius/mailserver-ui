@@ -13,14 +13,14 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 
+import { passwordPolicyError } from '../../core/password-policy';
+import { PasswordPolicy } from '../../shared/password-policy/password-policy';
 import { AuthService } from '../../core/auth.service';
 import { UsersService } from '../../core/users.service';
 import { GroupsService } from '../../core/groups.service';
 import { ROLES, Role, User, roleLabel } from '../../core/auth.models';
 import { GroupWithMembers } from '../../core/group.models';
 import { UserMultiSelect } from '../../shared/user-multi-select/user-multi-select';
-
-const MIN_PASSWORD_LENGTH = 8;
 
 /** Bootstrap contextual colour per role, most privileged first in the UI. */
 const ROLE_BADGE: Record<Role, string> = {
@@ -31,7 +31,7 @@ const ROLE_BADGE: Record<Role, string> = {
 
 @Component({
   selector: 'app-users',
-  imports: [FormField, DatePipe, UserMultiSelect],
+  imports: [PasswordPolicy, FormField, DatePipe, UserMultiSelect],
   templateUrl: './users.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -114,8 +114,6 @@ export class Users {
     required(path.password, { message: 'A password is required' });
     required(path.confirm, { message: 'Please confirm the password' });
   });
-
-  protected readonly minLength = MIN_PASSWORD_LENGTH;
 
   protected readonly editingUser = computed(
     () => this.users().find((u) => u.id === this.editingId()) ?? null,
@@ -313,8 +311,9 @@ export class Users {
     this.successMessage.set(null);
     submit(this.userForm, async () => {
       const { username, display_name, password, confirm } = this.userModel();
-      if (password.length < MIN_PASSWORD_LENGTH) {
-        this.userCreationError.set(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+      const policyError = passwordPolicyError(password);
+      if (policyError) {
+        this.userCreationError.set(policyError);
         return;
       }
       if (password !== confirm) {
@@ -417,8 +416,9 @@ export class Users {
     this.successMessage.set(null);
     submit(this.passwordForm, async () => {
       const { password, confirm } = this.model();
-      if (password.length < MIN_PASSWORD_LENGTH) {
-        this.formError.set(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+      const policyError = passwordPolicyError(password);
+      if (policyError) {
+        this.formError.set(policyError);
         return;
       }
       if (password !== confirm) {
@@ -458,7 +458,7 @@ export class Users {
         return 'This account is managed by the identity provider.';
       }
       if (err.status === 422) {
-        return `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
+        return 'The password does not meet the password policy.';
       }
     }
     return 'Unable to update the password. Please try again.';

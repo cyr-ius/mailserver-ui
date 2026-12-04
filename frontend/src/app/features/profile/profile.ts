@@ -3,13 +3,13 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 
+import { passwordPolicyError } from '../../core/password-policy';
+import { PasswordPolicy } from '../../shared/password-policy/password-policy';
 import { AuthService } from '../../core/auth.service';
 import { PatsService } from '../../core/pats.service';
 import { UsersService } from '../../core/users.service';
 import { Pat, PatCreated } from '../../core/pat.models';
 import { Role, User, roleLabel } from '../../core/auth.models';
-
-const MIN_PASSWORD_LENGTH = 8;
 
 /** Lifetimes offered when issuing a token; `null` never expires. */
 const EXPIRY_OPTIONS: readonly { readonly label: string; readonly days: number | null }[] = [
@@ -29,7 +29,7 @@ const ROLE_BADGE: Record<Role, string> = {
 /** Self-service page: account details and password rotation for the current user. */
 @Component({
   selector: 'app-profile',
-  imports: [FormField, DatePipe],
+  imports: [PasswordPolicy, FormField, DatePipe],
   templateUrl: './profile.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -49,7 +49,6 @@ export class Profile {
   protected readonly formError = signal<string | null>(null);
   protected readonly successMessage = signal<string | null>(null);
 
-  protected readonly minLength = MIN_PASSWORD_LENGTH;
   protected readonly roleLabel = roleLabel;
 
   /** The password form is useless for accounts whose credentials live in the IdP. */
@@ -211,8 +210,9 @@ export class Profile {
     this.successMessage.set(null);
     submit(this.passwordForm, async () => {
       const { current, password, confirm } = this.model();
-      if (password.length < MIN_PASSWORD_LENGTH) {
-        this.formError.set(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+      const policyError = passwordPolicyError(password);
+      if (policyError) {
+        this.formError.set(policyError);
         return;
       }
       if (password !== confirm) {
@@ -239,7 +239,7 @@ export class Profile {
         return detail;
       }
       if (err.status === 422) {
-        return `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
+        return 'The password does not meet the password policy.';
       }
     }
     return 'Unable to update the password. Please try again.';

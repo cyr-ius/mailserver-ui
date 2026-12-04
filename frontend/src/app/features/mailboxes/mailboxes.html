@@ -46,7 +46,13 @@
             type="password"
             autocomplete="new-password"
             class="form-control form-control-sm"
+            [attr.aria-describedby]="'mb-pw-policy'"
             [formField]="createForm.password"
+          />
+          <app-password-policy
+            [id]="'mb-pw-policy'"
+            [password]="createModel().password"
+            [confirm]="createModel().confirm"
           />
         </div>
         <div class="col-6 col-lg-3">
@@ -88,9 +94,7 @@
           </div>
         }
         <div class="col-12">
-          <div class="form-text">
-            Password: minimum {{ minLength }} characters. Quota (optional): e.g. 512M, 5G.
-          </div>
+          <div class="form-text">Quota (optional): e.g. 512M, 5G.</div>
         </div>
       </form>
     </div>
@@ -175,7 +179,13 @@
                               type="password"
                               autocomplete="new-password"
                               class="form-control form-control-sm"
+                              [attr.aria-describedby]="'rpw-policy-' + m.email"
                               [formField]="passwordForm.password"
+                            />
+                            <app-password-policy
+                              [id]="'rpw-policy-' + m.email"
+                              [password]="pwModel().password"
+                              [confirm]="pwModel().confirm"
                             />
                           </div>
                           <div class="col-12 col-sm-6">

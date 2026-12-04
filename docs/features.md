@@ -2,6 +2,10 @@
 
 - **Local authentication** — a default admin is seeded on first startup
   (random password printed once to the logs).
+- **Password policy** — every password the application sets (accounts and
+  mailboxes) has at least 12 characters, with a lowercase letter, an uppercase
+  letter, a digit and a special character. The forms tick each rule and check
+  the confirmation while you type; the API enforces the same rules.
 - **OIDC / SSO** — Keycloak, Authentik, etc. **Configured entirely from the web
   UI** (Settings → OIDC / SSO) and stored in the database. No redeploy needed to
   change the SSO configuration.
