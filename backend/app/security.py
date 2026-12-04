@@ -238,7 +238,7 @@ class CsrfMiddleware(BaseHTTPMiddleware):
             header = request.headers.get(self.HEADER_NAME, "")
             if not cookie or not secrets.compare_digest(cookie.encode(), header.encode()):
                 logger.warning(
-                    "CSRF token missing or invalid: %s %s", request.method, request.url.path
+                    "CSRF token missing or invalid: %s %r", request.method, request.url.path
                 )
                 return JSONResponse(
                     {"detail": "CSRF token missing or invalid"},
