@@ -14,9 +14,10 @@
   </p>
 
   @if (success(); as msg) {
-  <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
-  } @if (error(); as msg) {
-  <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
+  }
+  @if (error(); as msg) {
+    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
   }
 
   <div class="card shadow-sm mb-4">
@@ -60,8 +61,9 @@
             >
             <button type="submit" class="btn btn-sm btn-primary w-100" [disabled]="creatingRelay()">
               @if (creatingRelay()) {
-              <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-              } Add
+                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+              }
+              Add
             </button>
           </div>
           <div class="col-12 col-lg-6">
@@ -90,61 +92,61 @@
           </div>
         </div>
         @if (createRelayError(); as msg) {
-        <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">{{ msg }}</div>
+          <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">{{ msg }}</div>
         }
       </form>
     </div>
   </div>
 
   @if (loading()) {
-  <div class="text-center text-body-secondary py-5">
-    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-    Loading relays…
-  </div>
+    <div class="text-center text-body-secondary py-5">
+      <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+      Loading relays…
+    </div>
   } @else if (relays().length === 0) {
-  <div class="text-center text-body-secondary py-4">No SMTP relay configured.</div>
+    <div class="text-center text-body-secondary py-4">No SMTP relay configured.</div>
   } @else {
-  <div class="table-responsive">
-    <table class="table align-middle">
-      <thead>
-        <tr>
-          <th scope="col">Sender</th>
-          <th scope="col">Relay</th>
-          <th scope="col">Auth</th>
-          <th scope="col" class="text-end">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (relay of relays(); track relay.sender) {
-        <tr>
-          <td class="font-monospace">{{ relay.sender }}</td>
-          <td class="font-monospace">{{ relay.host }}:{{ relay.port }}</td>
-          <td>
-            @if (relay.has_credentials) {
-            <span class="badge text-bg-success">{{ relay.username }}</span>
-            } @else {
-            <span class="badge text-bg-light">none</span>
-            }
-          </td>
-          <td class="text-end">
-            <button
-              type="button"
-              class="btn btn-sm btn-outline-danger"
-              (click)="onDeleteRelay(relay)"
-              [disabled]="deletingSender() === relay.sender"
-            >
-              @if (deletingSender() === relay.sender) {
-              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-              } @else {
-              <i class="bi bi-trash" aria-hidden="true"></i>
-              }
-            </button>
-          </td>
-        </tr>
-        }
-      </tbody>
-    </table>
-  </div>
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th scope="col">Sender</th>
+            <th scope="col">Relay</th>
+            <th scope="col">Auth</th>
+            <th scope="col" class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (relay of relays(); track relay.sender) {
+            <tr>
+              <td class="font-monospace">{{ relay.sender }}</td>
+              <td class="font-monospace">{{ relay.host }}:{{ relay.port }}</td>
+              <td>
+                @if (relay.has_credentials) {
+                  <span class="badge text-bg-success">{{ relay.username }}</span>
+                } @else {
+                  <span class="badge text-bg-light">none</span>
+                }
+              </td>
+              <td class="text-end">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger"
+                  (click)="onDeleteRelay(relay)"
+                  [disabled]="deletingSender() === relay.sender"
+                >
+                  @if (deletingSender() === relay.sender) {
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                  } @else {
+                    <i class="bi bi-trash" aria-hidden="true"></i>
+                  }
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
   }
 
   <div class="card shadow-sm mt-4">
@@ -177,35 +179,36 @@
               [disabled]="addingExclusion()"
             >
               @if (addingExclusion()) {
-              <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-              } Exclude
+                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+              }
+              Exclude
             </button>
           </div>
         </div>
       </form>
 
       @if (exclusions().length === 0) {
-      <p class="text-body-secondary small mb-0">No domain is excluded from the global relay.</p>
+        <p class="text-body-secondary small mb-0">No domain is excluded from the global relay.</p>
       } @else {
-      <ul class="list-group list-group-flush">
-        @for (exclusion of exclusions(); track exclusion.sender) {
-        <li class="list-group-item d-flex align-items-center justify-content-between px-0">
-          <span class="font-monospace">{{ exclusion.sender }}</span>
-          <button
-            type="button"
-            class="btn btn-sm btn-outline-danger"
-            (click)="onDeleteExclusion(exclusion)"
-            [disabled]="deletingExclusion() === exclusion.sender"
-          >
-            @if (deletingExclusion() === exclusion.sender) {
-            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-            } @else {
-            <i class="bi bi-trash" aria-hidden="true"></i>
-            }
-          </button>
-        </li>
-        }
-      </ul>
+        <ul class="list-group list-group-flush">
+          @for (exclusion of exclusions(); track exclusion.sender) {
+            <li class="list-group-item d-flex align-items-center justify-content-between px-0">
+              <span class="font-monospace">{{ exclusion.sender }}</span>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-danger"
+                (click)="onDeleteExclusion(exclusion)"
+                [disabled]="deletingExclusion() === exclusion.sender"
+              >
+                @if (deletingExclusion() === exclusion.sender) {
+                  <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                } @else {
+                  <i class="bi bi-trash" aria-hidden="true"></i>
+                }
+              </button>
+            </li>
+          }
+        </ul>
       }
     </div>
   </div>

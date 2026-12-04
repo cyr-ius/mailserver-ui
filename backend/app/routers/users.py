@@ -37,9 +37,7 @@ async def list_users(
     _admin: AdminDep,
 ) -> list[UserPublic]:
     """List all local and OIDC users (admin only)."""
-    return await user_service.to_public_many(
-        session, await user_service.list_users(session)
-    )
+    return await user_service.to_public_many(session, await user_service.list_users(session))
 
 
 @router.post("", response_model=UserPublic, status_code=status.HTTP_201_CREATED)
@@ -198,9 +196,7 @@ async def delete_user(
     if user.username == admin.username:
         raise ConflictException("You cannot delete your own account")
     if await user_service.is_last_admin(session, user):
-        raise ConflictException(
-            "The last active administrator account cannot be deleted"
-        )
+        raise ConflictException("The last active administrator account cannot be deleted")
     username = user.username
     await user_service.delete_user(session, user)
     await audit_service.record(
@@ -265,9 +261,7 @@ async def change_password(
     if user is None:
         raise NotFoundException("User", user_id)
     if user.provider != "local":
-        raise ConflictException(
-            "Password is managed by the identity provider for OIDC users"
-        )
+        raise ConflictException("Password is managed by the identity provider for OIDC users")
     updated = await user_service.set_password(session, user, payload.new_password)
     await audit_service.record(
         session,

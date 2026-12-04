@@ -73,9 +73,7 @@ def _migrate_schema(connection: Connection) -> None:
     """
     inspector = inspect(connection)
     tables = set(inspector.get_table_names())
-    columns = {
-        table: {c["name"] for c in inspector.get_columns(table)} for table in tables
-    }
+    columns = {table: {c["name"] for c in inspector.get_columns(table)} for table in tables}
 
     for table, additions in _ADDED_COLUMNS.items():
         if table not in tables:
@@ -83,9 +81,7 @@ def _migrate_schema(connection: Connection) -> None:
         for name, ddl in additions.items():
             if name in columns[table]:
                 continue
-            connection.execute(
-                sql_text(f'ALTER TABLE "{table}" ADD COLUMN {name} {ddl}')
-            )
+            connection.execute(sql_text(f'ALTER TABLE "{table}" ADD COLUMN {name} {ddl}'))
             columns[table].add(name)
             logger.info("Added column %s.%s", table, name)
 

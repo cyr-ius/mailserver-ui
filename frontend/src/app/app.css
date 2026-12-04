@@ -128,7 +128,7 @@
   transition: transform 0.2s ease;
 }
 
-.btn-toggle[aria-expanded="false"] .sidebar-chevron {
+.btn-toggle[aria-expanded='false'] .sidebar-chevron {
   transform: rotate(-90deg);
 }
 

@@ -165,6 +165,4 @@ async def test_mail(
         target=", ".join(recipients),
         detail="Test message sent",
     )
-    return MailTestResult(
-        sent=True, detail=f"Test message sent to {', '.join(recipients)}"
-    )
+    return MailTestResult(sent=True, detail=f"Test message sent to {', '.join(recipients)}")

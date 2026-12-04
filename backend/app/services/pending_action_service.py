@@ -31,9 +31,7 @@ async def mark_restart_required(
     describes already succeeded, and must not be undone by a bookkeeping error.
     """
     try:
-        result = await session.exec(
-            select(PendingAction).where(col(PendingAction.key) == key)
-        )
+        result = await session.exec(select(PendingAction).where(col(PendingAction.key) == key))
         existing = result.first()
         if existing:
             existing.title = title
@@ -58,9 +56,7 @@ async def list_all(session: AsyncSession) -> list[PendingAction]:
 
 async def clear(session: AsyncSession, key: str) -> None:
     """Dismiss a single pending action; a missing ``key`` is not an error."""
-    result = await session.exec(
-        select(PendingAction).where(col(PendingAction.key) == key)
-    )
+    result = await session.exec(select(PendingAction).where(col(PendingAction.key) == key))
     existing = result.first()
     if existing:
         await session.delete(existing)

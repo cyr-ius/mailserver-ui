@@ -94,9 +94,7 @@ async def login(
     if (await settings_service.get_oidc_settings(session)).oidc_only:
         raise ForbiddenException("Local login is disabled")
 
-    user = await user_service.authenticate_local(
-        session, payload.username, payload.password
-    )
+    user = await user_service.authenticate_local(session, payload.username, payload.password)
     if user is None:
         # The audit trail names the account that was attempted — a burst of
         # failures against one username is exactly what it exists to surface.
@@ -112,9 +110,7 @@ async def login(
         )
         raise UnauthorizedException("Invalid username or password")
 
-    _set_session_cookie(
-        response, create_session_token(user), secure=is_secure_request(request)
-    )
+    _set_session_cookie(response, create_session_token(user), secure=is_secure_request(request))
     logger.info("Local login succeeded for %s", user.username)
     await audit_service.record(
         session,
@@ -237,9 +233,7 @@ async def oidc_callback(
 
     principal = oidc.map_claims_to_user(cfg, claims)
     if principal is None:
-        return RedirectResponse(
-            "/login?error=forbidden", status_code=status.HTTP_302_FOUND
-        )
+        return RedirectResponse("/login?error=forbidden", status_code=status.HTTP_302_FOUND)
 
     # Persist/refresh the OIDC account so it appears in the users list, and pick
     # up any role granted by the local groups it belongs to. Refuses to take over
@@ -259,14 +253,10 @@ async def oidc_callback(
             detail=f"OIDC sign-in refused: {exc.detail}",
         )
         reason = "conflict" if isinstance(exc, ConflictException) else "disabled"
-        return RedirectResponse(
-            f"/login?error={reason}", status_code=status.HTTP_302_FOUND
-        )
+        return RedirectResponse(f"/login?error={reason}", status_code=status.HTTP_302_FOUND)
 
     response = RedirectResponse("/welcome", status_code=status.HTTP_302_FOUND)
-    _set_session_cookie(
-        response, create_session_token(user), secure=is_secure_request(request)
-    )
+    _set_session_cookie(response, create_session_token(user), secure=is_secure_request(request))
     _clear_cookie(response, _OIDC_STATE_COOKIE)
     logger.info("OIDC login succeeded for %s", user.username)
     await audit_service.record(

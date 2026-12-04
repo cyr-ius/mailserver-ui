@@ -59,9 +59,7 @@ def _run_docker(
 
     if result.returncode != 0 and (check or not result.stdout.strip()):
         detail = (result.stderr or result.stdout or "").strip() or "unknown error"
-        logger.warning(
-            "docker command %s failed (%s): %s", cmd, result.returncode, detail
-        )
+        logger.warning("docker command %s failed (%s): %s", cmd, result.returncode, detail)
         raise BadGatewayException(f"Mailserver command failed: {detail[:300]}")
     return result.stdout
 
@@ -99,9 +97,7 @@ def restart_container(*, timeout: int) -> None:
     already means the container is back up — not that every service inside it
     has finished initialising.
     """
-    _run_docker(
-        [DOCKER_BINARY, "restart", settings.mailserver_container], timeout=timeout
-    )
+    _run_docker([DOCKER_BINARY, "restart", settings.mailserver_container], timeout=timeout)
 
 
 # ── Config files inside the container ─────────────────────────────────────────
@@ -187,6 +183,4 @@ def list_config_files(rel_dir: str, suffix: str) -> list[str]:
         timeout=settings.mailserver_command_timeout,
     )
     prefix = f"{base}/"
-    return sorted(
-        line[len(prefix) :] for line in out.splitlines() if line.startswith(prefix)
-    )
+    return sorted(line[len(prefix) :] for line in out.splitlines() if line.startswith(prefix))

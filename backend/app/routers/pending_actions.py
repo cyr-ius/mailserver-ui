@@ -26,9 +26,7 @@ AdminDep = Annotated[SessionUser, Depends(require_admin)]
 
 
 @router.get("", response_model=PendingActionsSummary)
-async def list_pending_actions(
-    session: SessionDep, _admin: AdminDep
-) -> PendingActionsSummary:
+async def list_pending_actions(session: SessionDep, _admin: AdminDep) -> PendingActionsSummary:
     """Return every pending action, most recently changed first (admin only)."""
     return await pending_action_service.summary(session)
 

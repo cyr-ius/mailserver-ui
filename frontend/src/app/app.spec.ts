@@ -69,7 +69,9 @@ describe('App', () => {
     // Labels are hidden by CSS, so the icons must survive the collapse untouched.
     const icons = sectionButtons().map((button) => button.querySelector('i')?.className);
     expect(icons).toEqual(['bi bi-inbox', 'bi bi-hdd-network', 'bi bi-shield-lock', 'bi bi-gear']);
-    expect(sectionButtons()[0].querySelector('.sidebar-label')?.textContent?.trim()).toBe('Mailbox');
+    expect(sectionButtons()[0].querySelector('.sidebar-label')?.textContent?.trim()).toBe(
+      'Mailbox',
+    );
   });
 
   it('names each section button, since the rail hides its label', () => {

@@ -52,30 +52,31 @@
         </div>
 
         @if (latestRelease(); as release) {
-        <div class="version-row">
-          <span>Latest GitHub release</span>
-          <code>{{ release.tag_name }}</code>
-        </div>
-        <div class="version-row">
-          <span>Published</span>
-          <span>{{ release.published_at }}</span>
-        </div>
+          <div class="version-row">
+            <span>Latest GitHub release</span>
+            <code>{{ release.tag_name }}</code>
+          </div>
+          <div class="version-row">
+            <span>Published</span>
+            <span>{{ release.published_at }}</span>
+          </div>
 
-        @if (updateAvailable()) {
-        <div class="alert alert-warning mt-3 mb-0">
-          <i class="bi bi-exclamation-triangle-fill me-2"></i>
-          A newer package is available.
-          <a [href]="latestRelease()!.html_url" target="_blank" rel="noopener">View release</a>
-        </div>
+          @if (updateAvailable()) {
+            <div class="alert alert-warning mt-3 mb-0">
+              <i class="bi bi-exclamation-triangle-fill me-2"></i>
+              A newer package is available.
+              <a [href]="latestRelease()!.html_url" target="_blank" rel="noopener">View release</a>
+            </div>
+          } @else {
+            <div class="alert alert-success mt-3 mb-0">
+              <i class="bi bi-check-circle-fill me-2"></i>
+              Installed version is up to date.
+            </div>
+          }
+        } @else if (error()) {
+          <div class="text-muted">{{ error() }}</div>
         } @else {
-        <div class="alert alert-success mt-3 mb-0">
-          <i class="bi bi-check-circle-fill me-2"></i>
-          Installed version is up to date.
-        </div>
-        } } @else if (error()) {
-        <div class="text-muted">{{ error() }}</div>
-        } @else {
-        <div class="text-muted">No release information loaded yet.</div>
+          <div class="text-muted">No release information loaded yet.</div>
         }
       </div>
     </section>

@@ -10,7 +10,7 @@
    Layer 1 — Light scheme tokens
    -------------------------------------------------------------------------- */
 :root,
-[data-bs-theme="light"] {
+[data-bs-theme='light'] {
   color-scheme: light;
 
   /* Surfaces — the canvas carries a distinct blue tint so white cards read as
@@ -65,7 +65,7 @@
    Layer 1 — Dark scheme tokens
    Deep slate rather than pure black: less halation, keeps elevation readable.
    -------------------------------------------------------------------------- */
-[data-bs-theme="dark"] {
+[data-bs-theme='dark'] {
   color-scheme: dark;
 
   --app-canvas: #0d1220;
@@ -107,7 +107,7 @@
    Layer 2 — Bootstrap variable remapping
    -------------------------------------------------------------------------- */
 :root,
-[data-bs-theme="light"] {
+[data-bs-theme='light'] {
   --bs-body-bg: var(--app-canvas);
   --bs-body-bg-rgb: 223, 230, 242;
   --bs-body-color: var(--app-text);
@@ -139,7 +139,7 @@
   --bs-code-color: #a3175f;
 }
 
-[data-bs-theme="dark"] {
+[data-bs-theme='dark'] {
   --bs-body-bg: var(--app-canvas);
   --bs-body-bg-rgb: 13, 18, 32;
   --bs-body-color: var(--app-text);
@@ -441,7 +441,7 @@ code,
 kbd,
 pre,
 samp {
-  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
 }
 
 pre {

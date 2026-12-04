@@ -27,9 +27,7 @@ async def list_groups(session: AsyncSession) -> list[Group]:
     return list(result.all())
 
 
-async def get_granted_roles(
-    session: AsyncSession, user_ids: Sequence[int]
-) -> dict[int, list[str]]:
+async def get_granted_roles(session: AsyncSession, user_ids: Sequence[int]) -> dict[int, list[str]]:
     """Return, per user id, the roles granted by the groups that user belongs to.
 
     Resolved for every user in one query so callers listing users do not issue a
@@ -139,9 +137,7 @@ async def add_user_to_group(session: AsyncSession, group_id: int, user_id: int) 
     logger.info(f"Added user {user_id} to group {group_id}")
 
 
-async def remove_user_from_group(
-    session: AsyncSession, group_id: int, user_id: int
-) -> None:
+async def remove_user_from_group(session: AsyncSession, group_id: int, user_id: int) -> None:
     """Remove a user from a group."""
     await session.exec(
         sql_text(
@@ -159,15 +155,11 @@ async def remove_user_memberships(session: AsyncSession, user_id: int) -> None:
     memberships and the user itself in a single transaction.
     """
     await session.exec(
-        sql_text("DELETE FROM user_group WHERE user_id = :user_id").bindparams(
-            user_id=user_id
-        )
+        sql_text("DELETE FROM user_group WHERE user_id = :user_id").bindparams(user_id=user_id)
     )
 
 
-async def add_users_to_group(
-    session: AsyncSession, group_id: int, user_ids: list[int]
-) -> None:
+async def add_users_to_group(session: AsyncSession, group_id: int, user_ids: list[int]) -> None:
     """Add multiple users to a group."""
     for user_id in user_ids:
         await session.exec(

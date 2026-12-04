@@ -13,69 +13,82 @@
   </p>
 
   @if (success(); as msg) {
-  <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
-  } @if (error(); as msg) {
-  <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
-  } @if (!loading() && !featureEnabled()) {
-  <div class="alert alert-warning py-2" role="alert">
-    <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
-    {{ current().feature }} is disabled on this container (<code>{{ featureVariable() }}=0</code>).
-    This file is stored but never read.
-  </div>
+    <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
+  }
+  @if (error(); as msg) {
+    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+  }
+  @if (!loading() && !featureEnabled()) {
+    <div class="alert alert-warning py-2" role="alert">
+      <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
+      {{ current().feature }} is disabled on this container (<code>{{ featureVariable() }}=0</code
+      >). This file is stored but never read.
+    </div>
   }
 
   <div class="btn-group btn-group-sm mb-3" role="group" aria-label="Spam configuration file">
     @for (entry of scopes; track entry.scope) {
-    <button
-      type="button"
-      class="btn"
-      [class.btn-primary]="scope() === entry.scope"
-      [class.btn-outline-primary]="scope() !== entry.scope"
-      (click)="setScope(entry.scope)"
-    >
-      {{ entry.label }}
-    </button>
+      <button
+        type="button"
+        class="btn"
+        [class.btn-primary]="scope() === entry.scope"
+        [class.btn-outline-primary]="scope() !== entry.scope"
+        (click)="setScope(entry.scope)"
+      >
+        {{ entry.label }}
+      </button>
     }
   </div>
 
   @if (loading()) {
-  <div class="text-center text-body-secondary py-5">
-    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-    Loading the file…
-  </div>
+    <div class="text-center text-body-secondary py-5">
+      <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+      Loading the file…
+    </div>
   } @else {
-  <div class="card shadow-sm">
-    <div class="card-body">
-      <p class="form-text mt-0 mb-2">
-        <code>{{ current().filename }}</code>
-        @switch (scope()) { @case ('rules') { — SpamAssassin only validates these rules when it
-        starts. } @case ('whitelist-clients') { — one per line: a client host name, a domain, or a
-        <code>/regex/</code>. } @case ('whitelist-recipients') { — one per line: a recipient
-        address, a domain, or a <code>/regex/</code>. } @case ('amavis') { — Perl, replacing
-        <code>/etc/amavis/conf.d/50-user</code>; it must end with <code>1;</code>. } }
-      </p>
-      <textarea
-        class="form-control font-monospace"
-        rows="14"
-        spellcheck="false"
-        [attr.aria-label]="current().label"
-        [placeholder]="current().placeholder"
-        [value]="content()"
-        (input)="onContent($event)"
-      ></textarea>
-      <div class="d-flex justify-content-end mt-3">
-        <button
-          type="button"
-          class="btn btn-sm btn-primary"
-          (click)="onSave()"
-          [disabled]="saving()"
-        >
-          @if (saving()) {
-          <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-          } Save file
-        </button>
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <p class="form-text mt-0 mb-2">
+          <code>{{ current().filename }}</code>
+          @switch (scope()) {
+            @case ('rules') {
+              — SpamAssassin only validates these rules when it starts.
+            }
+            @case ('whitelist-clients') {
+              — one per line: a client host name, a domain, or a <code>/regex/</code>.
+            }
+            @case ('whitelist-recipients') {
+              — one per line: a recipient address, a domain, or a <code>/regex/</code>.
+            }
+            @case ('amavis') {
+              — Perl, replacing <code>/etc/amavis/conf.d/50-user</code>; it must end with
+              <code>1;</code>.
+            }
+          }
+        </p>
+        <textarea
+          class="form-control font-monospace"
+          rows="14"
+          spellcheck="false"
+          [attr.aria-label]="current().label"
+          [placeholder]="current().placeholder"
+          [value]="content()"
+          (input)="onContent($event)"
+        ></textarea>
+        <div class="d-flex justify-content-end mt-3">
+          <button
+            type="button"
+            class="btn btn-sm btn-primary"
+            (click)="onSave()"
+            [disabled]="saving()"
+          >
+            @if (saving()) {
+              <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+            }
+            Save file
+          </button>
+        </div>
       </div>
     </div>
-  </div>
   }
 </main>

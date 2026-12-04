@@ -105,9 +105,7 @@ async def list_entries(
     total_result = await session.exec(total_statement)
     total = total_result.one()
     entries_result = await session.exec(
-        page_statement.order_by(
-            col(AuditLog.created_at).desc(), col(AuditLog.id).desc()
-        )
+        page_statement.order_by(col(AuditLog.created_at).desc(), col(AuditLog.id).desc())
         .offset(max(offset, 0))
         .limit(min(max(limit, 1), MAX_PAGE_SIZE))
     )
@@ -120,15 +118,11 @@ async def purge(session: AsyncSession, retention_days: int) -> int:
     if retention_days <= 0:
         return 0
     cutoff = datetime.now(UTC) - timedelta(days=retention_days)
-    result = await session.exec(
-        select(AuditLog).where(col(AuditLog.created_at) < cutoff)
-    )
+    result = await session.exec(select(AuditLog).where(col(AuditLog.created_at) < cutoff))
     stale = result.all()
     for entry in stale:
         await session.delete(entry)
     await session.commit()
     if stale:
-        logger.info(
-            "Purged %d audit entries older than %d days", len(stale), retention_days
-        )
+        logger.info("Purged %d audit entries older than %d days", len(stale), retention_days)
     return len(stale)

@@ -47,9 +47,7 @@ async def resolve_role(session: AsyncSession, user: User) -> Role:
     ``admin`` for the seeded administrator). Membership in a local group can only
     raise it: the effective role is the most privileged of the two sources.
     """
-    granted = await group_service.get_granted_roles(
-        session, [user.id] if user.id else []
-    )
+    granted = await group_service.get_granted_roles(session, [user.id] if user.id else [])
     return highest_role([user.role, *granted.get(user.id or 0, [])])
 
 
@@ -65,9 +63,7 @@ async def to_session_user(session: AsyncSession, user: User) -> SessionUser:
 
 def _to_public(user: User, effective_role: Role) -> UserPublic:
     data = user.model_dump(exclude={"password_hash", "updated_at", "role"})
-    return UserPublic(
-        **data, role=normalize_role(user.role), effective_role=effective_role
-    )
+    return UserPublic(**data, role=normalize_role(user.role), effective_role=effective_role)
 
 
 async def to_public(session: AsyncSession, user: User) -> UserPublic:
@@ -77,9 +73,7 @@ async def to_public(session: AsyncSession, user: User) -> UserPublic:
 
 async def to_public_many(session: AsyncSession, users: list[User]) -> list[UserPublic]:
     """Map several users at once, resolving every group membership in one query."""
-    granted = await group_service.get_granted_roles(
-        session, [u.id for u in users if u.id]
-    )
+    granted = await group_service.get_granted_roles(session, [u.id for u in users if u.id])
     return [
         _to_public(user, highest_role([user.role, *granted.get(user.id or 0, [])]))
         for user in users
@@ -131,9 +125,7 @@ async def authenticate_local(
     return await to_session_user(session, user)
 
 
-async def upsert_oidc_user(
-    session: AsyncSession, principal: SessionUser
-) -> SessionUser:
+async def upsert_oidc_user(session: AsyncSession, principal: SessionUser) -> SessionUser:
     """Create or refresh the local record mirroring an OIDC principal.
 
     ``principal.role`` is the role derived from the provider's group claims; it
@@ -235,18 +227,14 @@ async def set_active(session: AsyncSession, user: User, is_active: bool) -> User
     instance out of its own administration.
     """
     if not is_active and await is_last_admin(session, user):
-        raise ConflictException(
-            "The last active administrator account cannot be deactivated"
-        )
+        raise ConflictException("The last active administrator account cannot be deactivated")
 
     user.is_active = is_active
     user.updated_at = _now()
     session.add(user)
     await session.commit()
     await session.refresh(user)
-    logger.info(
-        "User %s %s", user.username, "activated" if is_active else "deactivated"
-    )
+    logger.info("User %s %s", user.username, "activated" if is_active else "deactivated")
     return user
 
 
@@ -276,9 +264,7 @@ async def change_own_password(
     if user is None:
         raise NotFoundException("User", username)
     if user.provider != "local" or not user.password_hash:
-        raise ConflictException(
-            "Password is managed by the identity provider for OIDC users"
-        )
+        raise ConflictException("Password is managed by the identity provider for OIDC users")
     if not verify_password(current_password, user.password_hash):
         raise BadRequestException("The current password is incorrect")
     if current_password == new_password:
@@ -303,9 +289,7 @@ async def ensure_default_admin(session: AsyncSession) -> None:
     The generated password is printed once to the logs; there is no other way
     to recover it, so it must be captured on first startup.
     """
-    result = await session.exec(
-        select(User).where(User.role == "admin", User.provider == "local")
-    )
+    result = await session.exec(select(User).where(User.role == "admin", User.provider == "local"))
     existing = result.first()
     if existing is not None:
         return
