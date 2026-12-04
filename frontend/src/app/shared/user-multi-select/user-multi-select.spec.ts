@@ -12,6 +12,7 @@ function user(id: number, username: string, displayName = ''): User {
     role: 'guest',
     effective_role: 'guest',
     provider: 'local',
+    is_active: true,
     created_at: '2026-01-01T00:00:00Z',
     last_login_at: null,
   };
