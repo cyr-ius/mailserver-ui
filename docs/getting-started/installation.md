@@ -12,11 +12,12 @@ echo "DOCKER_GID=$(stat -c %g /var/run/docker.sock)" >> .env
 docker compose up -d
 ```
 
-The UI is available on <http://localhost:8000>. On first startup, check the
-logs for the generated admin password:
+The UI is available on <http://localhost:8000>. The administrator account
+(`ADMIN_USERNAME`, `admin` by default) is created without a password: set it
+with the administration CLI, which prints it once on your terminal:
 
 ```bash
-docker compose logs mailserver-ui | grep "password"
+docker compose exec mailserver-ui mailserver-ui-cli reset-password admin
 ```
 
 ## Docker run (one-liner)
@@ -45,12 +46,16 @@ docker run -d \
 - `-v mailserver-ui:/var/lib/mailserver-ui` persists the SQLite database
   (users, settings, audit log) across restarts.
 
-The UI is then available on <http://localhost:8000>; check the generated admin
+The UI is then available on <http://localhost:8000>; set the administrator
 password with:
 
 ```bash
-docker logs mailserver-ui | grep "Generated password"
+docker exec -it mailserver-ui mailserver-ui-cli reset-password admin
 ```
+
+The same CLI also revokes every personal access token of an account
+(`revoke-tokens <username>`) and applies the database migrations
+(`db-upgrade`).
 
 ## Running from source
 

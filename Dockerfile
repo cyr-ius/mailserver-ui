@@ -62,6 +62,11 @@ ENV PATH="/app/.venv/bin:${PATH}" \
 ARG VERSION
 ENV APP_VERSION=${VERSION}
 
+# Administration CLI (reset-password, revoke-tokens, db-upgrade)
+RUN printf '#!/bin/sh\ncd /app && exec python -m mailserver-ui.cli "$@"\n' \
+        > /usr/local/bin/mailserver-ui-cli && \
+    chmod 0755 /usr/local/bin/mailserver-ui-cli
+
 VOLUME ["/var/lib/mailserver-ui"]
 
 # Health check

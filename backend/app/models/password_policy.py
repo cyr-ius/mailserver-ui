@@ -6,6 +6,9 @@ character. The frontend shows the same rules live (``core/password-policy.ts``);
 this module is the one that enforces them.
 """
 
+import secrets
+import string
+from collections.abc import Callable
 from typing import Annotated
 
 from pydantic import AfterValidator, Field
@@ -14,7 +17,7 @@ PASSWORD_MIN_LENGTH = 12
 PASSWORD_MAX_LENGTH = 1024
 
 #: Each rule as (description, check).
-_RULES = (
+_RULES: tuple[tuple[str, Callable[[str], bool]], ...] = (
     (f"at least {PASSWORD_MIN_LENGTH} characters", lambda p: len(p) >= PASSWORD_MIN_LENGTH),
     ("a lowercase letter", lambda p: any(c.islower() for c in p)),
     ("an uppercase letter", lambda p: any(c.isupper() for c in p)),
@@ -37,3 +40,15 @@ StrongPassword = Annotated[
     Field(max_length=PASSWORD_MAX_LENGTH),
     AfterValidator(check_password_policy),
 ]
+
+
+_GENERATED_LENGTH = 24
+_GENERATED_ALPHABET = string.ascii_letters + string.digits + "-_.!@#%+="
+
+
+def generate_password() -> str:
+    """Return a random password meeting the policy (used by the CLI)."""
+    while True:
+        candidate = "".join(secrets.choice(_GENERATED_ALPHABET) for _ in range(_GENERATED_LENGTH))
+        if all(check(candidate) for _, check in _RULES):
+            return candidate

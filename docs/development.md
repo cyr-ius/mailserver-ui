@@ -14,6 +14,16 @@ A throwaway docker-mailserver instance for end-to-end testing is available with
 `.devcontainer/scripts/mailserver-up.sh` (see
 [`.devcontainer/compose.yaml`](https://github.com/cyr-ius/mailserver-ui/blob/master/.devcontainer/compose.yaml)).
 
+### Administration CLI
+
+```bash
+uv run python -m backend.app.cli reset-password admin   # new random password, printed once
+uv run python -m backend.app.cli revoke-tokens alice    # revoke every token of alice
+uv run python -m backend.app.cli db-upgrade             # apply the pending migrations
+```
+
+In the container the same commands are `mailserver-ui-cli <command>`.
+
 ### Tests
 
 ```bash

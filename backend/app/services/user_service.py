@@ -6,7 +6,6 @@ OIDC users are provisioned/refreshed on each successful sign-in.
 """
 
 import logging
-import secrets
 from datetime import UTC, datetime
 
 from sqlalchemy.exc import IntegrityError
@@ -32,9 +31,6 @@ from ..models.user_models import User, UserPublic
 from ..services import group_service, pat_service
 
 logger = logging.getLogger(__name__)
-
-# Length (in bytes) of the randomly generated default admin password.
-_GENERATED_PASSWORD_BYTES = 24
 
 
 # ── Role resolution ──────────────────────────────────────────────────────────
@@ -283,47 +279,43 @@ async def set_password(session: AsyncSession, user: User, new_password: str) -> 
     return user
 
 
-async def ensure_default_admin(session: AsyncSession) -> None:
-    """Seed a default admin with a random password when none exists.
+async def ensure_default_admin(session: AsyncSession, *, remind: bool = True) -> None:
+    """Seed the initial administrator account, without a password.
 
-    The generated password is printed once to the logs; there is no other way
-    to recover it, so it must be captured on first startup.
+    The password is never generated here nor written to the logs: the operator
+    sets it with the CLI (``reset-password``), which prints it once on the
+    terminal. Until then the account cannot sign in, and every startup reminds
+    the operator (``remind``). With several workers, the unique username lets
+    a single one create the account.
     """
     result = await session.exec(select(User).where(User.role == "admin", User.provider == "local"))
-    existing = result.first()
-    if existing is not None:
-        return
+    admin = result.first()
+    if admin is None:
+        admin = User(
+            username=settings.admin_username,
+            display_name=settings.admin_username,
+            role="admin",
+            provider="local",
+            password_hash=None,
+        )
+        session.add(admin)
+        try:
+            await session.commit()
+        except IntegrityError:
+            # Lost the race against a sibling worker seeding the same admin
+            # account concurrently on first boot: it already exists now.
+            await session.rollback()
+            logger.info("Default admin already created by a concurrent worker")
+            return
+        logger.warning("Initial administrator account %s created", admin.username)
 
-    password = secrets.token_urlsafe(_GENERATED_PASSWORD_BYTES)
-    admin = User(
-        username=settings.admin_username,
-        display_name=settings.admin_username,
-        role="admin",
-        provider="local",
-        password_hash=hash_password(password),
-    )
-    session.add(admin)
-    try:
-        await session.commit()
-    except IntegrityError:
-        # Lost the race against a sibling worker seeding the same admin
-        # account concurrently on first boot: it already exists now.
-        await session.rollback()
-        logger.info("Default admin already created by a concurrent worker")
-        return
-    banner = "=" * 72
-    logger.warning(
-        "\n%s\n"
-        " Mailserver UI — initial admin account created (first launch)\n"
-        "   username : %s\n"
-        "   password : %s\n"
-        " This password is shown only once. Store it now.\n"
-        "%s",
-        banner,
-        settings.admin_username,
-        password,
-        banner,
-    )
+    if remind and not admin.password_hash:
+        logger.warning(
+            "The administrator account %s has no password yet. Set one with: "
+            "mailserver-ui-cli reset-password %s",
+            admin.username,
+            admin.username,
+        )
 
 
 # ── Internal helpers ─────────────────────────────────────────────────────────
