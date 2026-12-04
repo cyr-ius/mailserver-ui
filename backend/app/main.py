@@ -28,7 +28,7 @@ from .routers import (
     users,
 )
 from .routers import settings as settings_router
-from .security import RateLimitMiddleware, SecurityHeadersMiddleware
+from .security import CsrfMiddleware, RateLimitMiddleware, SecurityHeadersMiddleware
 from .services import audit_service, user_service
 from .utils import resolve_safe_path
 
@@ -73,6 +73,11 @@ async def api_exception_handler(request: Request, exc: BaseAPIException) -> JSON
 
 # ── Middleware ───────────────────────────────────────────────────────────────
 app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(
+    CsrfMiddleware,
+    session_cookie=settings.auth_cookie_name,
+    login_path=settings.rate_limit_login_path,
+)
 if settings.rate_limit_enabled:
     # Added last → outermost: throttled requests are rejected before any work.
     app.add_middleware(

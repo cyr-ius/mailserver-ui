@@ -1,6 +1,7 @@
-"""HTTP middlewares: security headers and rate limiting."""
+"""HTTP middlewares: security headers, rate limiting and CSRF protection."""
 
 import logging
+import secrets
 import time
 from typing import Any
 
@@ -14,7 +15,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.types import ASGIApp
 
 from . import database
-from .client_ip import get_client_ip
+from .client_ip import get_client_ip, is_secure_request
 from .config import settings
 from .models.rate_limit_models import RateLimitBucket
 
@@ -195,3 +196,63 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 headers={"Retry-After": str(retry_after)},
             )
         return await call_next(request)
+
+
+class CsrfMiddleware(BaseHTTPMiddleware):
+    """Double-submit cookie protection of the state-changing API requests.
+
+    Every response hands the browser a random token in the ``XSRF-TOKEN`` cookie
+    (readable by the SPA, unlike the session cookie). Angular's ``HttpClient``
+    copies it into the ``X-XSRF-TOKEN`` header of its mutating requests. Another
+    site can make the browser send the cookies, but can neither read the token
+    nor set the header, so a request whose header does not match is refused.
+
+    The check applies to unsafe methods on ``/api/*`` when the request carries
+    the session cookie (or targets the login, against login CSRF). A request
+    with an ``Authorization`` header is exempt: a cross-site page cannot add
+    that header without a CORS preflight, which this API does not grant — so a
+    personal access token client (Swagger included) needs no CSRF token.
+    """
+
+    COOKIE_NAME = "XSRF-TOKEN"
+    HEADER_NAME = "X-XSRF-TOKEN"
+    _SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "TRACE"})
+    _TOKEN_BYTES = 32
+
+    def __init__(self, app: ASGIApp, *, session_cookie: str, login_path: str) -> None:
+        super().__init__(app)
+        self._session_cookie = session_cookie
+        self._login_path = login_path
+
+    def _requires_token(self, request: Request) -> bool:
+        path = request.url.path
+        if request.method in self._SAFE_METHODS or not path.startswith("/api/"):
+            return False
+        if "authorization" in request.headers:
+            return False
+        return self._session_cookie in request.cookies or path == self._login_path
+
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        cookie = request.cookies.get(self.COOKIE_NAME, "")
+        if self._requires_token(request):
+            header = request.headers.get(self.HEADER_NAME, "")
+            if not cookie or not secrets.compare_digest(cookie.encode(), header.encode()):
+                logger.warning(
+                    "CSRF token missing or invalid: %s %s", request.method, request.url.path
+                )
+                return JSONResponse(
+                    {"detail": "CSRF token missing or invalid"},
+                    status_code=status.HTTP_403_FORBIDDEN,
+                )
+
+        response = await call_next(request)
+        if not cookie:
+            response.set_cookie(
+                key=self.COOKIE_NAME,
+                value=secrets.token_urlsafe(self._TOKEN_BYTES),
+                httponly=False,  # read by the SPA to fill the header
+                secure=is_secure_request(request),
+                samesite="strict",
+                path="/",
+            )
+        return response

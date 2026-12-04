@@ -1,12 +1,16 @@
-"""HTTP protections of ``app.security``: rate limiting."""
+"""HTTP protections of ``app.security``: rate limiting and CSRF."""
 
 from types import SimpleNamespace
 
 import httpx
 import pytest
 from fastapi import FastAPI
+from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.security import RateLimitMiddleware
+from app.security import CsrfMiddleware, RateLimitMiddleware
+from app.services import pat_service
+
+from .conftest import CSRF_TEST_TOKEN, TEST_PASSWORD, MakeUser, anonymous_client, login_as
 
 pytestmark = pytest.mark.anyio
 
@@ -68,3 +72,54 @@ async def test_global_budget_is_per_client_address() -> None:
         assert (await first.get("/api/ping")).status_code == 429
         async with _worker(first_app, ip="198.51.100.21") as other_client:
             assert (await other_client.get("/api/ping")).status_code == 200
+
+
+# ── CSRF ─────────────────────────────────────────────────────────────────────
+
+
+async def test_csrf_cookie_is_issued_to_the_browser() -> None:
+    async with anonymous_client() as browser:
+        response = await browser.get("/api/health")
+    cookie = response.headers["set-cookie"]
+    assert cookie.startswith(f"{CsrfMiddleware.COOKIE_NAME}=")
+    assert "HttpOnly" not in cookie  # the SPA must read it
+    assert "SameSite=strict" in cookie
+
+
+@pytest.mark.parametrize(
+    ("header", "expected"),
+    [
+        (None, 403),  # forged cross-site request: the cookies alone
+        ("another-token", 403),  # header that does not match the cookie
+        (CSRF_TEST_TOKEN, 200),  # the SPA echoing its cookie
+    ],
+)
+async def test_session_request_requires_the_csrf_header(
+    make_user: MakeUser, header: str | None, expected: int
+) -> None:
+    async with anonymous_client() as browser:
+        login_as(browser, await make_user("alice"))
+        browser.cookies.set(CsrfMiddleware.COOKIE_NAME, CSRF_TEST_TOKEN)
+        headers = {CsrfMiddleware.HEADER_NAME: header} if header else {}
+        response = await browser.post("/api/auth/logout", headers=headers)
+    assert response.status_code == expected
+
+
+async def test_login_requires_the_csrf_header(make_user: MakeUser) -> None:
+    """Login CSRF: another site must not sign the browser into an account."""
+    await make_user("alice")
+    async with anonymous_client() as browser:
+        response = await browser.post(
+            "/api/auth/login", json={"username": "alice", "password": TEST_PASSWORD}
+        )
+    assert response.status_code == 403
+
+
+async def test_bearer_clients_need_no_csrf_token(
+    session: AsyncSession, make_user: MakeUser
+) -> None:
+    """A cross-site page cannot set Authorization: the header itself proves the origin."""
+    _, raw = await pat_service.create(session, await make_user("bot", "admin"), "ci")
+    async with anonymous_client() as api:
+        response = await api.post("/api/auth/logout", headers={"Authorization": f"Bearer {raw}"})
+    assert response.status_code == 200

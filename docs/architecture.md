@@ -74,7 +74,11 @@ frontend/src/app/
 
 Two schemes are supported side by side:
 
-- **Session cookie** — issued on local or OIDC sign-in, used by the SPA.
+- **Session cookie** — issued on local or OIDC sign-in, used by the SPA
+  (`HttpOnly`, `SameSite=Lax`). State-changing requests made with it also carry
+  a CSRF token: the backend hands out an `XSRF-TOKEN` cookie that Angular echoes
+  in the `X-XSRF-TOKEN` header, and refuses a request whose header is missing or
+  differs (double-submit cookie). The login form is checked the same way.
 - **Personal access token (PAT)** — `pat_` followed by 43 random characters,
   shown once at creation, sent as `Authorization: Bearer <token>` for
   programmatic REST access. Declared in the OpenAPI schema so the Swagger UI's

@@ -5,7 +5,12 @@ import {
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
+import {
+  provideHttpClient,
+  withFetch,
+  withInterceptors,
+  withXsrfConfiguration,
+} from '@angular/common/http';
 
 import { routes } from './app.routes';
 import { AuthService } from './core/auth.service';
@@ -20,6 +25,9 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(
       withFetch(),
       withInterceptors([credentialsInterceptor, sessionExpiryInterceptor]),
+      // The backend checks this double-submit token on every state-changing
+      // request carrying the session cookie (CSRF protection).
+      withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' }),
     ),
     // Instantiate at bootstrap so `auto` starts tracking the system preference
     // even on screens that never render the theme toggle.

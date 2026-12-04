@@ -111,11 +111,22 @@ async def session() -> AsyncIterator[AsyncSession]:
         yield db
 
 
+def anonymous_client() -> httpx.AsyncClient:
+    """An HTTP client calling the application in-process, with no cookie at all."""
+    transport = httpx.ASGITransport(app=app, client=("203.0.113.10", 51000))
+    return httpx.AsyncClient(transport=transport, base_url="http://testserver")
+
+
 @pytest.fixture
 async def client() -> AsyncIterator[httpx.AsyncClient]:
-    """An HTTP client calling the application in-process, without credentials."""
-    transport = httpx.ASGITransport(app=app, client=("203.0.113.10", 51000))
-    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as http:
+    """An HTTP client without credentials, behaving like the SPA.
+
+    Like Angular's ``HttpClient``, it echoes the CSRF cookie in the CSRF header;
+    the tests of the CSRF protection use :func:`anonymous_client` instead.
+    """
+    async with anonymous_client() as http:
+        http.cookies.set(CSRF_TEST_TOKEN_COOKIE, CSRF_TEST_TOKEN)
+        http.headers[CSRF_TEST_TOKEN_HEADER] = CSRF_TEST_TOKEN
         yield http
 
 
@@ -146,11 +157,7 @@ def make_user(session: AsyncSession) -> MakeUser:
 
 
 def login_as(client: httpx.AsyncClient, user: User) -> httpx.AsyncClient:
-    """Give ``client`` the session cookies of ``user``, as after a login.
-
-    The CSRF cookie and header are set too: a browser session always carries
-    both, and the tests of the CSRF protection drop them on purpose.
-    """
+    """Give ``client`` the session cookie of ``user``, as after a login."""
     token = create_session_token(
         SessionUser(
             username=user.username,
@@ -160,8 +167,6 @@ def login_as(client: httpx.AsyncClient, user: User) -> httpx.AsyncClient:
         )
     )
     client.cookies.set(settings.auth_cookie_name, token)
-    client.cookies.set(CSRF_TEST_TOKEN_COOKIE, CSRF_TEST_TOKEN)
-    client.headers[CSRF_TEST_TOKEN_HEADER] = CSRF_TEST_TOKEN
     return client
 
 
