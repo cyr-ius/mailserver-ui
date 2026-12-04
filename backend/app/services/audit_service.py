@@ -14,12 +14,10 @@ is worse and leaves the client with a wrong answer.
 import logging
 from datetime import UTC, datetime, timedelta
 
-from fastapi import Request
 from sqlalchemy import func
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from ..client_ip import get_client_ip
 from ..models.audit_models import AuditCategory, AuditLog, AuditStatus
 from ..services import mail_service, settings_service
 
@@ -38,12 +36,13 @@ async def record(
     target: str = "",
     status: AuditStatus = "success",
     detail: str = "",
-    request: Request | None = None,
+    ip: str | None = None,
 ) -> None:
     """Append one entry to the audit trail and notify the mail connector.
 
     ``detail`` is free-form context (what changed, why it was rejected). It must
-    never carry a secret: record the fact, not the value.
+    never carry a secret: record the fact, not the value. ``ip`` is the client
+    address, resolved by the caller (the service knows nothing of HTTP).
     """
     entry = AuditLog(
         actor=actor or "anonymous",
@@ -52,7 +51,7 @@ async def record(
         target=target,
         status=status,
         detail=detail[:2000],
-        ip=get_client_ip(request) or "" if request is not None else "",
+        ip=ip or "",
     )
     try:
         session.add(entry)

@@ -1,0 +1,37 @@
+"""Audit trail service (``app.services.audit_service``) and service layering."""
+
+import ast
+from pathlib import Path
+
+import pytest
+from sqlmodel import select
+from sqlmodel.ext.asyncio.session import AsyncSession
+
+from app.models.audit_models import AuditLog
+from app.services import audit_service
+
+pytestmark = pytest.mark.anyio
+
+SERVICES_DIR = Path(audit_service.__file__).parent
+
+
+async def test_record_stores_the_client_address_given_by_the_caller(
+    session: AsyncSession,
+) -> None:
+    await audit_service.record(
+        session, category="auth", action="auth.login", actor="cli", ip="198.51.100.7"
+    )
+    entry = (await session.exec(select(AuditLog))).one()
+    assert (entry.actor, entry.ip) == ("cli", "198.51.100.7")
+
+
+@pytest.mark.parametrize("module", sorted(SERVICES_DIR.glob("*.py")), ids=lambda p: p.name)
+def test_services_do_not_depend_on_fastapi(module: Path) -> None:
+    """Services raise application exceptions and are reusable by the CLI and tests."""
+    imported = set()
+    for node in ast.walk(ast.parse(module.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            imported.update(alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            imported.add(node.module.split(".")[0])
+    assert not imported & {"fastapi", "starlette"}

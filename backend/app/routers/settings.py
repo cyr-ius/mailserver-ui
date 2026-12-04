@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, Request
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import SessionUser
+from ..client_ip import get_client_ip
 from ..depends import get_session, require_admin
 from ..models.mail_models import (
     MailSettings,
@@ -62,7 +63,7 @@ async def update_oidc(
     config = await settings_service.update_oidc_settings(session, payload)
     await audit_service.record(
         session,
-        request=request,
+        ip=get_client_ip(request),
         category="settings",
         action="settings.oidc.update",
         actor=admin.username,
@@ -102,7 +103,7 @@ async def update_mail(
     config = await settings_service.update_mail_settings(session, payload)
     await audit_service.record(
         session,
-        request=request,
+        ip=get_client_ip(request),
         category="settings",
         action="settings.mail.update",
         actor=admin.username,
@@ -146,7 +147,7 @@ async def test_mail(
     except mail_service.MailError as exc:
         await audit_service.record(
             session,
-            request=request,
+            ip=get_client_ip(request),
             category="settings",
             action="settings.mail.test",
             actor=admin.username,
@@ -158,7 +159,7 @@ async def test_mail(
 
     await audit_service.record(
         session,
-        request=request,
+        ip=get_client_ip(request),
         category="settings",
         action="settings.mail.test",
         actor=admin.username,

@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import SessionUser, create_session_token
-from ..client_ip import is_secure_request
+from ..client_ip import get_client_ip, is_secure_request
 from ..config import settings
 from ..depends import get_session, require_user
 from ..exceptions import (
@@ -100,7 +100,7 @@ async def login(
         # failures against one username is exactly what it exists to surface.
         await audit_service.record(
             session,
-            request=request,
+            ip=get_client_ip(request),
             category="auth",
             action="auth.login",
             actor=payload.username,
@@ -114,7 +114,7 @@ async def login(
     logger.info("Local login succeeded for %s", user.username)
     await audit_service.record(
         session,
-        request=request,
+        ip=get_client_ip(request),
         category="auth",
         action="auth.login",
         actor=user.username,
@@ -141,7 +141,7 @@ async def logout(
     _clear_cookie(response, settings.auth_cookie_name)
     await audit_service.record(
         session,
-        request=request,
+        ip=get_client_ip(request),
         category="auth",
         action="auth.logout",
         actor=user.username,
@@ -244,7 +244,7 @@ async def oidc_callback(
         logger.warning("OIDC login refused for %s: %s", principal.username, exc.detail)
         await audit_service.record(
             session,
-            request=request,
+            ip=get_client_ip(request),
             category="auth",
             action="auth.login",
             actor=principal.username,
@@ -261,7 +261,7 @@ async def oidc_callback(
     logger.info("OIDC login succeeded for %s", user.username)
     await audit_service.record(
         session,
-        request=request,
+        ip=get_client_ip(request),
         category="auth",
         action="auth.login",
         actor=user.username,

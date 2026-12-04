@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Request, status
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import SessionUser
+from ..client_ip import get_client_ip
 from ..depends import get_session, require_admin, require_session_login, require_user
 from ..exceptions import ConflictException, NotFoundException
 from ..models.pat_models import Pat, PatCreate, PatCreated, PatPublic
@@ -56,7 +57,7 @@ async def create_user(
     )
     await audit_service.record(
         session,
-        request=request,
+        ip=get_client_ip(request),
         category="user",
         action="user.create",
         actor=admin.username,
@@ -97,7 +98,7 @@ async def change_own_password(
     )
     await audit_service.record(
         session,
-        request=request,
+        ip=get_client_ip(request),
         category="user",
         action="user.password.change",
         actor=user.username,
@@ -138,7 +139,7 @@ async def create_own_pat(
     )
     await audit_service.record(
         session,
-        request=request,
+        ip=get_client_ip(request),
         category="pat",
         action="pat.create",
         actor=user.username,
@@ -167,7 +168,7 @@ async def revoke_own_pat(
     await pat_service.delete_pat(session, pat)
     await audit_service.record(
         session,
-        request=request,
+        ip=get_client_ip(request),
         category="pat",
         action="pat.revoke",
         actor=user.username,
@@ -201,7 +202,7 @@ async def delete_user(
     await user_service.delete_user(session, user)
     await audit_service.record(
         session,
-        request=request,
+        ip=get_client_ip(request),
         category="user",
         action="user.delete",
         actor=admin.username,
@@ -234,7 +235,7 @@ async def set_user_status(
     updated = await user_service.set_active(session, user, payload.is_active)
     await audit_service.record(
         session,
-        request=request,
+        ip=get_client_ip(request),
         category="user",
         action="user.activate" if payload.is_active else "user.deactivate",
         actor=admin.username,
@@ -265,7 +266,7 @@ async def change_password(
     updated = await user_service.set_password(session, user, payload.new_password)
     await audit_service.record(
         session,
-        request=request,
+        ip=get_client_ip(request),
         category="user",
         action="user.password.reset",
         actor=admin.username,
