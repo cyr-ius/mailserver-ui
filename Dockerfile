@@ -12,7 +12,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # ─── Stage 2: Build Fastapi Backend ──────────────────────────────────────
-FROM python:3.14-slim AS builder
+FROM python:3.15-slim AS builder
 
 COPY --from=uv /uv /bin/uv
 
@@ -36,7 +36,7 @@ COPY --from=web /web/backend/app/webui ./backend/app/webui
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-editable
 
 # ─── Stage 3: Final container ─────────────────────────────────────────────
-FROM python:3.14-slim AS runtime
+FROM python:3.15-slim AS runtime
 
 LABEL maintainer="cyr-ius <https://github.com/cyr-ius>"
 LABEL org.opencontainers.image.title="Docker Mailserver UI"

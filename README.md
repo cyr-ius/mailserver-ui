@@ -22,7 +22,7 @@ OIDC/SSO authentication.
 | Backend  | FastAPI 0.139 (async, Pydantic v2)         |
 | Database | SQLite via SQLModel                        |
 | UI       | Bootstrap 5.3 / Bootstrap Icons            |
-| Runtimes | Python 3.14 / Node.js 18+                  |
+| Runtimes | Python 3.15 / Node.js 18+                  |
 
 ## Features
 

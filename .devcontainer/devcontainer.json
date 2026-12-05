@@ -1,6 +1,6 @@
 {
   "name": "FastAPI + Angular Dev Environment",
-  "image": "mcr.microsoft.com/devcontainers/python:3-3.14-trixie",
+  "image": "mcr.microsoft.com/devcontainers/python:3-3.15-trixie",
   "features": {
     "ghcr.io/devcontainers-extra/features/prek:1": {},
     "ghcr.io/devcontainers-extra/features/uv:1": {},

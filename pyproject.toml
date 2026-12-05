@@ -5,7 +5,7 @@ description = "Web UI to manage docker-mailserver"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 dependencies = [
     "aiosqlite>=0.22.1",
     "bcrypt>=5.0.0",
@@ -46,7 +46,7 @@ markers = ["real_password_hashing: hash passwords with the production scrypt cos
 
 [tool.ruff]
 line-length = 100
-target-version = "py314"
+target-version = "py315"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "C4", "UP", "D1"]
@@ -62,7 +62,7 @@ skip = "./.git,*.fr.md,*.json,*.csv,*.lock,package-lock.json,.devcontainer,.vsco
 ignore-words-list = "te,dependant,nd,optionel"
 
 [tool.mypy]
-python_version = "3.14"
+python_version = "3.15"
 strict = true
 ignore_missing_imports = true
 # Alembic revisions are generated code (sqlmodel column types are untyped).

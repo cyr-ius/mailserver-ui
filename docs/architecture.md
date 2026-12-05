@@ -42,7 +42,7 @@ warns that its file is stored but never read.
 | Backend  | FastAPI 0.139 (async, Pydantic v2)         |
 | Database | SQLite via SQLModel                        |
 | UI       | Bootstrap 5.3 / Bootstrap Icons            |
-| Runtimes | Python 3.14 / Node.js 18+                  |
+| Runtimes | Python 3.15 / Node.js 18+                  |
 
 The backend and the built frontend are served from a **single container**:
 FastAPI serves the compiled Angular SPA as static files alongside the `/api/*`
