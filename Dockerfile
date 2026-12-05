@@ -67,6 +67,14 @@ RUN printf '#!/bin/sh\ncd /app && exec python -m mailserver-ui.cli "$@"\n' \
         > /usr/local/bin/mailserver-ui-cli && \
     chmod 0755 /usr/local/bin/mailserver-ui-cli
 
+# Unprivileged user (fixed UID/GID so a volume can be prepared for it), owning
+# the data directory. A volume created by an older, root-run release must be
+# handed over once: chown -R 10001:10001 (see the installation guide).
+RUN groupadd --system --gid 10001 mailserver-ui && \
+    useradd --system --uid 10001 --gid 10001 --create-home \
+        --home-dir /home/mailserver-ui --shell /usr/sbin/nologin mailserver-ui && \
+    install -d -o 10001 -g 10001 -m 0750 /var/lib/mailserver-ui
+
 VOLUME ["/var/lib/mailserver-ui"]
 
 # Health check
@@ -74,5 +82,7 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
     CMD curl -f http://localhost:8000/api/health || exit 1
 
 EXPOSE 8000
+
+USER 10001:10001
 
 CMD ["uvicorn", "mailserver-ui.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]

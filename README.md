@@ -128,6 +128,7 @@ docker run -d \
   -e MAILSERVER_CONTAINER=mailserver \
   -v mailserver-ui:/var/lib/mailserver-ui \
   -v /var/run/docker.sock:/var/run/docker.sock:ro \
+  --group-add "$(stat -c %g /var/run/docker.sock)" \
   --restart unless-stopped \
   ghcr.io/cyr-ius/mailserver-ui:latest
 ```
@@ -139,6 +140,9 @@ docker run -d \
   setup, where the UI only reaches Docker through a filtering socket proxy.
 - `-e MAILSERVER_CONTAINER=mailserver` must match the name (or ID) of your
   docker-mailserver container.
+- `--group-add "$(stat -c %g /var/run/docker.sock)"`: the UI runs as an
+  unprivileged user (UID/GID `10001`), which needs the group owning the Docker
+  socket to use it.
 - `-v mailserver-ui:/var/lib/mailserver-ui` persists the SQLite database
   (users, settings, audit log) across restarts.
 
@@ -152,6 +156,16 @@ docker exec -it mailserver-ui mailserver-ui-cli reset-password admin
 The same CLI also revokes every personal access token of an account
 (`revoke-tokens <username>`) and applies the database migrations
 (`db-upgrade`).
+
+### Upgrading from a release that ran as root
+
+The image now runs as the unprivileged user `10001:10001`. A data volume
+created by an older release belongs to root: hand it over once before starting
+the new image, otherwise the database cannot be written.
+
+```bash
+docker run --rm -v mailserver-ui:/data alpine chown -R 10001:10001 /data
+```
 
 ## Configuration
 
@@ -334,6 +348,7 @@ docker run -d \
   -e MAILSERVER_CONTAINER=mailserver \
   -v mailserver-ui-dev:/var/lib/mailserver-ui \
   -v /var/run/docker.sock:/var/run/docker.sock:ro \
+  --group-add "$(stat -c %g /var/run/docker.sock)" \
   mailserver-ui:dev
 ```
 
