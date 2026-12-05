@@ -85,7 +85,9 @@ cd frontend && npx prettier --check "src/app/**/*.{ts,html,css}"
 ## Building this documentation site
 
 This site is built with [MkDocs](https://www.mkdocs.org/) and the
-[Material theme](https://squidfunk.github.io/mkdocs-material/).
+[Material theme](https://squidfunk.github.io/mkdocs-material/), in English and
+French with [mkdocs-static-i18n](https://github.com/ultrabug/mkdocs-static-i18n):
+each `page.md` has its translation `page.fr.md` next to it.
 
 ```bash
 uv run --extra docs mkdocs serve   # http://localhost:8000
