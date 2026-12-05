@@ -236,17 +236,40 @@
       @if (totalBanned() === 0) {
         <div class="text-center text-body-secondary py-4">No IP is currently banned.</div>
       } @else {
+        <app-table-search
+          class="mb-2"
+          label="Search banned IPs"
+          [(query)]="bannedQuery"
+          [shown]="visibleBanned().length"
+          [total]="totalBanned()"
+        >
+          <select
+            class="form-select form-select-sm w-auto"
+            aria-label="Filter by jail"
+            [value]="jailFilter()"
+            (change)="onJailFilter($event)"
+          >
+            <option value="">All jails</option>
+            @for (jail of jails(); track jail.name) {
+              <option [value]="jail.name">{{ jail.name }}</option>
+            }
+          </select>
+        </app-table-search>
         <div class="table-responsive mb-4">
           <table class="table align-middle">
             <thead>
               <tr>
-                <th scope="col">IP address</th>
-                <th scope="col">Jail</th>
+                <th scope="col" [attr.aria-sort]="bannedSort.aria('ip')">
+                  <app-sort-header [sort]="bannedSort" column="ip">IP address</app-sort-header>
+                </th>
+                <th scope="col" [attr.aria-sort]="bannedSort.aria('jail')">
+                  <app-sort-header [sort]="bannedSort" column="jail">Jail</app-sort-header>
+                </th>
                 <th scope="col" class="text-end">Actions</th>
               </tr>
             </thead>
             <tbody>
-              @for (banned of bannedIps(); track banned.jail + '|' + banned.ip) {
+              @for (banned of visibleBanned(); track banned.jail + '|' + banned.ip) {
                 <tr>
                   <td class="font-monospace">{{ banned.ip }}</td>
                   <td>
@@ -269,13 +292,19 @@
                     </button>
                   </td>
                 </tr>
+              } @empty {
+                <tr>
+                  <td colspan="3" class="text-center text-body-secondary py-4">
+                    No banned IP matches.
+                  </td>
+                </tr>
               }
             </tbody>
           </table>
         </div>
       }
 
-      <!-- Jails status -->
+      <!-- Jails status: one row of counters per active jail, a summary rather than a list. -->
       <h2 class="h6 text-uppercase text-body-secondary mb-2">Jails</h2>
       @if (jails().length === 0) {
         <div class="text-center text-body-secondary py-4">No fail2ban jail is active.</div>

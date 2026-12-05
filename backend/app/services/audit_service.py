@@ -14,7 +14,7 @@ is worse and leaves the client with a wrong answer.
 import logging
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -74,6 +74,27 @@ async def record(
 # ── Queries ──────────────────────────────────────────────────────────────────
 
 
+# Columns the audit list can be sorted on, by the name the API exposes. A fixed
+# map keeps the client from ordering on an arbitrary column.
+SORT_COLUMNS = {
+    "time": AuditLog.created_at,
+    "actor": AuditLog.actor,
+    "action": AuditLog.action,
+    "target": AuditLog.target,
+    "status": AuditLog.status,
+    "ip": AuditLog.ip,
+}
+
+# Fields the free-text search looks into.
+_SEARCH_COLUMNS = (AuditLog.actor, AuditLog.action, AuditLog.target, AuditLog.detail, AuditLog.ip)
+
+
+def _like_pattern(text: str) -> str:
+    """Return a LIKE pattern matching ``text`` anywhere, its wildcards taken literally."""
+    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
 async def list_entries(
     session: AsyncSession,
     *,
@@ -81,11 +102,24 @@ async def list_entries(
     action: str = "",
     category: str = "",
     status: str = "",
+    search: str = "",
+    sort: str = "time",
+    descending: bool = True,
     limit: int = 50,
     offset: int = 0,
 ) -> tuple[list[AuditLog], int]:
-    """Return a page of entries, newest first, plus the total matching the filters."""
+    """Return a page of entries, plus the total matching the filters.
+
+    ``search`` matches the actor, action, target, detail or address, case
+    ignored. ``sort`` names a key of :data:`SORT_COLUMNS`; an unknown name sorts
+    by time. Entries are newest first by default, and ties keep that order.
+    """
     filters = []
+    if search.strip():
+        pattern = _like_pattern(search.strip())
+        filters.append(
+            or_(*(col(column).ilike(pattern, escape="\\") for column in _SEARCH_COLUMNS))
+        )
     if actor:
         filters.append(col(AuditLog.actor) == actor)
     if action:
@@ -101,10 +135,17 @@ async def list_entries(
         total_statement = total_statement.where(condition)
         page_statement = page_statement.where(condition)
 
+    sort_column = col(SORT_COLUMNS.get(sort, AuditLog.created_at))
+    sort_order = sort_column.desc() if descending else sort_column.asc()
+
     total_result = await session.exec(total_statement)
     total = total_result.one()
     entries_result = await session.exec(
-        page_statement.order_by(col(AuditLog.created_at).desc(), col(AuditLog.id).desc())
+        page_statement.order_by(
+            sort_order,
+            col(AuditLog.created_at).desc(),
+            col(AuditLog.id).desc(),
+        )
         .offset(max(offset, 0))
         .limit(min(max(limit, 1), MAX_PAGE_SIZE))
     )

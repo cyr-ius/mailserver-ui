@@ -106,18 +106,42 @@
   } @else if (relays().length === 0) {
     <div class="text-center text-body-secondary py-4">No SMTP relay configured.</div>
   } @else {
+    <app-table-search
+      class="mb-2"
+      label="Search relays"
+      [(query)]="relayQuery"
+      [shown]="visibleRelays().length"
+      [total]="relays().length"
+    >
+      <select
+        class="form-select form-select-sm w-auto"
+        aria-label="Filter by authentication"
+        [value]="authFilter()"
+        (change)="onAuthFilter($event)"
+      >
+        <option value="">Any authentication</option>
+        <option value="auth">With credentials</option>
+        <option value="none">Without credentials</option>
+      </select>
+    </app-table-search>
     <div class="table-responsive">
       <table class="table align-middle">
         <thead>
           <tr>
-            <th scope="col">Sender</th>
-            <th scope="col">Relay</th>
-            <th scope="col">Auth</th>
+            <th scope="col" [attr.aria-sort]="relaySort.aria('sender')">
+              <app-sort-header [sort]="relaySort" column="sender">Sender</app-sort-header>
+            </th>
+            <th scope="col" [attr.aria-sort]="relaySort.aria('relay')">
+              <app-sort-header [sort]="relaySort" column="relay">Relay</app-sort-header>
+            </th>
+            <th scope="col" [attr.aria-sort]="relaySort.aria('auth')">
+              <app-sort-header [sort]="relaySort" column="auth">Auth</app-sort-header>
+            </th>
             <th scope="col" class="text-end">Actions</th>
           </tr>
         </thead>
         <tbody>
-          @for (relay of relays(); track relay.sender) {
+          @for (relay of visibleRelays(); track relay.sender) {
             <tr>
               <td class="font-monospace">{{ relay.sender }}</td>
               <td class="font-monospace">{{ relay.host }}:{{ relay.port }}</td>
@@ -142,6 +166,10 @@
                   }
                 </button>
               </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="text-center text-body-secondary py-4">No relay matches.</td>
             </tr>
           }
         </tbody>

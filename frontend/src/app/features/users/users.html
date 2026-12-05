@@ -153,22 +153,86 @@
         }
       </div>
 
+      <app-table-search
+        class="mb-2"
+        label="Search users"
+        [(query)]="userQuery"
+        [shown]="visibleUsers().length"
+        [total]="users().length"
+      >
+        <select
+          class="form-select form-select-sm w-auto"
+          aria-label="Filter by role"
+          [value]="userRoleFilter()"
+          (change)="onUserRoleFilter($event)"
+        >
+          <option value="">All roles</option>
+          @for (role of roleOptions; track role) {
+            <option [value]="role">{{ roleLabel(role) }}</option>
+          }
+        </select>
+        <select
+          class="form-select form-select-sm w-auto"
+          aria-label="Filter by provider"
+          [value]="userProviderFilter()"
+          (change)="userProviderFilter.set(selectValue($event))"
+        >
+          <option value="">All providers</option>
+          <option value="local">Local</option>
+          <option value="oidc">OIDC</option>
+        </select>
+        <select
+          class="form-select form-select-sm w-auto"
+          aria-label="Filter by status"
+          [value]="userStatusFilter()"
+          (change)="onUserStatusFilter($event)"
+        >
+          <option value="">Any status</option>
+          <option value="active">Active</option>
+          <option value="inactive">Deactivated</option>
+        </select>
+      </app-table-search>
+
       <div class="card shadow-sm">
         <div class="table-responsive">
           <table class="table table-hover align-middle mb-0">
             <thead>
               <tr>
-                <th scope="col">Username</th>
-                <th scope="col" class="d-none d-md-table-cell">Display name</th>
-                <th scope="col">Role</th>
-                <th scope="col">Provider</th>
-                <th scope="col">Status</th>
-                <th scope="col" class="d-none d-lg-table-cell">Last login</th>
+                <th scope="col" [attr.aria-sort]="userSort.aria('username')">
+                  <app-sort-header [sort]="userSort" column="username">Username</app-sort-header>
+                </th>
+                <th
+                  scope="col"
+                  class="d-none d-md-table-cell"
+                  [attr.aria-sort]="userSort.aria('display_name')"
+                >
+                  <app-sort-header [sort]="userSort" column="display_name">
+                    Display name
+                  </app-sort-header>
+                </th>
+                <th scope="col" [attr.aria-sort]="userSort.aria('role')">
+                  <app-sort-header [sort]="userSort" column="role">Role</app-sort-header>
+                </th>
+                <th scope="col" [attr.aria-sort]="userSort.aria('provider')">
+                  <app-sort-header [sort]="userSort" column="provider">Provider</app-sort-header>
+                </th>
+                <th scope="col" [attr.aria-sort]="userSort.aria('status')">
+                  <app-sort-header [sort]="userSort" column="status">Status</app-sort-header>
+                </th>
+                <th
+                  scope="col"
+                  class="d-none d-lg-table-cell"
+                  [attr.aria-sort]="userSort.aria('last_login')"
+                >
+                  <app-sort-header [sort]="userSort" column="last_login"
+                    >Last login</app-sort-header
+                  >
+                </th>
                 <th scope="col" class="text-end">Actions</th>
               </tr>
             </thead>
             <tbody>
-              @for (u of users(); track u.id) {
+              @for (u of visibleUsers(); track u.id) {
                 <tr>
                   <td class="fw-medium">{{ u.username }}</td>
                   <td class="d-none d-md-table-cell text-body-secondary">
@@ -328,7 +392,9 @@
                 }
               } @empty {
                 <tr>
-                  <td colspan="7" class="text-center text-body-secondary py-4">No users found.</td>
+                  <td colspan="7" class="text-center text-body-secondary py-4">
+                    {{ users().length ? 'No user matches.' : 'No users found.' }}
+                  </td>
                 </tr>
               }
             </tbody>
@@ -418,20 +484,50 @@
         }
       </div>
 
+      <app-table-search
+        class="mb-2"
+        label="Search groups"
+        [(query)]="groupQuery"
+        [shown]="visibleGroups().length"
+        [total]="groups().length"
+      >
+        <select
+          class="form-select form-select-sm w-auto"
+          aria-label="Filter by granted role"
+          [value]="groupRoleFilter()"
+          (change)="onGroupRoleFilter($event)"
+        >
+          <option value="">All roles</option>
+          @for (role of roleOptions; track role) {
+            <option [value]="role">{{ roleLabel(role) }}</option>
+          }
+        </select>
+      </app-table-search>
+
       <div class="card shadow-sm">
         <div class="table-responsive">
           <table class="table table-hover align-middle mb-0">
             <thead>
               <tr>
-                <th scope="col">Group Name</th>
-                <th scope="col">Description</th>
-                <th scope="col">Granted role</th>
-                <th scope="col" class="text-center">Members</th>
+                <th scope="col" [attr.aria-sort]="groupSort.aria('name')">
+                  <app-sort-header [sort]="groupSort" column="name">Group Name</app-sort-header>
+                </th>
+                <th scope="col" [attr.aria-sort]="groupSort.aria('description')">
+                  <app-sort-header [sort]="groupSort" column="description">
+                    Description
+                  </app-sort-header>
+                </th>
+                <th scope="col" [attr.aria-sort]="groupSort.aria('role')">
+                  <app-sort-header [sort]="groupSort" column="role">Granted role</app-sort-header>
+                </th>
+                <th scope="col" class="text-center" [attr.aria-sort]="groupSort.aria('members')">
+                  <app-sort-header [sort]="groupSort" column="members">Members</app-sort-header>
+                </th>
                 <th scope="col" class="text-end">Actions</th>
               </tr>
             </thead>
             <tbody>
-              @for (g of groups(); track g.id) {
+              @for (g of visibleGroups(); track g.id) {
                 <tr>
                   <td class="fw-medium">{{ g.name }}</td>
                   <td class="text-body-secondary">{{ g.description || '—' }}</td>
@@ -557,7 +653,9 @@
                 }
               } @empty {
                 <tr>
-                  <td colspan="5" class="text-center text-body-secondary py-4">No groups found.</td>
+                  <td colspan="5" class="text-center text-body-secondary py-4">
+                    {{ groups().length ? 'No group matches.' : 'No groups found.' }}
+                  </td>
                 </tr>
               }
             </tbody>

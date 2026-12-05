@@ -1,0 +1,8 @@
+<button
+  type="button"
+  class="sort-header btn btn-link btn-sm p-0 text-reset text-decoration-none"
+  (click)="sort().toggle(column())"
+>
+  <ng-content />
+  <i [class]="sort().icon(column())" class="ms-1" aria-hidden="true"></i>
+</button>

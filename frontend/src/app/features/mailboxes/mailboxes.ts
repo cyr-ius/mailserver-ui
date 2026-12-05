@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { form, FormField, required, submit } from '@angular/forms/signals';
@@ -8,12 +8,40 @@ import { PasswordPolicy } from '../../shared/password-policy/password-policy';
 import { AuthService } from '../../core/auth.service';
 import { MailboxesService } from '../../core/mailboxes.service';
 import { Alias, Mailbox } from '../../core/mailbox.models';
+import { SortHeader } from '../../shared/sort-header/sort-header';
+import { TableSearch } from '../../shared/table-search/table-search';
+import { TableSort, compareNullable, compareText, matchesQuery } from '../../shared/table-sort';
 
 const QUOTA_PATTERN = /^\d+[KMGT]$/;
 
+type MailboxColumn = 'email' | 'domain' | 'quota';
+
+/** Quota filter of the mailbox list. */
+type QuotaFilter = 'all' | 'limited' | 'unlimited';
+
+const QUOTA_UNITS: Record<string, number> = { K: 1, M: 1024, G: 1024 ** 2, T: 1024 ** 3 };
+
+/** Size of a quota in KiB, so `512M` sorts below `5G`; null when unparseable or unlimited. */
+function quotaSize(quota: string | null): number | null {
+  const match = quota?.match(/^(\d+)([KMGT])$/);
+  return match ? Number(match[1]) * QUOTA_UNITS[match[2]] : null;
+}
+
+/** Compare two mailboxes on a column, ascending. An unlimited quota sorts last. */
+function compareMailboxes(column: MailboxColumn, a: Mailbox, b: Mailbox): number {
+  switch (column) {
+    case 'email':
+      return compareText(a.email, b.email);
+    case 'domain':
+      return compareText(a.domain, b.domain) || compareText(a.email, b.email);
+    case 'quota':
+      return compareNullable(quotaSize(a.quota), quotaSize(b.quota), (x, y) => x - y);
+  }
+}
+
 @Component({
   selector: 'app-mailboxes',
-  imports: [PasswordPolicy, FormField],
+  imports: [PasswordPolicy, FormField, SortHeader, TableSearch],
   templateUrl: './mailboxes.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -22,8 +50,38 @@ export class Mailboxes {
   private readonly mailboxesService = inject(MailboxesService);
   private readonly router = inject(Router);
 
+  protected onDomainFilter(event: Event): void {
+    this.domainFilter.set((event.target as HTMLSelectElement).value);
+  }
+
+  protected onQuotaFilter(event: Event): void {
+    this.quotaFilter.set((event.target as HTMLSelectElement).value as QuotaFilter);
+  }
+
   protected readonly currentUser = this.auth.user;
   protected readonly mailboxes = signal<Mailbox[]>([]);
+  protected readonly query = signal('');
+  protected readonly domainFilter = signal('');
+  protected readonly quotaFilter = signal<QuotaFilter>('all');
+  protected readonly sort = new TableSort<MailboxColumn>({
+    key: 'mailboxes',
+    columns: ['email', 'domain', 'quota'],
+    column: 'email',
+  });
+  protected readonly domains = computed(() =>
+    [...new Set(this.mailboxes().map((m) => m.domain))].sort(compareText),
+  );
+  protected readonly visibleMailboxes = computed(() => {
+    const domain = this.domainFilter();
+    const quota = this.quotaFilter();
+    const rows = this.mailboxes().filter(
+      (m) =>
+        (!domain || m.domain === domain) &&
+        (quota === 'all' || (quota === 'limited') === (m.quota !== null)) &&
+        matchesQuery(this.query(), m.email, m.quota),
+    );
+    return this.sort.apply(rows, compareMailboxes);
+  });
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
   protected readonly loggingOut = signal(false);

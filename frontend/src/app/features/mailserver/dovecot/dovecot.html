@@ -73,16 +73,25 @@
   } @else if (masters().length === 0) {
     <div class="text-center text-body-secondary py-4">No Dovecot master account.</div>
   } @else {
+    <app-table-search
+      class="mb-2"
+      label="Search master accounts"
+      [(query)]="masterQuery"
+      [shown]="visibleMasters().length"
+      [total]="masters().length"
+    />
     <div class="table-responsive">
       <table class="table align-middle">
         <thead>
           <tr>
-            <th scope="col">Name</th>
+            <th scope="col" [attr.aria-sort]="masterSort.aria('name')">
+              <app-sort-header [sort]="masterSort" column="name">Name</app-sort-header>
+            </th>
             <th scope="col" class="text-end">Actions</th>
           </tr>
         </thead>
         <tbody>
-          @for (master of masters(); track master.name) {
+          @for (master of visibleMasters(); track master.name) {
             <tr>
               <td class="font-monospace">{{ master.name }}</td>
               <td class="text-end">
@@ -98,6 +107,12 @@
                     <i class="bi bi-trash" aria-hidden="true"></i>
                   }
                 </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="2" class="text-center text-body-secondary py-4">
+                No master account matches.
               </td>
             </tr>
           }

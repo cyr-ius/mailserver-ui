@@ -77,16 +77,36 @@
   } @else if (restrictions().length === 0) {
     <div class="text-center text-body-secondary py-4">No restriction configured.</div>
   } @else {
+    <app-table-search
+      class="mb-2"
+      label="Search restrictions"
+      [(query)]="query"
+      [shown]="visibleRestrictions().length"
+      [total]="restrictions().length"
+    >
+      <select
+        class="form-select form-select-sm w-auto"
+        aria-label="Filter by scope"
+        [value]="scopeFilter()"
+        (change)="onScopeFilter($event)"
+      >
+        <option value="">Domains and addresses</option>
+        <option value="domain">Domains only</option>
+        <option value="address">Addresses only</option>
+      </select>
+    </app-table-search>
     <div class="table-responsive">
       <table class="table align-middle">
         <thead>
           <tr>
-            <th scope="col">Address</th>
+            <th scope="col" [attr.aria-sort]="sort.aria('address')">
+              <app-sort-header [sort]="sort" column="address">Address</app-sort-header>
+            </th>
             <th scope="col" class="text-end">Actions</th>
           </tr>
         </thead>
         <tbody>
-          @for (restriction of restrictions(); track restriction.address) {
+          @for (restriction of visibleRestrictions(); track restriction.address) {
             <tr>
               <td class="font-monospace">{{ restriction.address }}</td>
               <td class="text-end">
@@ -102,6 +122,12 @@
                     <i class="bi bi-trash" aria-hidden="true"></i>
                   }
                 </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="2" class="text-center text-body-secondary py-4">
+                No restriction matches.
               </td>
             </tr>
           }

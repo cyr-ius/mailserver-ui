@@ -62,20 +62,49 @@
   } @else if (queue().length === 0) {
     <div class="text-center text-body-secondary py-4">The mail queue is empty.</div>
   } @else {
+    <app-table-search
+      class="mb-2"
+      label="Search the queue"
+      [(query)]="query"
+      [shown]="visibleQueue().length"
+      [total]="queue().length"
+    >
+      <select
+        class="form-select form-select-sm w-auto"
+        aria-label="Filter by queue"
+        [value]="queueFilter()"
+        (change)="onQueueFilter($event)"
+      >
+        <option value="">All queues</option>
+        @for (name of queueNames(); track name) {
+          <option [value]="name">{{ name }}</option>
+        }
+      </select>
+    </app-table-search>
     <div class="table-responsive">
       <table class="table align-middle">
         <thead>
           <tr>
-            <th scope="col">Queue ID</th>
-            <th scope="col">Sender</th>
-            <th scope="col">Recipients</th>
-            <th scope="col">Arrived</th>
-            <th scope="col">Reason</th>
+            <th scope="col" [attr.aria-sort]="sort.aria('queue_id')">
+              <app-sort-header [sort]="sort" column="queue_id">Queue ID</app-sort-header>
+            </th>
+            <th scope="col" [attr.aria-sort]="sort.aria('sender')">
+              <app-sort-header [sort]="sort" column="sender">Sender</app-sort-header>
+            </th>
+            <th scope="col" [attr.aria-sort]="sort.aria('recipients')">
+              <app-sort-header [sort]="sort" column="recipients">Recipients</app-sort-header>
+            </th>
+            <th scope="col" [attr.aria-sort]="sort.aria('arrived')">
+              <app-sort-header [sort]="sort" column="arrived">Arrived</app-sort-header>
+            </th>
+            <th scope="col" [attr.aria-sort]="sort.aria('reason')">
+              <app-sort-header [sort]="sort" column="reason">Reason</app-sort-header>
+            </th>
             <th scope="col" class="text-end">Actions</th>
           </tr>
         </thead>
         <tbody>
-          @for (message of queue(); track message.queue_id) {
+          @for (message of visibleQueue(); track message.queue_id) {
             <tr>
               <td class="font-monospace">
                 {{ message.queue_id }}
@@ -99,6 +128,10 @@
                   }
                 </button>
               </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="text-center text-body-secondary py-4">No message matches.</td>
             </tr>
           }
         </tbody>

@@ -1,0 +1,6 @@
+/* The button inherits the header weight and wraps like the label it replaces. */
+.sort-header {
+  font-weight: inherit;
+  text-align: inherit;
+  white-space: nowrap;
+}

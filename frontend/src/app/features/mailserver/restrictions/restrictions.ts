@@ -1,14 +1,20 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 
 import { MailserverService } from '../../../core/mailserver.service';
 import { Restriction, RestrictionKind } from '../../../core/mailserver.models';
 import { mailserverErrorMessage } from '../mailserver.utils';
+import { SortHeader } from '../../../shared/sort-header/sort-header';
+import { TableSearch } from '../../../shared/table-search/table-search';
+import { TableSort, compareText, matchesQuery } from '../../../shared/table-sort';
+
+/** Whether a restriction targets a whole domain ("@example.com") or one address. */
+type ScopeFilter = '' | 'domain' | 'address';
 
 /** Addresses and domains blocked from sending or receiving mail. */
 @Component({
   selector: 'app-mailserver-restrictions',
-  imports: [FormField],
+  imports: [FormField, SortHeader, TableSearch],
   templateUrl: './restrictions.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -17,6 +23,22 @@ export class Restrictions {
 
   protected readonly kind = signal<RestrictionKind>('send');
   protected readonly restrictions = signal<Restriction[]>([]);
+  protected readonly query = signal('');
+  protected readonly scopeFilter = signal<ScopeFilter>('');
+  protected readonly sort = new TableSort<'address'>({
+    key: 'restrictions',
+    columns: ['address'],
+    column: 'address',
+  });
+  protected readonly visibleRestrictions = computed(() => {
+    const scope = this.scopeFilter();
+    const rows = this.restrictions().filter(
+      (r) =>
+        (!scope || r.address.startsWith('@') === (scope === 'domain')) &&
+        matchesQuery(this.query(), r.address),
+    );
+    return this.sort.apply(rows, (_, a, b) => compareText(a.address, b.address));
+  });
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly success = signal<string | null>(null);
@@ -92,5 +114,9 @@ export class Restrictions {
     } finally {
       this.deleting.set(null);
     }
+  }
+
+  protected onScopeFilter(event: Event): void {
+    this.scopeFilter.set((event.target as HTMLSelectElement).value as ScopeFilter);
   }
 }

@@ -1,0 +1,19 @@
+<div class="d-flex flex-wrap align-items-center gap-2">
+  <div class="input-group input-group-sm table-search-field">
+    <span class="input-group-text">
+      <i class="bi bi-search" aria-hidden="true"></i>
+    </span>
+    <input
+      type="search"
+      class="form-control"
+      [placeholder]="label() + '…'"
+      [attr.aria-label]="label()"
+      [value]="query()"
+      (input)="onInput($event)"
+    />
+  </div>
+  <ng-content />
+  <span class="text-body-secondary small ms-auto" aria-live="polite">
+    {{ shown() }} / {{ total() }}
+  </span>
+</div>

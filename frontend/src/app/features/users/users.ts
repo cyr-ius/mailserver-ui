@@ -21,6 +21,44 @@ import { GroupsService } from '../../core/groups.service';
 import { ROLES, Role, User, roleLabel } from '../../core/auth.models';
 import { GroupWithMembers } from '../../core/group.models';
 import { UserMultiSelect } from '../../shared/user-multi-select/user-multi-select';
+import { SortHeader } from '../../shared/sort-header/sort-header';
+import { TableSearch } from '../../shared/table-search/table-search';
+import { TableSort, compareDates, compareText, matchesQuery } from '../../shared/table-sort';
+
+type UserColumn = 'username' | 'display_name' | 'role' | 'provider' | 'status' | 'last_login';
+type GroupColumn = 'name' | 'description' | 'role' | 'members';
+
+/** Compare two users on a column, ascending. Roles sort by privilege, a missing login last. */
+function compareUsers(column: UserColumn, a: User, b: User): number {
+  switch (column) {
+    case 'username':
+      return compareText(a.username, b.username);
+    case 'display_name':
+      return compareText(a.display_name, b.display_name);
+    case 'role':
+      return ROLES.indexOf(a.effective_role) - ROLES.indexOf(b.effective_role);
+    case 'provider':
+      return compareText(a.provider, b.provider);
+    case 'status':
+      return Number(b.is_active) - Number(a.is_active);
+    case 'last_login':
+      return compareDates(a.last_login_at, b.last_login_at);
+  }
+}
+
+/** Compare two groups on a column, ascending. Roles sort by privilege. */
+function compareGroups(column: GroupColumn, a: GroupWithMembers, b: GroupWithMembers): number {
+  switch (column) {
+    case 'name':
+      return compareText(a.name, b.name);
+    case 'description':
+      return compareText(a.description, b.description);
+    case 'role':
+      return ROLES.indexOf(a.role) - ROLES.indexOf(b.role);
+    case 'members':
+      return a.member_count - b.member_count;
+  }
+}
 
 /** Bootstrap contextual colour per role, most privileged first in the UI. */
 const ROLE_BADGE: Record<Role, string> = {
@@ -31,7 +69,7 @@ const ROLE_BADGE: Record<Role, string> = {
 
 @Component({
   selector: 'app-users',
-  imports: [PasswordPolicy, FormField, DatePipe, UserMultiSelect],
+  imports: [PasswordPolicy, FormField, DatePipe, UserMultiSelect, SortHeader, TableSearch],
   templateUrl: './users.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -41,9 +79,64 @@ export class Users {
   private readonly groupsService = inject(GroupsService);
   private readonly router = inject(Router);
 
+  /** Value of the `<select>` that raised a change event. */
+  protected selectValue(event: Event): string {
+    return (event.target as HTMLSelectElement).value;
+  }
+
+  protected onUserRoleFilter(event: Event): void {
+    this.userRoleFilter.set(this.selectValue(event) as Role | '');
+  }
+
+  protected onUserStatusFilter(event: Event): void {
+    this.userStatusFilter.set(this.selectValue(event) as '' | 'active' | 'inactive');
+  }
+
+  protected onGroupRoleFilter(event: Event): void {
+    this.groupRoleFilter.set(this.selectValue(event) as Role | '');
+  }
+
   protected readonly currentUser = this.auth.user;
   protected readonly users = signal<User[]>([]);
   protected readonly groups = signal<GroupWithMembers[]>([]);
+
+  protected readonly userQuery = signal('');
+  protected readonly userRoleFilter = signal<Role | ''>('');
+  protected readonly userProviderFilter = signal('');
+  protected readonly userStatusFilter = signal<'' | 'active' | 'inactive'>('');
+  protected readonly userSort = new TableSort<UserColumn>({
+    key: 'users',
+    columns: ['username', 'display_name', 'role', 'provider', 'status', 'last_login'],
+    column: 'username',
+  });
+  protected readonly visibleUsers = computed(() => {
+    const role = this.userRoleFilter();
+    const provider = this.userProviderFilter();
+    const status = this.userStatusFilter();
+    const rows = this.users().filter(
+      (u) =>
+        (!role || u.effective_role === role) &&
+        (!provider || u.provider === provider) &&
+        (!status || u.is_active === (status === 'active')) &&
+        matchesQuery(this.userQuery(), u.username, u.display_name),
+    );
+    return this.userSort.apply(rows, compareUsers);
+  });
+
+  protected readonly groupQuery = signal('');
+  protected readonly groupRoleFilter = signal<Role | ''>('');
+  protected readonly groupSort = new TableSort<GroupColumn>({
+    key: 'groups',
+    columns: ['name', 'description', 'role', 'members'],
+    column: 'name',
+  });
+  protected readonly visibleGroups = computed(() => {
+    const role = this.groupRoleFilter();
+    const rows = this.groups().filter(
+      (g) => (!role || g.role === role) && matchesQuery(this.groupQuery(), g.name, g.description),
+    );
+    return this.groupSort.apply(rows, compareGroups);
+  });
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
   protected readonly loggingOut = signal(false);

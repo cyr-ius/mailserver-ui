@@ -107,19 +107,54 @@
       Loading mailboxes…
     </div>
   } @else {
+    <app-table-search
+      class="mb-2"
+      label="Search mailboxes"
+      [(query)]="query"
+      [shown]="visibleMailboxes().length"
+      [total]="mailboxes().length"
+    >
+      <select
+        class="form-select form-select-sm w-auto"
+        aria-label="Filter by domain"
+        [value]="domainFilter()"
+        (change)="onDomainFilter($event)"
+      >
+        <option value="">All domains</option>
+        @for (domain of domains(); track domain) {
+          <option [value]="domain">{{ domain }}</option>
+        }
+      </select>
+      <select
+        class="form-select form-select-sm w-auto"
+        aria-label="Filter by quota"
+        [value]="quotaFilter()"
+        (change)="onQuotaFilter($event)"
+      >
+        <option value="all">Any quota</option>
+        <option value="limited">With a quota</option>
+        <option value="unlimited">Unlimited</option>
+      </select>
+    </app-table-search>
     <div class="card shadow-sm">
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
           <thead>
             <tr>
-              <th scope="col">Email</th>
-              <th scope="col" class="d-none d-md-table-cell">Domain</th>
-              <th scope="col">Quota</th>
+              <th scope="col" [attr.aria-sort]="sort.aria('email')">
+                <app-sort-header [sort]="sort" column="email">Email</app-sort-header>
+              </th>
+              <th scope="col" class="d-none d-md-table-cell" [attr.aria-sort]="sort.aria('domain')">
+                <app-sort-header [sort]="sort" column="domain">Domain</app-sort-header>
+              </th>
+              <th scope="col" [attr.aria-sort]="sort.aria('quota')">
+                <app-sort-header [sort]="sort" column="quota">Quota</app-sort-header>
+              </th>
               <th scope="col" class="text-end">Actions</th>
             </tr>
           </thead>
           <tbody>
-            @for (m of mailboxes(); track m.email) {
+            @for (m of visibleMailboxes(); track m.email) {
               <tr>
                 <td class="fw-medium">{{ m.email }}</td>
                 <td class="d-none d-md-table-cell text-body-secondary">{{ m.domain }}</td>
@@ -432,7 +467,9 @@
               }
             } @empty {
               <tr>
-                <td colspan="4" class="text-center text-body-secondary py-4">No mailboxes yet.</td>
+                <td colspan="4" class="text-center text-body-secondary py-4">
+                  {{ mailboxes().length ? 'No mailbox matches.' : 'No mailboxes yet.' }}
+                </td>
               </tr>
             }
           </tbody>

@@ -35,3 +35,19 @@ def test_services_do_not_depend_on_fastapi(module: Path) -> None:
         elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
             imported.add(node.module.split(".")[0])
     assert not imported & {"fastapi", "starlette"}
+
+
+async def test_list_entries_searches_literally_and_sorts_on_a_known_column(
+    session: AsyncSession,
+) -> None:
+    for actor, target in [("bob", "100%_done"), ("alice", "1000 done"), ("carol", "other")]:
+        await audit_service.record(
+            session, category="user", action="user.update", actor=actor, target=target
+        )
+
+    # `%` and `_` are searched as text, not as LIKE wildcards.
+    found, total = await audit_service.list_entries(session, search="0%_D")
+    assert ([entry.actor for entry in found], total) == (["bob"], 1)
+
+    ordered, _ = await audit_service.list_entries(session, sort="actor", descending=False)
+    assert [entry.actor for entry in ordered] == ["alice", "bob", "carol"]

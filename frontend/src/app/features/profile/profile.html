@@ -274,20 +274,52 @@
                   You have no access token yet. Create one to call the API without signing in.
                 </p>
               } @else {
+                <app-table-search
+                  class="mb-2"
+                  label="Search tokens"
+                  [(query)]="patQuery"
+                  [shown]="visiblePats().length"
+                  [total]="pats().length"
+                >
+                  <select
+                    class="form-select form-select-sm w-auto"
+                    aria-label="Filter by state"
+                    [value]="patStateFilter()"
+                    (change)="onPatStateFilter($event)"
+                  >
+                    <option value="">All tokens</option>
+                    <option value="valid">Valid</option>
+                    <option value="expired">Expired</option>
+                  </select>
+                </app-table-search>
                 <div class="table-responsive">
                   <table class="table table-sm align-middle mb-0">
                     <thead>
                       <tr class="small text-body-secondary">
-                        <th scope="col">Name</th>
+                        <th scope="col" [attr.aria-sort]="patSort.aria('name')">
+                          <app-sort-header [sort]="patSort" column="name">Name</app-sort-header>
+                        </th>
                         <th scope="col">Token</th>
-                        <th scope="col">Created</th>
-                        <th scope="col">Expires</th>
-                        <th scope="col">Last used</th>
+                        <th scope="col" [attr.aria-sort]="patSort.aria('created')">
+                          <app-sort-header [sort]="patSort" column="created"
+                            >Created</app-sort-header
+                          >
+                        </th>
+                        <th scope="col" [attr.aria-sort]="patSort.aria('expires')">
+                          <app-sort-header [sort]="patSort" column="expires"
+                            >Expires</app-sort-header
+                          >
+                        </th>
+                        <th scope="col" [attr.aria-sort]="patSort.aria('last_used')">
+                          <app-sort-header [sort]="patSort" column="last_used"
+                            >Last used</app-sort-header
+                          >
+                        </th>
                         <th scope="col" class="text-end">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
-                      @for (pat of pats(); track pat.id) {
+                      @for (pat of visiblePats(); track pat.id) {
                         <tr [class.opacity-50]="isExpired(pat)">
                           <td class="fw-medium text-truncate">{{ pat.name }}</td>
                           <td>
@@ -325,6 +357,12 @@
                                 <i class="bi bi-trash" aria-hidden="true"></i>
                               }
                             </button>
+                          </td>
+                        </tr>
+                      } @empty {
+                        <tr>
+                          <td colspan="6" class="text-center text-body-secondary small py-3">
+                            No token matches.
                           </td>
                         </tr>
                       }
