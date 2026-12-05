@@ -131,10 +131,13 @@ async def test_token_management_rejects_personal_access_token(
 
 
 async def test_deactivated_account_session_is_rejected(
-    client: httpx.AsyncClient, make_user: MakeUser
+    client: httpx.AsyncClient, make_user: MakeUser, caplog: pytest.LogCaptureFixture
 ) -> None:
-    login_as(client, await make_user("gone", "admin", is_active=False))
-    assert (await client.get("/api/auth/me")).status_code == 401
+    # A line break in the username must not forge a log entry.
+    login_as(client, await make_user("gone\nforged", "admin", is_active=False))
+    with caplog.at_level("INFO", logger="app.depends"):
+        assert (await client.get("/api/auth/me")).status_code == 401
+    assert caplog.messages and not any("\n" in message for message in caplog.messages)
 
 
 def test_route_inventory_is_not_empty() -> None:

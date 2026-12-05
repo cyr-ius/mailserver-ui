@@ -1012,7 +1012,7 @@ def create_dovecot_master(name: str, password: str) -> DovecotMaster:
 
     lines.append(f"{username}|{hash_dovecot_password(password)}")
     _write_managed(_DOVECOT_MASTERS_FILENAME, lines)
-    logger.info("Created Dovecot master account %s", username)
+    logger.info("Created Dovecot master account %r", username)
     return DovecotMaster(name=username)
 
 
@@ -1024,7 +1024,7 @@ def delete_dovecot_master(name: str) -> None:
     if len(remaining) == len(lines):
         raise NotFoundException("Dovecot master", username)
     _write_managed(_DOVECOT_MASTERS_FILENAME, remaining)
-    logger.info("Deleted Dovecot master account %s", username)
+    logger.info("Deleted Dovecot master account %r", username)
 
 
 # ── System aliases (postfix-aliases.cf) ───────────────────────────────────────

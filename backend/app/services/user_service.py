@@ -116,7 +116,7 @@ async def authenticate_local(
     if not verify_password(password, user.password_hash):
         return None
     if not user.is_active:
-        logger.warning("Login refused for deactivated account %s", user.username)
+        logger.warning("Login refused for deactivated account %r", user.username)
         return None
     await _touch_login(session, user)
     return await to_session_user(session, user)
@@ -194,7 +194,7 @@ async def create_local_user(
     session.add(user)
     await session.commit()
     await session.refresh(user)
-    logger.info("Created local user %s (id=%s)", user.username, user.id)
+    logger.info("Created local user %r (id=%s)", user.username, user.id)
     return user
 
 
@@ -231,7 +231,7 @@ async def set_active(session: AsyncSession, user: User, is_active: bool) -> User
     session.add(user)
     await session.commit()
     await session.refresh(user)
-    logger.info("User %s %s", user.username, "activated" if is_active else "deactivated")
+    logger.info("User %r %s", user.username, "activated" if is_active else "deactivated")
     return user
 
 
@@ -243,7 +243,7 @@ async def delete_user(session: AsyncSession, user: User) -> None:
     username = user.username
     await session.delete(user)
     await session.commit()
-    logger.info("Deleted user %s", username)
+    logger.info("Deleted user %r", username)
 
 
 async def change_own_password(
@@ -276,7 +276,7 @@ async def set_password(session: AsyncSession, user: User, new_password: str) -> 
     session.add(user)
     await session.commit()
     await session.refresh(user)
-    logger.info("Password changed for user %s", user.username)
+    logger.info("Password changed for user %r", user.username)
     return user
 
 
@@ -308,7 +308,7 @@ async def ensure_default_admin(session: AsyncSession, *, remind: bool = True) ->
             await session.rollback()
             logger.info("Default admin already created by a concurrent worker")
             return
-        logger.warning("Initial administrator account %s created", admin.username)
+        logger.warning("Initial administrator account %r created", admin.username)
 
     if remind and not admin.password_hash:
         logger.warning(

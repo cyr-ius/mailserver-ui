@@ -70,7 +70,7 @@ async def current_user_optional(
             account = await user_service.get_by_username(session, user.username)
             if account is not None and account.is_active:
                 return await user_service.to_session_user(session, account)
-            logger.info("Rejected session of unknown or deactivated account %s", user.username)
+            logger.info("Rejected session of unknown or deactivated account %r", user.username)
             return None
 
     if not settings.api_keys_enabled or bearer is None:

@@ -118,7 +118,7 @@ async def login(
         raise UnauthorizedException("Invalid username or password")
 
     _set_session_cookie(response, create_session_token(user), secure=is_secure_request(request))
-    logger.info("Local login succeeded for %s", user.username)
+    logger.info("Local login succeeded for %r", user.username)
     await audit_service.record(
         session,
         ip=get_client_ip(request),
@@ -253,7 +253,7 @@ async def oidc_callback(
     try:
         user = await user_service.upsert_oidc_user(session, principal)
     except (ConflictException, ForbiddenException) as exc:
-        logger.warning("OIDC login refused for %s: %s", principal.username, exc.detail)
+        logger.warning("OIDC login refused for %r: %s", principal.username, exc.detail)
         await audit_service.record(
             session,
             ip=get_client_ip(request),
@@ -270,7 +270,7 @@ async def oidc_callback(
     response = RedirectResponse("/welcome", status_code=status.HTTP_302_FOUND)
     _set_session_cookie(response, create_session_token(user), secure=is_secure_request(request))
     _clear_cookie(response, _OIDC_STATE_COOKIE)
-    logger.info("OIDC login succeeded for %s", user.username)
+    logger.info("OIDC login succeeded for %r", user.username)
     await audit_service.record(
         session,
         ip=get_client_ip(request),

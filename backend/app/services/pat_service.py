@@ -117,7 +117,7 @@ async def create(
     session.add(pat)
     await session.commit()
     await session.refresh(pat)
-    logger.info("Issued PAT %s (id=%s) for user %s", pat.token_hint, pat.id, user.username)
+    logger.info("Issued PAT %s (id=%s) for user %r", pat.token_hint, pat.id, user.username)
     return pat, raw_token
 
 

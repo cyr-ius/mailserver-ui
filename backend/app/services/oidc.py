@@ -148,7 +148,7 @@ def map_claims_to_user(config: OidcSettings, claims: dict[str, Any]) -> SessionU
         matched.append("mailbox_manager")
 
     if not matched and config.restrict_to_groups:
-        logger.info("OIDC user %s denied: not in any authorized group", username)
+        logger.info("OIDC user %r denied: not in any authorized group", username)
         return None
 
     return SessionUser(
