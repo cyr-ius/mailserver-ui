@@ -21,7 +21,7 @@ type QuotaFilter = 'all' | 'limited' | 'unlimited';
 
 const QUOTA_UNITS: Record<string, number> = { K: 1, M: 1024, G: 1024 ** 2, T: 1024 ** 3 };
 
-/** Size of a quota in KiB, so `512M` sorts below `5G`; null when unparseable or unlimited. */
+/** Size of a quota in KiB, so `512M` sorts below `5G`; null when unparsable or unlimited. */
 function quotaSize(quota: string | null): number | null {
   const match = quota?.match(/^(\d+)([KMGT])$/);
   return match ? Number(match[1]) * QUOTA_UNITS[match[2]] : null;

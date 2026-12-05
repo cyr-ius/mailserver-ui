@@ -11,15 +11,26 @@ repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
+      - id: check-json
+        exclude: ^(.*/)?(tsconfig.*\.json|\.vscode/.*|\.devcontainer/.*)$ # JSONC: comments allowed
       - id: check-yaml
         args: [--allow-multiple-documents]
       - id: check-toml
       - id: end-of-file-fixer
       - id: trailing-whitespace
+      - id: mixed-line-ending
+        args: [--fix=lf]
       - id: check-merge-conflict
       - id: check-added-large-files
       - id: detect-private-key
         exclude: ^tests/ # scanner tests use fake key fixtures
+
+  - repo: https://github.com/codespell-project/codespell
+    rev: v2.4.3
+    hooks:
+      - id: codespell
+        additional_dependencies: [tomli] # reads [tool.codespell] from pyproject.toml
+        exclude: \.fr\.md$ # English dictionary only
 
   - repo: local
     hooks:

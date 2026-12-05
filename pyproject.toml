@@ -55,6 +55,12 @@ select = ["E", "F", "W", "I", "B", "C4", "UP", "D1"]
 # Test names already say what they check.
 "tests/**" = ["D1"]
 
+[tool.codespell]
+skip = "./.git,*.fr.md,*.json,*.csv,*.lock,package-lock.json,.devcontainer,.vscode,./backend/app/static/swagger,./backend/app/webui,./frontend/node_modules,./frontend/dist,./frontend/.angular,./.mypy_cache,./.ruff_cache,./.pytest_cache,./.venv,./site"
+# te: test-only identifier; dependant: FastAPI's Dependant class;
+# nd: Unicode category \p{Nd}; optionel: the optionEl template variable.
+ignore-words-list = "te,dependant,nd,optionel"
+
 [tool.mypy]
 python_version = "3.14"
 strict = true
