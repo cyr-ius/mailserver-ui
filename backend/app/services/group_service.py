@@ -15,6 +15,7 @@ logger = logging.getLogger(__name__)
 
 
 def _utcnow() -> datetime:
+    """Return the current time, timezone-aware in UTC."""
     return datetime.now(UTC)
 
 
@@ -84,7 +85,7 @@ async def create_group(
     session.add(group)
     await session.commit()
     await session.refresh(group)
-    logger.info(f"Created group: {group.name} (id={group.id}, role={group.role})")
+    logger.info("Created group: %s (id=%s, role=%s)", group.name, group.id, group.role)
     return group
 
 
@@ -106,7 +107,7 @@ async def update_group(
     session.add(group)
     await session.commit()
     await session.refresh(group)
-    logger.info(f"Updated group: {group.name} (id={group.id}, role={group.role})")
+    logger.info("Updated group: %s (id=%s, role=%s)", group.name, group.id, group.role)
     return group
 
 
@@ -121,7 +122,7 @@ async def delete_group(session: AsyncSession, group_id: int) -> None:
         )
         await session.delete(group)
         await session.commit()
-        logger.info(f"Deleted group: {group.name} (id={group.id})")
+        logger.info("Deleted group: %s (id=%s)", group.name, group.id)
 
 
 async def add_user_to_group(session: AsyncSession, group_id: int, user_id: int) -> None:
@@ -134,7 +135,7 @@ async def add_user_to_group(session: AsyncSession, group_id: int, user_id: int) 
         ).bindparams(user_id=user_id, group_id=group_id)
     )
     await session.commit()
-    logger.info(f"Added user {user_id} to group {group_id}")
+    logger.info("Added user %s to group %s", user_id, group_id)
 
 
 async def remove_user_from_group(session: AsyncSession, group_id: int, user_id: int) -> None:
@@ -145,7 +146,7 @@ async def remove_user_from_group(session: AsyncSession, group_id: int, user_id: 
         ).bindparams(group_id=group_id, user_id=user_id)
     )
     await session.commit()
-    logger.info(f"Removed user {user_id} from group {group_id}")
+    logger.info("Removed user %s from group %s", user_id, group_id)
 
 
 async def remove_user_memberships(session: AsyncSession, user_id: int) -> None:
@@ -170,4 +171,4 @@ async def add_users_to_group(session: AsyncSession, group_id: int, user_ids: lis
             ).bindparams(user_id=user_id, group_id=group_id)
         )
     await session.commit()
-    logger.info(f"Added {len(user_ids)} users to group {group_id}")
+    logger.info("Added %s users to group %s", len(user_ids), group_id)

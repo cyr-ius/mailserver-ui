@@ -58,6 +58,7 @@ async def to_session_user(session: AsyncSession, user: User) -> SessionUser:
 
 
 def _to_public(user: User, effective_role: Role) -> UserPublic:
+    """Convert a user row into its API schema, without the password hash."""
     data = user.model_dump(exclude={"password_hash", "updated_at", "role"})
     return UserPublic(**data, role=normalize_role(user.role), effective_role=effective_role)
 

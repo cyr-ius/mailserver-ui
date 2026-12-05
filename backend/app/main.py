@@ -107,6 +107,7 @@ app.mount("/api/static", StaticFiles(directory=static_dir), name="static")
 
 @app.get("/api/docs", include_in_schema=False)
 async def swagger_ui() -> HTMLResponse:
+    """Serve Swagger UI from local assets, or 404 when Swagger is disabled."""
     if not settings.swagger_enabled:
         raise HTTPException(status_code=404, detail="Not Found")
     return get_swagger_ui_html(
@@ -120,6 +121,7 @@ async def swagger_ui() -> HTMLResponse:
 
 @app.get("/api/health")
 async def health() -> dict[str, str]:
+    """Report that the backend is up, without authentication."""
     return {"status": "healthy", "app": app.title, "version": app.version}
 
 

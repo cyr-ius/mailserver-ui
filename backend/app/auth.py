@@ -76,6 +76,7 @@ class SessionUser(BaseModel):
 
 
 def _to_bytes(plain: str) -> bytes:
+    """Encode a password and cut it to the 72 bytes bcrypt reads."""
     return plain.encode("utf-8")[:_BCRYPT_MAX_BYTES]
 
 

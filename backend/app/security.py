@@ -43,6 +43,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     _CSP: str = "; ".join(_CSP_DIRECTIVES) + ";"
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        """Add the security headers to every response."""
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
@@ -75,6 +76,7 @@ class DatabaseRateLimiter:
     _CLEANUP_INTERVAL_S: int = 300
 
     def __init__(self) -> None:
+        """Initialise the purge bookkeeping of the shared rate limiter."""
         self._last_cleanup = 0
         # Largest window seen: a bucket is never purged while it can still count.
         self._max_window = 0
@@ -156,6 +158,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         login_window_seconds: int,
         login_path: str,
     ) -> None:
+        """Configure the rate limits applied by the middleware."""
         super().__init__(app)
         self._max_requests = max_requests
         self._window_seconds = window_seconds
@@ -173,6 +176,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             )
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        """Reject the request with 429 when its client exceeds the rate limit."""
         path = request.url.path
         if not path.startswith("/api/") or path in self._EXEMPT_PATHS:
             return await call_next(request)
@@ -220,11 +224,13 @@ class CsrfMiddleware(BaseHTTPMiddleware):
     _TOKEN_BYTES = 32
 
     def __init__(self, app: ASGIApp, *, session_cookie: str, login_path: str) -> None:
+        """Configure the session cookie and the login path the CSRF check covers."""
         super().__init__(app)
         self._session_cookie = session_cookie
         self._login_path = login_path
 
     def _requires_token(self, request: Request) -> bool:
+        """Tell whether the request must carry the CSRF header."""
         path = request.url.path
         if request.method in self._SAFE_METHODS or not path.startswith("/api/"):
             return False
@@ -233,6 +239,7 @@ class CsrfMiddleware(BaseHTTPMiddleware):
         return self._session_cookie in request.cookies or path == self._login_path
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        """Check the CSRF header against its cookie and issue the cookie when missing."""
         cookie = request.cookies.get(self.COOKIE_NAME, "")
         if self._requires_token(request):
             header = request.headers.get(self.HEADER_NAME, "")

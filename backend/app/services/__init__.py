@@ -1,1 +1,1 @@
-"""Business services for the Portalcrane backend."""
+"""Business services for the mailserver-ui backend."""

@@ -95,6 +95,7 @@ async def _run(args: argparse.Namespace) -> str:
 
 
 def _parser() -> argparse.ArgumentParser:
+    """Build the argument parser of the administration CLI."""
     parser = argparse.ArgumentParser(
         prog="mailserver-ui-cli", description="Mailserver UI administration"
     )

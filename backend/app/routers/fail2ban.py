@@ -9,7 +9,7 @@ avoid blocking the event loop. See :mod:`app.services.fail2ban_service`.
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
 from fastapi.concurrency import run_in_threadpool
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -48,13 +48,13 @@ async def list_banned(_admin: AdminDep) -> list[BannedIp]:
     return await run_in_threadpool(fail2ban_service.list_banned_ips)
 
 
-@router.post("/ban", response_model=Fail2banActionResult)
+@router.post("/ban", response_model=Fail2banActionResult, status_code=status.HTTP_200_OK)
 async def ban_ip(payload: BanRequest, _admin: AdminDep) -> Fail2banActionResult:
     """Ban an IP address across the mailserver's active jails (admin only)."""
     return await run_in_threadpool(fail2ban_service.ban_ip, payload.ip)
 
 
-@router.delete("/banned/{ip}", response_model=Fail2banActionResult)
+@router.delete("/banned/{ip}", response_model=Fail2banActionResult, status_code=status.HTTP_200_OK)
 async def unban_ip(ip: str, _admin: AdminDep) -> Fail2banActionResult:
     """Remove any ban for an IP address across all jails (admin only)."""
     return await run_in_threadpool(fail2ban_service.unban_ip, ip)

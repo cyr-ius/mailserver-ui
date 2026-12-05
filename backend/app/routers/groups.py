@@ -52,7 +52,7 @@ async def list_groups(
     return result
 
 
-@router.post("", response_model=GroupPublic)
+@router.post("", response_model=GroupPublic, status_code=status.HTTP_201_CREATED)
 async def create_group(
     payload: GroupWrite,
     session: SessionDep,

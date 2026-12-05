@@ -87,7 +87,7 @@ _SPAM_SCOPE_TITLES: dict[str, str] = {
 # ── Container restart ─────────────────────────────────────────────────────────
 
 
-@router.post("/restart", response_model=PendingActionsSummary)
+@router.post("/restart", response_model=PendingActionsSummary, status_code=status.HTTP_200_OK)
 async def restart_mailserver(_admin: AdminDep, session: SessionDep) -> PendingActionsSummary:
     """Restart the mailserver container and dismiss every pending action (admin only).
 
@@ -446,19 +446,21 @@ async def get_queue(_admin: AdminDep) -> QueueSummary:
     return await run_in_threadpool(mailserver_service.get_queue)
 
 
-@router.post("/queue/flush", response_model=QueueActionResult)
+@router.post("/queue/flush", response_model=QueueActionResult, status_code=status.HTTP_200_OK)
 async def flush_queue(_admin: AdminDep) -> QueueActionResult:
     """Attempt delivery of every deferred message now (admin only)."""
     return await run_in_threadpool(mailserver_service.flush_queue)
 
 
-@router.delete("/queue", response_model=QueueActionResult)
+@router.delete("/queue", response_model=QueueActionResult, status_code=status.HTTP_200_OK)
 async def delete_all_queued(_admin: AdminDep) -> QueueActionResult:
     """Delete every message currently in the Postfix queue (admin only)."""
     return await run_in_threadpool(mailserver_service.delete_all_queued)
 
 
-@router.delete("/queue/{queue_id}", response_model=QueueActionResult)
+@router.delete(
+    "/queue/{queue_id}", response_model=QueueActionResult, status_code=status.HTTP_200_OK
+)
 async def delete_queued_message(queue_id: str, _admin: AdminDep) -> QueueActionResult:
     """Delete a single message from the Postfix queue (admin only)."""
     return await run_in_threadpool(mailserver_service.delete_queued_message, queue_id)

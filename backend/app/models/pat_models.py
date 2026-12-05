@@ -19,6 +19,7 @@ from sqlmodel import Field, SQLModel
 
 
 def _utcnow() -> datetime:
+    """Return the current time, timezone-aware in UTC."""
     return datetime.now(UTC)
 
 

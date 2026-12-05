@@ -16,6 +16,7 @@ OIDC_SETTINGS_ID = 1
 
 
 def _utcnow() -> datetime:
+    """Return the current time, timezone-aware in UTC."""
     return datetime.now(UTC)
 
 

@@ -39,6 +39,8 @@ _STATE_ALGORITHM = "HS256"
 
 
 class LoginRequest(BaseModel):
+    """Credentials of a local login."""
+
     username: str = Field(min_length=1, max_length=255)
     password: str = Field(min_length=1, max_length=1024)
 
@@ -57,6 +59,7 @@ class AuthConfig(BaseModel):
 
 
 def _set_session_cookie(response: Response, token: str, *, secure: bool) -> None:
+    """Set the HttpOnly session cookie carrying the signed session token."""
     response.set_cookie(
         key=settings.auth_cookie_name,
         value=token,
@@ -69,6 +72,7 @@ def _set_session_cookie(response: Response, token: str, *, secure: bool) -> None
 
 
 def _clear_cookie(response: Response, name: str) -> None:
+    """Remove a cookie from the browser."""
     response.delete_cookie(key=name, path="/")
 
 
@@ -86,7 +90,7 @@ async def auth_config(session: SessionDep) -> AuthConfig:
     )
 
 
-@router.post("/login", response_model=SessionUser)
+@router.post("/login", response_model=SessionUser, status_code=status.HTTP_200_OK)
 async def login(
     payload: LoginRequest, request: Request, response: Response, session: SessionDep
 ) -> SessionUser:
@@ -130,7 +134,7 @@ async def me(user: Annotated[SessionUser, Depends(require_user)]) -> SessionUser
     return user
 
 
-@router.post("/logout")
+@router.post("/logout", status_code=status.HTTP_200_OK)
 async def logout(
     request: Request,
     response: Response,
@@ -155,6 +159,7 @@ async def logout(
 
 
 def _encode_state(state: str, nonce: str) -> str:
+    """Sign the OIDC state and nonce into a short-lived token."""
     payload = {
         "state": state,
         "nonce": nonce,
@@ -165,6 +170,7 @@ def _encode_state(state: str, nonce: str) -> str:
 
 
 def _decode_state(token: str) -> dict[str, str] | None:
+    """Return the OIDC state payload, or None when invalid or expired."""
     try:
         payload: dict[str, str] = jwt.decode(
             token,

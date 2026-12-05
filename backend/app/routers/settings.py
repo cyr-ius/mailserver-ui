@@ -8,7 +8,7 @@ the SMTP password) are write-only and never returned.
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, status
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import SessionUser
@@ -116,7 +116,7 @@ async def update_mail(
     return _mail_to_public(config)
 
 
-@router.post("/mail/test", response_model=MailTestResult)
+@router.post("/mail/test", response_model=MailTestResult, status_code=status.HTTP_200_OK)
 async def test_mail(
     payload: MailTestRequest,
     request: Request,
