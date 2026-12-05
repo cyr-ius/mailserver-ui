@@ -15,7 +15,7 @@ from collections.abc import Iterable
 from typing import Literal, get_args
 
 import bcrypt
-from jose import JWTError, jwt
+import jwt
 from pydantic import BaseModel
 
 from .config import settings
@@ -113,8 +113,13 @@ def create_session_token(user: SessionUser) -> str:
 def decode_session_token(token: str) -> SessionUser | None:
     """Decode and validate a session JWT, returning the user or None."""
     try:
-        payload = jwt.decode(token, settings.signing_key, algorithms=[_ALGORITHM])
-    except JWTError:
+        payload = jwt.decode(
+            token,
+            settings.signing_key,
+            algorithms=[_ALGORITHM],
+            options={"require": ["exp", "iat", "sub"]},
+        )
+    except jwt.InvalidTokenError:
         return None
     try:
         return SessionUser(

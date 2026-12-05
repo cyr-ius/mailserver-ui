@@ -5,9 +5,9 @@ import secrets
 import time
 from typing import Annotated
 
+import jwt
 from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.responses import RedirectResponse
-from jose import JWTError, jwt
 from pydantic import BaseModel, Field
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -167,10 +167,13 @@ def _encode_state(state: str, nonce: str) -> str:
 def _decode_state(token: str) -> dict[str, str] | None:
     try:
         payload: dict[str, str] = jwt.decode(
-            token, settings.signing_key, algorithms=[_STATE_ALGORITHM]
+            token,
+            settings.signing_key,
+            algorithms=[_STATE_ALGORITHM],
+            options={"require": ["exp"]},
         )
         return payload
-    except JWTError:
+    except jwt.InvalidTokenError:
         return None
 
 

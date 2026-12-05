@@ -14,11 +14,11 @@ dependencies = [
     "packaging>=26.4",
     "passlib[bcrypt]==1.9.5",
     "pydantic-settings==2.16.3",
-    "python-jose[cryptography]==3.5.0",
     "python-multipart==0.0.34",
     "sqlmodel>=0.0.50",
     "sqlalchemy[asyncio]",
     "alembic>=1.16",
+    "pyjwt>=2.10",
 ]
 
 [project.urls]

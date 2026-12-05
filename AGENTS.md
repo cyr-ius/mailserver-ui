@@ -58,6 +58,7 @@ that breaks one must not weaken its test: fix the change.
 | Token management refuses personal access tokens: a stolen PAT cannot mint or revoke tokens.        | `tests/test_depends.py`         |
 | A deactivated account loses its sessions at once.                                                  | `tests/test_depends.py`         |
 | A failed login does not tell whether the account exists or is deactivated.                         | `tests/test_auth.py`            |
+| A session token is accepted only when signed with `SECRET_KEY` in HS256 and not expired.           | `tests/test_auth.py`            |
 | The session cookie is `HttpOnly`.                                                                  | `tests/test_auth.py`            |
 | State-changing requests with the session cookie, and the login, require the CSRF header.           | `tests/test_security.py`        |
 | Rate limits, login block included, are shared by every worker and per client address.              | `tests/test_security.py`        |

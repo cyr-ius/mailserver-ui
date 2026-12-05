@@ -1,8 +1,13 @@
-"""Local login and logout (``app.routers.auth``)."""
+"""Local login and logout (``app.routers.auth``) and session tokens (``app.auth``)."""
+
+import time
+from collections.abc import Callable
 
 import httpx
+import jwt
 import pytest
 
+from app.auth import decode_session_token
 from app.config import settings
 
 from .conftest import TEST_PASSWORD, MakeUser
@@ -42,3 +47,28 @@ async def test_login_failure_does_not_reveal_the_reason(
     assert response.status_code == 401
     assert response.json() == {"detail": "Invalid username or password"}
     assert settings.auth_cookie_name not in response.cookies
+
+
+def _token(key: str | None = "", algorithm: str = "HS256", **claims: object) -> str:
+    now = int(time.time())
+    payload = {"sub": "alice", "role": "admin", "iat": now, "exp": now + 60, **claims}
+    signing_key = settings.signing_key if key == "" else key
+    return jwt.encode(payload, signing_key, algorithm=algorithm)
+
+
+@pytest.mark.parametrize(
+    "token",
+    [
+        pytest.param(lambda: _token(key="another-key-of-at-least-32-bytes!!"), id="forged"),
+        pytest.param(lambda: _token(key=None, algorithm="none"), id="alg-none"),
+        pytest.param(lambda: _token(exp=int(time.time()) - 1), id="expired"),
+        pytest.param(
+            lambda: _token(algorithm="HS512"),
+            id="other-algorithm",
+            marks=pytest.mark.filterwarnings("ignore::jwt.warnings.InsecureKeyLengthWarning"),
+        ),
+    ],
+)
+def test_session_token_is_rejected_unless_signed_and_valid(token: Callable[[], str]) -> None:
+    assert decode_session_token(token()) is None
+    assert decode_session_token(_token()) is not None
