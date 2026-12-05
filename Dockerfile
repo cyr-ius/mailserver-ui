@@ -46,7 +46,7 @@ LABEL org.opencontainers.image.url="https://github.com/cyr-ius/docker-mailserver
 LABEL org.opencontainers.image.licenses="MIT"
 
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends docker.io curl ca-certificates && \
+    apt-get install -y --no-install-recommends docker-cli curl ca-certificates && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
