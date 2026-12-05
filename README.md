@@ -174,15 +174,16 @@ All settings are provided through environment variables (see
 
 ### Core
 
-| Variable          | Default                   | Description                                                                                                                                                        |
-| ----------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `SECRET_KEY`      | _(auto-generated)_        | Signs session cookies. If unset, a random key is generated and persisted to `DATA_DIR/secret_key` on first boot. Set it explicitly when running multiple replicas. |
-| `ADMIN_USERNAME`  | `admin`                   | Default admin account seeded on first boot.                                                                                                                        |
-| `DATA_DIR`        | `/var/lib/mailserver-ui`  | Persistent directory for the SQLite database.                                                                                                                      |
-| `DATABASE_URL`    | _(file under `DATA_DIR`)_ | SQLite connection string.                                                                                                                                          |
-| `DATABASE_ECHO`   | `false`                   | Echo SQL statements to the logs (debug only).                                                                                                                      |
-| `LOG_LEVEL`       | `INFO`                    | `DEBUG` \| `INFO` \| `WARNING` \| `ERROR`                                                                                                                          |
-| `SWAGGER_ENABLED` | `false`                   | Expose the Swagger UI at `/api/docs`.                                                                                                                              |
+| Variable               | Default                   | Description                                                                                                                                                        |
+| ---------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SECRET_KEY`           | _(auto-generated)_        | Signs session cookies. If unset, a random key is generated and persisted to `DATA_DIR/secret_key` on first boot. Set it explicitly when running multiple replicas. |
+| `ADMIN_USERNAME`       | `admin`                   | Default admin account seeded on first boot.                                                                                                                        |
+| `DATA_DIR`             | `/var/lib/mailserver-ui`  | Persistent directory for the SQLite database.                                                                                                                      |
+| `DATABASE_URL`         | _(file under `DATA_DIR`)_ | SQLite connection string.                                                                                                                                          |
+| `DATABASE_ECHO`        | `false`                   | Echo SQL statements to the logs (debug only).                                                                                                                      |
+| `LOG_LEVEL`            | `INFO`                    | `DEBUG` \| `INFO` \| `WARNING` \| `ERROR`                                                                                                                          |
+| `SWAGGER_ENABLED`      | `false`                   | Expose the Swagger UI at `/api/docs`.                                                                                                                              |
+| `UPDATE_CHECK_ENABLED` | `true`                    | Let the About page look up the latest release on GitHub.                                                                                                           |
 
 ### Mailserver (`docker exec`)
 
@@ -212,12 +213,12 @@ offering actions that would do nothing. Nothing to enable on this side.
 
 ### Authentication & personal access tokens
 
-| Variable                      | Default    | Description                                                                                                                                                       |
-| ----------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AUTH_COOKIE_NAME`            | `pc_token` | Name of the session cookie.                                                                                                                                       |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | `480`      | Session lifetime in minutes (8 h).                                                                                                                                |
-| `PATS_ENABLED`                | `true`     | Let users issue personal access tokens from their profile. Set to `false` and the backend rejects every token, while the profile page hides the section entirely. |
-| `PAT_MAX_PER_USER`            | `10`       | Upper bound on live tokens per account.                                                                                                                           |
+| Variable               | Default    | Description                                                                                                                                                       |
+| ---------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AUTH_COOKIE_NAME`     | `pc_token` | Name of the session cookie.                                                                                                                                       |
+| `TOKEN_EXPIRE_MINUTES` | `480`      | Session lifetime in minutes (8 h).                                                                                                                                |
+| `API_KEYS_ENABLED`     | `true`     | Let users issue personal access tokens from their profile. Set to `false` and the backend rejects every token, while the profile page hides the section entirely. |
+| `PAT_MAX_PER_USER`     | `10`       | Upper bound on live tokens per account.                                                                                                                           |
 
 > The auth cookie `Secure` flag is detected automatically from the request
 > scheme (HTTPS), honouring `X-Forwarded-Proto` when the request comes through a
@@ -243,19 +244,18 @@ curl -H "Authorization: Bearer pat_…" https://mail.example.com/api/mailboxes
 
 Seeded on first boot, then edited from the UI (Settings → Mail connector).
 
-| Variable                   | Default   | Description                                                   |
-| -------------------------- | --------- | ------------------------------------------------------------- |
-| `SMTP_ENABLED`             | `false`   | Master switch for the connector.                              |
-| `SMTP_HOST`                | _(empty)_ | SMTP server.                                                  |
-| `SMTP_PORT`                | `587`     | 587 (STARTTLS), 465 (implicit TLS) or 25 (plaintext).         |
-| `SMTP_USERNAME`            | _(empty)_ | Leave empty for a server that needs no authentication.        |
-| `SMTP_PASSWORD`            | _(empty)_ | Stored in the database; never returned by the API.            |
-| `SMTP_USE_TLS`             | `true`    | STARTTLS on a plaintext connection. Exclusive with `USE_SSL`. |
-| `SMTP_USE_SSL`             | `false`   | Implicit TLS. Exclusive with `USE_TLS`.                       |
-| `SMTP_FROM`                | _(empty)_ | Sender address.                                               |
-| `SMTP_RECIPIENTS`          | _(empty)_ | Comma-separated notification recipients.                      |
-| `SMTP_NOTIFY_AUTH_EVENTS`  | `false`   | Notify on sign-in and sign-out only.                          |
-| `SMTP_NOTIFY_AUDIT_EVENTS` | `false`   | Notify on every audit event (sign-in and sign-out included).  |
+| Variable                   | Default    | Description                                                                      |
+| -------------------------- | ---------- | -------------------------------------------------------------------------------- |
+| `SMTP_ENABLED`             | `false`    | Master switch for the connector.                                                 |
+| `SMTP_HOST`                | _(empty)_  | SMTP server.                                                                     |
+| `SMTP_PORT`                | `587`      | 587 (STARTTLS), 465 (implicit TLS) or 25 (plaintext).                            |
+| `SMTP_USERNAME`            | _(empty)_  | Leave empty for a server that needs no authentication.                           |
+| `SMTP_PASSWORD`            | _(empty)_  | Stored in the database; never returned by the API.                               |
+| `SMTP_SECURITY`            | `starttls` | `none`, `starttls` (STARTTLS, usually 587) or `tls` (implicit TLS, usually 465). |
+| `SMTP_FROM`                | _(empty)_  | Sender address.                                                                  |
+| `SMTP_RECIPIENTS`          | _(empty)_  | Comma-separated notification recipients.                                         |
+| `SMTP_NOTIFY_AUTH_EVENTS`  | `false`    | Notify on sign-in and sign-out only.                                             |
+| `SMTP_NOTIFY_AUDIT_EVENTS` | `false`    | Notify on every audit event (sign-in and sign-out included).                     |
 
 ### Audit trail
 
@@ -265,19 +265,35 @@ Seeded on first boot, then edited from the UI (Settings → Mail connector).
 
 ### Reverse proxy & rate limiting
 
-| Variable                          | Default           | Description                                       |
-| --------------------------------- | ----------------- | ------------------------------------------------- |
-| `TRUSTED_PROXIES`                 | _(empty)_         | Trusted proxy IPs/CIDRs; enables `X-Forwarded-*`. |
-| `RATE_LIMIT_ENABLED`              | `true`            | Master switch for rate limiting.                  |
-| `RATE_LIMIT_WINDOW_SECONDS`       | `60`              | Window applied to all `/api/*` routes.            |
-| `RATE_LIMIT_MAX_REQUESTS`         | `100`             | Requests per IP per window.                       |
-| `RATE_LIMIT_LOGIN_MAX_ATTEMPTS`   | `5`               | Login attempts before throttling.                 |
-| `RATE_LIMIT_LOGIN_WINDOW_SECONDS` | `300`             | Window for those attempts.                        |
-| `RATE_LIMIT_LOGIN_PATH`           | `/api/auth/login` | Path the stricter login budget applies to.        |
+| Variable                         | Default           | Description                                       |
+| -------------------------------- | ----------------- | ------------------------------------------------- |
+| `TRUSTED_PROXIES`                | _(empty)_         | Trusted proxy IPs/CIDRs; enables `X-Forwarded-*`. |
+| `RATE_LIMIT_ENABLED`             | `true`            | Master switch for rate limiting.                  |
+| `RATE_LIMIT_WINDOW_SECONDS`      | `60`              | Window applied to all `/api/*` routes.            |
+| `RATE_LIMIT_MAX_REQUESTS`        | `100`             | Requests per IP per window.                       |
+| `RATE_LIMIT_AUTH_MAX_REQUESTS`   | `5`               | Login attempts before throttling.                 |
+| `RATE_LIMIT_AUTH_WINDOW_SECONDS` | `300`             | Window for those attempts.                        |
+| `RATE_LIMIT_AUTH_PATH`           | `/api/auth/login` | Path the stricter login budget applies to.        |
 
 The counters are kept in the database, so every Uvicorn worker shares them: the
 limits apply to the whole application, not to each worker. Once the login
 budget is spent, the address is blocked until its window ends (`Retry-After`).
+
+### Renamed variables
+
+Earlier names are still read, with a deprecation warning in the log; the new
+name wins when both are set.
+
+| Earlier name                      | New name                         |
+| --------------------------------- | -------------------------------- |
+| `ACCESS_TOKEN_EXPIRE_MINUTES`     | `TOKEN_EXPIRE_MINUTES`           |
+| `PATS_ENABLED`                    | `API_KEYS_ENABLED`               |
+| `SMTP_USE_TLS=true`               | `SMTP_SECURITY=starttls`         |
+| `SMTP_USE_SSL=true`               | `SMTP_SECURITY=tls`              |
+| `SMTP_USE_TLS=false` (and no SSL) | `SMTP_SECURITY=none`             |
+| `RATE_LIMIT_LOGIN_MAX_ATTEMPTS`   | `RATE_LIMIT_AUTH_MAX_REQUESTS`   |
+| `RATE_LIMIT_LOGIN_WINDOW_SECONDS` | `RATE_LIMIT_AUTH_WINDOW_SECONDS` |
+| `RATE_LIMIT_LOGIN_PATH`           | `RATE_LIMIT_AUTH_PATH`           |
 
 ### OIDC / SSO
 

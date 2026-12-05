@@ -76,7 +76,7 @@ app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(
     CsrfMiddleware,
     session_cookie=settings.auth_cookie_name,
-    login_path=settings.rate_limit_login_path,
+    login_path=settings.rate_limit_auth_path,
 )
 if settings.rate_limit_enabled:
     # Added last → outermost: throttled requests are rejected before any work.
@@ -84,9 +84,9 @@ if settings.rate_limit_enabled:
         RateLimitMiddleware,
         max_requests=settings.rate_limit_max_requests,
         window_seconds=settings.rate_limit_window_seconds,
-        login_max_attempts=settings.rate_limit_login_max_attempts,
-        login_window_seconds=settings.rate_limit_login_window_seconds,
-        login_path=settings.rate_limit_login_path,
+        login_max_attempts=settings.rate_limit_auth_max_requests,
+        login_window_seconds=settings.rate_limit_auth_window_seconds,
+        login_path=settings.rate_limit_auth_path,
     )
 
 # ── API routers ───────────────────────────────────────────────────────────────

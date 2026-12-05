@@ -34,6 +34,8 @@ export interface AuthConfig {
   oidc_enabled: boolean;
   /** When false the backend rejects tokens, so the profile page hides them. */
   pats_enabled: boolean;
+  /** When false (UPDATE_CHECK_ENABLED=false) the About page does not query GitHub. */
+  update_check_enabled: boolean;
 }
 
 export interface LoginRequest {

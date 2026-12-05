@@ -73,7 +73,7 @@ async def current_user_optional(
             logger.info("Rejected session of unknown or deactivated account %s", user.username)
             return None
 
-    if not settings.pats_enabled or bearer is None:
+    if not settings.api_keys_enabled or bearer is None:
         return None
     # Only a credential that looks like a PAT is resolved, so a session JWT sent
     # as a bearer token is never mistaken for one.

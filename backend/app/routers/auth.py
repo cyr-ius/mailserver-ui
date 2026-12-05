@@ -53,6 +53,8 @@ class AuthConfig(BaseModel):
     # When false, the profile page hides the personal access token section
     # entirely: the backend rejects tokens, so minting one would be a dead end.
     pats_enabled: bool
+    # When false, the About page does not look up the latest release.
+    update_check_enabled: bool
 
 
 # ── Cookie helpers ───────────────────────────────────────────────────────────
@@ -63,7 +65,7 @@ def _set_session_cookie(response: Response, token: str, *, secure: bool) -> None
     response.set_cookie(
         key=settings.auth_cookie_name,
         value=token,
-        max_age=settings.access_token_expire_minutes * 60,
+        max_age=settings.token_expire_minutes * 60,
         httponly=True,
         secure=secure,
         samesite="lax",
@@ -86,7 +88,8 @@ async def auth_config(session: SessionDep) -> AuthConfig:
     return AuthConfig(
         local_enabled=not cfg.oidc_only,
         oidc_enabled=cfg.enabled,
-        pats_enabled=settings.pats_enabled,
+        pats_enabled=settings.api_keys_enabled,
+        update_check_enabled=settings.update_check_enabled,
     )
 
 

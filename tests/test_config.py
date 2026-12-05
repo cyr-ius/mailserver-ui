@@ -32,3 +32,24 @@ def test_data_dir_drives_database_and_generated_secret_key(
     assert stat.S_IMODE(key_file.stat().st_mode) == 0o600
     # A second worker reads the key the first one generated.
     assert Settings(_env_file=None).signing_key == first.signing_key  # type: ignore[call-arg]
+
+
+@pytest.mark.parametrize(
+    ("env", "field", "expected"),
+    [
+        ({"PATS_ENABLED": "false"}, "api_keys_enabled", False),
+        ({"ACCESS_TOKEN_EXPIRE_MINUTES": "30"}, "token_expire_minutes", 30),
+        ({"RATE_LIMIT_LOGIN_MAX_ATTEMPTS": "3"}, "rate_limit_auth_max_requests", 3),
+        ({"SMTP_USE_SSL": "true"}, "smtp_security", "tls"),
+        ({"SMTP_USE_TLS": "false"}, "smtp_security", "none"),
+        # The standard name wins over the deprecated one.
+        ({"PATS_ENABLED": "false", "API_KEYS_ENABLED": "true"}, "api_keys_enabled", True),
+        ({"SMTP_USE_SSL": "true", "SMTP_SECURITY": "none"}, "smtp_security", "none"),
+    ],
+)
+def test_deprecated_variable_names_still_apply(
+    monkeypatch: pytest.MonkeyPatch, env: dict[str, str], field: str, expected: object
+) -> None:
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    assert getattr(Settings(_env_file=None), field) == expected  # type: ignore[call-arg]

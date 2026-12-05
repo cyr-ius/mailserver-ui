@@ -4,15 +4,17 @@
       <h1 class="page-title"><i class="bi bi-info-circle-fill me-2"></i>About</h1>
       <p class="page-subtitle">Product details, API access, and update status</p>
     </div>
-    <button
-      class="btn-action"
-      type="button"
-      (click)="checkForUpdate()"
-      [disabled]="checkingUpdate()"
-    >
-      <i class="bi bi-arrow-clockwise" [class.spin]="checkingUpdate()"></i>
-      Check updates
-    </button>
+    @if (updateCheckEnabled()) {
+      <button
+        class="btn-action"
+        type="button"
+        (click)="checkForUpdate()"
+        [disabled]="checkingUpdate()"
+      >
+        <i class="bi bi-arrow-clockwise" [class.spin]="checkingUpdate()"></i>
+        Check updates
+      </button>
+    }
   </div>
 
   <div class="about-grid">
@@ -65,7 +67,7 @@
             <div class="alert alert-warning mt-3 mb-0">
               <i class="bi bi-exclamation-triangle-fill me-2"></i>
               A newer package is available.
-              <a [href]="latestRelease()!.html_url" target="_blank" rel="noopener">View release</a>
+              <a [href]="release.html_url" target="_blank" rel="noopener">View release</a>
             </div>
           } @else {
             <div class="alert alert-success mt-3 mb-0">
@@ -75,8 +77,10 @@
           }
         } @else if (error()) {
           <div class="text-muted">{{ error() }}</div>
-        } @else {
+        } @else if (updateCheckEnabled()) {
           <div class="text-muted">No release information loaded yet.</div>
+        } @else {
+          <div class="text-muted">Update check is disabled (UPDATE_CHECK_ENABLED=false).</div>
         }
       </div>
     </section>

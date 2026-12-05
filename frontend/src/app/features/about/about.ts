@@ -9,6 +9,22 @@ import {
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
+import { AuthService } from '../../core/auth.service';
+
+/** Body of `/api/health`. */
+interface HealthResponse {
+  status: string;
+  app: string;
+  version: string;
+}
+
+/** The fields of a GitHub release this page reads. */
+interface GitHubRelease {
+  tag_name: string;
+  html_url: string;
+  published_at: string;
+}
+
 @Component({
   selector: 'app-about',
   imports: [],
@@ -19,10 +35,13 @@ import { firstValueFrom } from 'rxjs';
 export class About implements OnInit {
   private readonly http = inject(HttpClient);
 
+  /** False when UPDATE_CHECK_ENABLED=false: the page never queries GitHub. */
+  protected readonly updateCheckEnabled = inject(AuthService).updateCheckEnabled;
+
   protected readonly appVersion = signal('Development');
   protected readonly checkingUpdate = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly latestRelease = signal<any | null>(null);
+  protected readonly latestRelease = signal<GitHubRelease | null>(null);
 
   protected readonly repo = signal('cyr-ius/mailserver-ui');
   protected readonly repoUrl = computed(() => `https://github.com/${this.repo()}`);
@@ -44,7 +63,7 @@ export class About implements OnInit {
 
   private async loadVersion(): Promise<void> {
     try {
-      const res: any = await firstValueFrom(this.http.get('/api/health'));
+      const res = await firstValueFrom(this.http.get<HealthResponse>('/api/health'));
       this.appVersion.set(res?.version ?? 'Development');
     } catch {
       this.appVersion.set('Development');
@@ -52,6 +71,7 @@ export class About implements OnInit {
   }
 
   protected async checkForUpdate(): Promise<void> {
+    if (!this.updateCheckEnabled()) return;
     this.checkingUpdate.set(true);
     this.error.set(null);
     this.latestRelease.set(null);
@@ -60,7 +80,7 @@ export class About implements OnInit {
         headers: { Accept: 'application/vnd.github.v3+json' },
       });
       if (!resp.ok) throw new Error('GitHub API');
-      const data = await resp.json();
+      const data = (await resp.json()) as GitHubRelease;
       this.latestRelease.set(data);
     } catch (err) {
       this.error.set('Unable to check latest release on GitHub.');

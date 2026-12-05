@@ -25,6 +25,7 @@ _SANDBOX = Path(tempfile.mkdtemp(prefix="mailserver-ui-tests-"))
 _KNOWN_PREFIXES = (
     "ACCESS_TOKEN",
     "ADMIN_",
+    "API_KEYS_",
     "APP_",
     "AUDIT_",
     "AUTH_",
@@ -40,7 +41,9 @@ _KNOWN_PREFIXES = (
     "SECRET_KEY",
     "SMTP_",
     "SWAGGER_",
+    "TOKEN_",
     "TRUSTED_PROXIES",
+    "UPDATE_CHECK_",
 )
 for _name in list(os.environ):
     if _name.upper().startswith(_KNOWN_PREFIXES):

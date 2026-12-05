@@ -25,6 +25,8 @@ export class AuthService {
   readonly isAuthenticated = computed(() => this._user() !== null);
   /** False when tokens are disabled server-side: the UI must not offer them. */
   readonly patsEnabled = computed(() => this._config()?.pats_enabled ?? false);
+  /** False when UPDATE_CHECK_ENABLED=false: the About page must not query GitHub. */
+  readonly updateCheckEnabled = computed(() => this._config()?.update_check_enabled ?? false);
   /** Administrators reach every section of the application. */
   readonly isAdmin = computed(() => roleGrants(this._user()?.role, 'admin'));
   /** Mailbox managers reach the Mailbox section; administrators do too. */

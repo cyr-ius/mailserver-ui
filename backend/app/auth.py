@@ -105,7 +105,7 @@ def create_session_token(user: SessionUser) -> str:
         "role": user.role,
         "provider": user.provider,
         "iat": now,
-        "exp": now + settings.access_token_expire_minutes * 60,
+        "exp": now + settings.token_expire_minutes * 60,
     }
     token: str = jwt.encode(payload, settings.signing_key, algorithm=_ALGORITHM)
     return token
