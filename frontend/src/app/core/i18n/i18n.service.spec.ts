@@ -36,6 +36,7 @@ describe('I18nService', () => {
 
   it('keeps an unknown placeholder as is', () => {
     expect(interpolate('{a} and {b}', { a: 1 })).toBe('1 and {b}');
+    expect(interpolate('{constructor}', {})).toBe('{constructor}');
   });
 
   it('has the same placeholders in every language', () => {

@@ -73,10 +73,13 @@ export class I18nService {
   }
 }
 
-/** Replace each `{name}` of message by params[name] (unknown names are kept as is). */
+/**
+ * Replace each `{name}` of message by params[name]. Unknown names are kept as is; only the
+ * parameters' own keys count, never inherited ones such as `{constructor}`.
+ */
 export function interpolate(message: string, params: MessageParams): string {
   return message.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
-    name in params ? String(params[name]) : placeholder
+    Object.hasOwn(params, name) ? String(params[name]) : placeholder
   );
 }
 
