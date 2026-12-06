@@ -104,6 +104,7 @@ l'interface. Retirez la variable pour pouvoir à nouveau modifier le champ.
 | ---------------------- | ------ | ---------------------------------------------------------------------------- |
 | `AUDIT_RETENTION_DAYS` | `0`    | Supprime au démarrage les entrées plus anciennes. `0` les conserve toujours. |
 | `AUDIT_MAX_EVENTS`     | `0`    | Ne garde au démarrage que les entrées les plus récentes. `0` les garde toutes. |
+| `AUDIT_SYSLOG_ADDRESS` | _(vide)_ | Envoie aussi chaque entrée à syslog, en une ligne JSON (facility `authpriv`) : `udp://hote:514`, `tcp://hote:514` ou un socket comme `/dev/log`. |
 
 ## Reverse proxy et limitation de débit
 

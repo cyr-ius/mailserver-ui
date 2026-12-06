@@ -48,6 +48,7 @@ logging.basicConfig(
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Initialise the database, seed the default admin and trim the audit trail."""
     await migrate_database()
+    audit_service.configure_syslog(settings.audit_syslog_address)
     async with AsyncSession(engine, expire_on_commit=False) as session:
         await user_service.ensure_default_admin(session)
         await audit_service.purge(session, settings.audit_retention_days, settings.audit_max_events)

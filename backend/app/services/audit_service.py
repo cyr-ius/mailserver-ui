@@ -1,7 +1,8 @@
 """Audit service: append-only trail of security-relevant actions.
 
-Every write goes through :func:`record`, which persists the entry and hands it to
-the mail connector for notification. The trail is never updated: the only way an
+Every write goes through :func:`record`, which persists the entry, hands it to
+the mail connector for notification and, when :func:`configure_syslog` set an
+address, sends it to syslog as one JSON line. The trail is never updated: the only way an
 entry leaves the table is :func:`purge`, applied on startup when a retention
 window is configured.
 
@@ -11,8 +12,12 @@ a mailbox deletion *after* it happened, because the trail could not be written,
 is worse and leaves the client with a wrong answer.
 """
 
+import json
 import logging
+import socket
 from datetime import UTC, datetime, timedelta
+from logging.handlers import SysLogHandler
+from urllib.parse import urlsplit
 
 from sqlalchemy import func, or_
 from sqlmodel import col, select
@@ -25,6 +30,70 @@ logger = logging.getLogger(__name__)
 
 #: Cap on a page of entries, so a client cannot ask for the whole table at once.
 MAX_PAGE_SIZE = 200
+
+# Audit entries sent to syslog, when an address is configured. Not propagated:
+# the application log already says what failed, the trail goes to syslog only.
+_syslog = logging.getLogger("mailserver_ui.audit")
+_syslog.propagate = False
+_syslog.setLevel(logging.INFO)
+
+
+def _syslog_handler(address: str) -> SysLogHandler:
+    """Build the handler of ``udp://host:port``, ``tcp://host:port`` or a socket path."""
+    if address.startswith("/"):
+        return SysLogHandler(address=address, facility=SysLogHandler.LOG_AUTHPRIV)
+    url = urlsplit(address)
+    if url.scheme not in ("udp", "tcp") or not url.hostname:
+        raise ValueError(f"Invalid AUDIT_SYSLOG_ADDRESS {address!r}")
+    kind = socket.SOCK_DGRAM if url.scheme == "udp" else socket.SOCK_STREAM
+    return SysLogHandler(
+        address=(url.hostname, url.port or 514),
+        facility=SysLogHandler.LOG_AUTHPRIV,
+        socktype=kind,
+    )
+
+
+def configure_syslog(address: str) -> None:
+    """Send every audit entry recorded from now on to ``address`` (empty: stop).
+
+    An unreachable or invalid address is logged and leaves the trail in the
+    database only: exporting the trail must not stop the application.
+    """
+    for handler in list(_syslog.handlers):
+        _syslog.removeHandler(handler)
+        handler.close()
+    if not address:
+        return
+    try:
+        handler = _syslog_handler(address)
+    except (OSError, ValueError) as exc:
+        logger.error("Audit entries are not sent to syslog: %s", exc)
+        return
+    handler.setFormatter(logging.Formatter("mailserver-ui-audit: %(message)s"))
+    _syslog.addHandler(handler)
+    logger.info("Audit entries are also sent to syslog at %s", address)
+
+
+def _send_to_syslog(entry: AuditLog) -> None:
+    """Send ``entry`` to syslog as one JSON object, a failure as a warning."""
+    if not _syslog.handlers:
+        return
+    # JSON escapes the line breaks a user-supplied value could carry, so one
+    # entry stays one syslog line.
+    line = json.dumps(
+        {
+            "time": entry.created_at.isoformat(),
+            "category": entry.category,
+            "action": entry.action,
+            "actor": entry.actor,
+            "target": entry.target,
+            "status": entry.status,
+            "ip": entry.ip,
+            "detail": entry.detail,
+        },
+        ensure_ascii=False,
+    )
+    _syslog.log(logging.WARNING if entry.status == "failure" else logging.INFO, line)
 
 
 async def record(
@@ -62,6 +131,7 @@ async def record(
         logger.error("Failed to record audit entry %s: %s", action, exc)
         return
 
+    _send_to_syslog(entry)
     try:
         # Detached snapshot: the notification is sent in the background, long
         # after this request's session is closed.

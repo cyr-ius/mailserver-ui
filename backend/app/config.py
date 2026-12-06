@@ -68,6 +68,9 @@ class Settings(BaseSettings):
     audit_retention_days: int = 0
     # Only the most recent entries are kept at startup (0: no limit).
     audit_max_events: int = 0
+    # Also send each audit entry to syslog: "udp://host:514", "tcp://host:514"
+    # or a local socket such as "/dev/log". Empty: the database only.
+    audit_syslog_address: str = ""
     auth_cookie_name: str = "pc_token"
     database_echo: bool = False
     # Persistent data (SQLite database, generated secret key).

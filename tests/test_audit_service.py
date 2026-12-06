@@ -1,6 +1,9 @@
 """Audit trail service (``app.services.audit_service``) and service layering."""
 
 import ast
+import json
+import socket
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -13,6 +16,52 @@ from app.services import audit_service
 pytestmark = pytest.mark.anyio
 
 SERVICES_DIR = Path(audit_service.__file__).parent
+
+
+@pytest.fixture
+def syslog_server() -> Iterator[socket.socket]:
+    """A UDP syslog receiver on localhost, the audit trail pointed at it."""
+    server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    server.bind(("127.0.0.1", 0))
+    server.settimeout(5)
+    audit_service.configure_syslog(f"udp://127.0.0.1:{server.getsockname()[1]}")
+    yield server
+    audit_service.configure_syslog("")
+    server.close()
+
+
+async def test_an_entry_reaches_syslog_as_one_json_line(
+    session: AsyncSession, syslog_server: socket.socket
+) -> None:
+    await audit_service.record(
+        session,
+        category="auth",
+        action="auth.login",
+        actor="eve\nforged=entry",
+        status="failure",
+        ip="198.51.100.7",
+    )
+
+    datagram = syslog_server.recv(65535).decode()
+    # <PRI>: authpriv (10) * 8 + warning (4), since the sign-in failed.
+    assert datagram.startswith("<84>mailserver-ui-audit: ")
+    assert "\n" not in datagram
+    payload = json.loads(datagram.split(": ", 1)[1].rstrip("\x00"))
+    assert payload["actor"] == "eve\nforged=entry"
+    assert (payload["action"], payload["status"], payload["ip"]) == (
+        "auth.login",
+        "failure",
+        "198.51.100.7",
+    )
+
+
+def test_an_invalid_syslog_address_keeps_the_database_trail_only(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    audit_service.configure_syslog("smtp://nowhere")
+
+    assert "not sent to syslog" in caplog.text
+    assert not audit_service._syslog.handlers
 
 
 async def test_record_stores_the_client_address_given_by_the_caller(
