@@ -6,6 +6,8 @@ import { provideRouter } from '@angular/router';
 import { Mailbox } from '../../core/mailbox.models';
 import { MailboxesService } from '../../core/mailboxes.service';
 import { Mailboxes } from './mailboxes';
+import { MailboxCredentials } from './mailbox-credentials';
+import { MailboxAliases } from './mailbox-aliases';
 
 const MAILBOXES: Mailbox[] = [
   { email: 'zoe@b.example', domain: 'b.example', quota: '5G' },
@@ -68,5 +70,67 @@ describe('Mailboxes list', () => {
       'zoe@b.example',
       'ann@a.example',
     ]);
+  });
+});
+
+/** Focus then blur a field: Signal Forms marks it touched, so its error shows. */
+function touch(root: HTMLElement, selector: string): void {
+  const input = root.querySelector<HTMLInputElement>(selector)!;
+  input.dispatchEvent(new Event('focus'));
+  input.dispatchEvent(new Event('blur'));
+}
+
+describe('Mailboxes field errors', () => {
+  const providers = () => [
+    provideHttpClient(),
+    provideHttpClientTesting(),
+    provideRouter([]),
+    {
+      provide: MailboxesService,
+      useValue: {
+        list: vi.fn(async () => MAILBOXES),
+        features: vi.fn(async () => ({ quotas_enabled: true })),
+        listAliases: vi.fn(async () => []),
+        getSieveScript: vi.fn(async () => ({ content: '', configured: false })),
+      },
+    },
+  ];
+
+  it('shows the error under the required email of the create form', async () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({ providers: providers() });
+    const fixture = TestBed.createComponent(Mailboxes);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    touch(root, '#mb-email');
+    await fixture.whenStable();
+    expect(root.querySelector('#mb-email')?.getAttribute('aria-describedby')).toBe(
+      'mb-email-error'
+    );
+    expect(root.querySelector('#mb-email-error')?.textContent?.trim()).toBeTruthy();
+  });
+
+  it('shows the error under the required new password of the reset form', async () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({ providers: providers() });
+    const fixture = TestBed.createComponent(MailboxCredentials);
+    fixture.componentRef.setInput('email', 'ann@a.example');
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    touch(root, '[id="rpw-ann@a.example"]');
+    await fixture.whenStable();
+    expect(root.querySelector('[id="rpw-error-ann@a.example"]')?.textContent?.trim()).toBeTruthy();
+  });
+
+  it('shows the error under the required alias of the alias form', async () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({ providers: providers() });
+    const fixture = TestBed.createComponent(MailboxAliases);
+    fixture.componentRef.setInput('email', 'ann@a.example');
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    touch(root, '[id="al-ann@a.example"]');
+    await fixture.whenStable();
+    expect(root.querySelector('[id="al-error-ann@a.example"]')?.textContent?.trim()).toBeTruthy();
   });
 });

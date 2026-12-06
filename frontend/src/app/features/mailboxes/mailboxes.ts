@@ -1,20 +1,23 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { HttpErrorResponse } from '@angular/common/http';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 
 import { passwordPolicyError } from '../../core/password-policy';
 import { PasswordPolicy } from '../../shared/password-policy/password-policy';
 import { AuthService } from '../../core/auth.service';
 import { MailboxesService } from '../../core/mailboxes.service';
-import { Alias, Mailbox } from '../../core/mailbox.models';
+import { Mailbox } from '../../core/mailbox.models';
 import { SortHeader } from '../../shared/sort-header/sort-header';
+import { FieldError } from '../../shared/field-error/field-error';
+import { eventValue } from '../../shared/event-value';
 import { TableSearch } from '../../shared/table-search/table-search';
 import { TableSort, compareNullable, compareText, matchesQuery } from '../../shared/table-sort';
 import { I18nService, Message, fieldMessage, msg } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
-
-const QUOTA_PATTERN = /^\d+[KMGT]$/;
+import { QUOTA_PATTERN, mailboxErrorMessage } from './mailbox-error';
+import { MailboxCredentials } from './mailbox-credentials';
+import { MailboxAliases } from './mailbox-aliases';
+import { MailboxSieve } from './mailbox-sieve';
 
 type MailboxColumn = 'email' | 'domain' | 'quota';
 
@@ -43,9 +46,18 @@ function compareMailboxes(column: MailboxColumn, a: Mailbox, b: Mailbox): number
 
 @Component({
   selector: 'app-mailboxes',
-  imports: [TranslatePipe, PasswordPolicy, FormField, SortHeader, TableSearch],
+  imports: [
+    TranslatePipe,
+    PasswordPolicy,
+    FormField,
+    FieldError,
+    SortHeader,
+    TableSearch,
+    MailboxCredentials,
+    MailboxAliases,
+    MailboxSieve,
+  ],
   templateUrl: './mailboxes.html',
-  styleUrl: './mailboxes.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Mailboxes {
@@ -54,12 +66,10 @@ export class Mailboxes {
   private readonly mailboxesService = inject(MailboxesService);
   private readonly router = inject(Router);
 
-  protected onDomainFilter(event: Event): void {
-    this.domainFilter.set((event.target as HTMLSelectElement).value);
-  }
+  protected readonly eventValue = eventValue;
 
   protected onQuotaFilter(event: Event): void {
-    this.quotaFilter.set((event.target as HTMLSelectElement).value as QuotaFilter);
+    this.quotaFilter.set(eventValue(event) as QuotaFilter);
   }
 
   protected readonly currentUser = this.auth.user;
@@ -107,39 +117,6 @@ export class Mailboxes {
   /** Email of the mailbox whose management panel is open, or null. */
   protected readonly managingEmail = signal<string | null>(null);
 
-  // ── Reset password ──────────────────────────────────────────────────────────
-  protected readonly saving = signal(false);
-  protected readonly formError = signal<Message | null>(null);
-  protected readonly pwModel = signal({ password: '', confirm: '' });
-  protected readonly passwordForm = form(this.pwModel, path => {
-    required(path.password, fieldMessage('mailboxes.passwordRequired'));
-    required(path.confirm, fieldMessage('mailboxes.confirmRequired'));
-  });
-
-  // ── Quota ───────────────────────────────────────────────────────────────────
-  protected readonly quotaValue = signal('');
-  protected readonly savingQuota = signal(false);
-  protected readonly quotaError = signal<Message | null>(null);
-
-  // ── Aliases ─────────────────────────────────────────────────────────────────
-  protected readonly aliases = signal<Alias[]>([]);
-  protected readonly aliasesLoading = signal(false);
-  protected readonly aliasError = signal<Message | null>(null);
-  protected readonly addingAlias = signal(false);
-  protected readonly removingAlias = signal<string | null>(null);
-  protected readonly aliasModel = signal({ alias: '' });
-  protected readonly aliasForm = form(this.aliasModel, path => {
-    required(path.alias, fieldMessage('mailboxes.aliasRequired'));
-  });
-
-  // ── Sieve filter ────────────────────────────────────────────────────────────
-  protected readonly sieveContent = signal('');
-  protected readonly sieveConfigured = signal(false);
-  protected readonly sieveLoading = signal(false);
-  protected readonly savingSieve = signal(false);
-  protected readonly removingSieve = signal(false);
-  protected readonly sieveError = signal<Message | null>(null);
-
   /** Email of the mailbox being deleted, or null (drives the row spinner). */
   protected readonly deletingEmail = signal<string | null>(null);
 
@@ -148,7 +125,7 @@ export class Mailboxes {
     void this.loadFeatures();
   }
 
-  private async loadMailboxes(): Promise<void> {
+  protected async loadMailboxes(): Promise<void> {
     this.loading.set(true);
     this.loadError.set(null);
     try {
@@ -198,7 +175,7 @@ export class Mailboxes {
         this.createModel.set({ email: '', password: '', confirm: '', quota: '' });
         await this.loadMailboxes();
       } catch (err) {
-        this.createError.set(this.messageFor(err));
+        this.createError.set(mailboxErrorMessage(err));
       } finally {
         this.creating.set(false);
       }
@@ -207,201 +184,13 @@ export class Mailboxes {
 
   // ── Manage panel ────────────────────────────────────────────────────────────
 
-  protected async toggleManage(mailbox: Mailbox): Promise<void> {
+  protected toggleManage(mailbox: Mailbox): void {
     if (this.managingEmail() === mailbox.email) {
       this.managingEmail.set(null);
       return;
     }
     this.managingEmail.set(mailbox.email);
-    this.formError.set(null);
-    this.quotaError.set(null);
-    this.aliasError.set(null);
-    this.sieveError.set(null);
     this.successMessage.set(null);
-    this.pwModel.set({ password: '', confirm: '' });
-    this.aliasModel.set({ alias: '' });
-    this.quotaValue.set(mailbox.quota ?? '');
-    await Promise.all([this.loadAliases(mailbox.email), this.loadSieve(mailbox.email)]);
-  }
-
-  // ── Reset password ──────────────────────────────────────────────────────────
-
-  protected onResetPassword(): void {
-    this.formError.set(null);
-    this.successMessage.set(null);
-    submit(this.passwordForm, async () => {
-      const { password, confirm } = this.pwModel();
-      const email = this.managingEmail();
-      if (!email) {
-        return;
-      }
-      const policyError = passwordPolicyError(password);
-      if (policyError) {
-        this.formError.set(policyError);
-        return;
-      }
-      if (password !== confirm) {
-        this.formError.set(msg('mailboxes.passwordsMismatch'));
-        return;
-      }
-      this.saving.set(true);
-      try {
-        await this.mailboxesService.resetPassword(email, password);
-        this.successMessage.set(msg('mailboxes.passwordUpdated', { email }));
-        this.pwModel.set({ password: '', confirm: '' });
-      } catch (err) {
-        this.formError.set(this.messageFor(err));
-      } finally {
-        this.saving.set(false);
-      }
-    });
-  }
-
-  // ── Quota ───────────────────────────────────────────────────────────────────
-
-  protected async onSaveQuota(): Promise<void> {
-    const email = this.managingEmail();
-    if (!email) {
-      return;
-    }
-    const value = this.quotaValue().trim().toUpperCase();
-    if (value && !QUOTA_PATTERN.test(value)) {
-      this.quotaError.set(msg('mailboxes.quotaFormat'));
-      return;
-    }
-    this.quotaError.set(null);
-    this.successMessage.set(null);
-    this.savingQuota.set(true);
-    try {
-      await this.mailboxesService.setQuota(email, value || null);
-      this.successMessage.set(
-        value
-          ? msg('mailboxes.quotaSet', { quota: value, email })
-          : msg('mailboxes.quotaCleared', { email })
-      );
-      await this.loadMailboxes();
-    } catch (err) {
-      this.quotaError.set(this.messageFor(err));
-    } finally {
-      this.savingQuota.set(false);
-    }
-  }
-
-  // ── Aliases ─────────────────────────────────────────────────────────────────
-
-  private async loadAliases(email: string): Promise<void> {
-    this.aliasesLoading.set(true);
-    this.aliases.set([]);
-    try {
-      this.aliases.set(await this.mailboxesService.listAliases(email));
-    } catch {
-      this.aliasError.set(msg('mailboxes.aliasesLoadFailed'));
-    } finally {
-      this.aliasesLoading.set(false);
-    }
-  }
-
-  protected onAddAlias(): void {
-    this.aliasError.set(null);
-    submit(this.aliasForm, async () => {
-      const email = this.managingEmail();
-      const alias = this.aliasModel().alias.trim().toLowerCase();
-      if (!email || !alias) {
-        return;
-      }
-      this.addingAlias.set(true);
-      try {
-        await this.mailboxesService.addAlias(email, alias);
-        this.aliasModel.set({ alias: '' });
-        await this.loadAliases(email);
-      } catch (err) {
-        this.aliasError.set(this.messageFor(err));
-      } finally {
-        this.addingAlias.set(false);
-      }
-    });
-  }
-
-  protected async onRemoveAlias(alias: string): Promise<void> {
-    const email = this.managingEmail();
-    if (!email) {
-      return;
-    }
-    this.aliasError.set(null);
-    this.removingAlias.set(alias);
-    try {
-      await this.mailboxesService.deleteAlias(email, alias);
-      await this.loadAliases(email);
-    } catch (err) {
-      this.aliasError.set(this.messageFor(err));
-    } finally {
-      this.removingAlias.set(null);
-    }
-  }
-
-  // ── Sieve filter ────────────────────────────────────────────────────────────
-
-  private async loadSieve(email: string): Promise<void> {
-    this.sieveLoading.set(true);
-    this.sieveContent.set('');
-    this.sieveConfigured.set(false);
-    try {
-      const script = await this.mailboxesService.getSieveScript(email);
-      this.sieveContent.set(script.content);
-      this.sieveConfigured.set(script.configured);
-    } catch {
-      this.sieveError.set(msg('mailboxes.sieveLoadFailed'));
-    } finally {
-      this.sieveLoading.set(false);
-    }
-  }
-
-  protected onSieveInput(event: Event): void {
-    this.sieveContent.set((event.target as HTMLTextAreaElement).value);
-  }
-
-  protected async onSaveSieve(): Promise<void> {
-    const email = this.managingEmail();
-    if (!email) {
-      return;
-    }
-    this.sieveError.set(null);
-    this.successMessage.set(null);
-    this.savingSieve.set(true);
-    try {
-      const script = await this.mailboxesService.setSieveScript(email, this.sieveContent());
-      this.sieveContent.set(script.content);
-      this.sieveConfigured.set(script.configured);
-      this.successMessage.set(
-        script.configured
-          ? msg('mailboxes.sieveSaved', { email })
-          : msg('mailboxes.sieveRemoved', { email })
-      );
-    } catch (err) {
-      this.sieveError.set(this.messageFor(err));
-    } finally {
-      this.savingSieve.set(false);
-    }
-  }
-
-  protected async onRemoveSieve(): Promise<void> {
-    const email = this.managingEmail();
-    if (!email || !confirm(this.i18n.translate('mailboxes.confirmRemoveSieve', { email }))) {
-      return;
-    }
-    this.sieveError.set(null);
-    this.successMessage.set(null);
-    this.removingSieve.set(true);
-    try {
-      await this.mailboxesService.deleteSieveScript(email);
-      this.sieveContent.set('');
-      this.sieveConfigured.set(false);
-      this.successMessage.set(msg('mailboxes.sieveRemoved', { email }));
-    } catch (err) {
-      this.sieveError.set(this.messageFor(err));
-    } finally {
-      this.removingSieve.set(false);
-    }
   }
 
   // ── Delete ──────────────────────────────────────────────────────────────────
@@ -421,17 +210,13 @@ export class Mailboxes {
       this.successMessage.set(msg('mailboxes.mailboxDeleted', { email: mailbox.email }));
       await this.loadMailboxes();
     } catch (err) {
-      this.loadError.set(this.messageFor(err));
+      this.loadError.set(mailboxErrorMessage(err));
     } finally {
       this.deletingEmail.set(null);
     }
   }
 
   // ── Misc ────────────────────────────────────────────────────────────────────
-
-  protected onQuotaInput(event: Event): void {
-    this.quotaValue.set((event.target as HTMLInputElement).value);
-  }
 
   protected async onLogout(): Promise<void> {
     this.loggingOut.set(true);
@@ -441,23 +226,5 @@ export class Mailboxes {
     } finally {
       this.loggingOut.set(false);
     }
-  }
-
-  private messageFor(err: unknown): Message {
-    if (err instanceof HttpErrorResponse) {
-      if (err.status === 409) {
-        return msg('mailboxes.addressInUse');
-      }
-      if (err.status === 404) {
-        return msg('mailboxes.notFound');
-      }
-      if (err.status === 400) {
-        return msg('mailboxes.badRequest');
-      }
-      if (err.status === 422) {
-        return msg('mailboxes.invalidInput');
-      }
-    }
-    return msg('common.somethingWentWrong');
   }
 }
