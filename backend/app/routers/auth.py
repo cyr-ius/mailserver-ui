@@ -238,7 +238,7 @@ async def oidc_callback(
         raise NotFoundException("OIDC endpoint", "callback")
 
     if error or not code or not state:
-        logger.warning("OIDC callback error=%s code=%s", error, bool(code))
+        logger.warning("OIDC callback error=%r code=%s", error, bool(code))
         return RedirectResponse("/login?error=oidc", status_code=status.HTTP_302_FOUND)
 
     stored = _decode_state(request.cookies.get(_OIDC_STATE_COOKIE, ""))
@@ -251,7 +251,7 @@ async def oidc_callback(
         id_claims = await oidc.validate_id_token(cfg, tokens, stored.get("nonce", ""))
         userinfo = await oidc.fetch_userinfo(cfg, tokens["access_token"], id_claims["sub"])
     except (oidc.OIDCError, KeyError) as exc:
-        logger.error("OIDC token/userinfo failure: %s", exc)
+        logger.error("OIDC token/userinfo failure: %r", str(exc))
         return RedirectResponse("/login?error=oidc", status_code=status.HTTP_302_FOUND)
 
     claims = {**userinfo, **id_claims}
@@ -267,7 +267,7 @@ async def oidc_callback(
             session, principal, issuer=str(id_claims["iss"]), subject=str(id_claims["sub"])
         )
     except (ConflictException, ForbiddenException) as exc:
-        logger.warning("OIDC login refused for %r: %s", principal.username, exc.detail)
+        logger.warning("OIDC login refused for %r: %r", principal.username, exc.detail)
         await audit_service.record(
             session,
             ip=get_client_ip(request),

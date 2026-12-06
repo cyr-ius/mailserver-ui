@@ -125,7 +125,7 @@ async def create_group(
     session.add(group)
     await session.commit()
     await session.refresh(group)
-    logger.info("Created group: %s (id=%s, role=%s)", group.name, group.id, group.role)
+    logger.info("Created group: %r (id=%s, role=%s)", group.name, group.id, group.role)
     return group
 
 
@@ -152,7 +152,7 @@ async def update_group(
     session.add(group)
     await _commit_keeping_an_admin(session, before)
     await session.refresh(group)
-    logger.info("Updated group: %s (id=%s, role=%s)", group.name, group.id, group.role)
+    logger.info("Updated group: %r (id=%s, role=%s)", group.name, group.id, group.role)
     return group
 
 
@@ -168,7 +168,7 @@ async def delete_group(session: AsyncSession, group_id: int) -> None:
         )
         await session.delete(group)
         await _commit_keeping_an_admin(session, before)
-        logger.info("Deleted group: %s (id=%s)", group.name, group.id)
+        logger.info("Deleted group: %r (id=%s)", group.name, group.id)
 
 
 async def add_user_to_group(session: AsyncSession, group_id: int, user_id: int) -> None:
