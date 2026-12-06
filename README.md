@@ -105,8 +105,14 @@ the published image from GHCR — no local build required.
 ```bash
 cp backend/.env.example .env   # sensible defaults
 echo "DOCKER_GID=$(stat -c %g /var/run/docker.sock)" >> .env
+sudo install -d -o 10001 -g 10001 -m 0750 /var/lib/mailserver-ui
 docker compose up -d
 ```
+
+The UI keeps its data (SQLite database, generated `SECRET_KEY`) in the host
+folder `/var/lib/mailserver-ui`, which must belong to the image user
+`10001:10001`. On a folder that already exists, run
+`sudo chown -R 10001:10001 /var/lib/mailserver-ui` once.
 
 The UI is available on <http://localhost:8000>. The administrator account
 (`ADMIN_USERNAME`, `admin` by default) is created without a password: set it
@@ -130,7 +136,7 @@ docker run -d \
   --name mailserver-ui \
   -p 8000:8000 \
   -e MAILSERVER_CONTAINER=mailserver \
-  -v mailserver-ui:/var/lib/mailserver-ui \
+  -v /var/lib/mailserver-ui:/var/lib/mailserver-ui \
   -v /var/run/docker.sock:/var/run/docker.sock:ro \
   --group-add "$(stat -c %g /var/run/docker.sock)" \
   --restart unless-stopped \
@@ -147,8 +153,10 @@ docker run -d \
 - `--group-add "$(stat -c %g /var/run/docker.sock)"`: the UI runs as an
   unprivileged user (UID/GID `10001`), which needs the group owning the Docker
   socket to use it.
-- `-v mailserver-ui:/var/lib/mailserver-ui` persists the SQLite database
-  (users, settings, audit log) across restarts.
+- `-v /var/lib/mailserver-ui:/var/lib/mailserver-ui` persists the SQLite
+  database (users, settings, audit log) across restarts. Create the host folder
+  first, owned by the image user:
+  `sudo install -d -o 10001 -g 10001 -m 0750 /var/lib/mailserver-ui`.
 
 The UI is then available on <http://localhost:8000>; set the administrator
 password with:
@@ -168,8 +176,23 @@ created by an older release belongs to root: hand it over once before starting
 the new image, otherwise the database cannot be written.
 
 ```bash
-docker run --rm -v mailserver-ui:/data alpine chown -R 10001:10001 /data
+sudo chown -R 10001:10001 /var/lib/mailserver-ui
 ```
+
+### Moving from the `mailserver-ui` named volume
+
+Earlier versions of the `docker-compose.yml` kept the data in a named volume.
+Copy it once to the host folder before starting the new file:
+
+```bash
+docker compose down
+sudo install -d -o 10001 -g 10001 -m 0750 /var/lib/mailserver-ui
+docker run --rm -v <project>_mailserver-ui:/from:ro -v /var/lib/mailserver-ui:/to \
+  alpine sh -c 'cp -a /from/. /to/ && chown -R 10001:10001 /to'
+```
+
+`<project>` is the Compose project name (the folder name by default):
+`docker volume ls` lists the volume.
 
 ## Configuration
 

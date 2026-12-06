@@ -10,8 +10,14 @@ nécessaire.
 ```bash
 cp backend/.env.example .env   # valeurs par défaut raisonnables
 echo "DOCKER_GID=$(stat -c %g /var/run/docker.sock)" >> .env
+sudo install -d -o 10001 -g 10001 -m 0750 /var/lib/mailserver-ui
 docker compose up -d
 ```
+
+L'interface conserve ses données (base SQLite, `SECRET_KEY` générée) dans le
+dossier `/var/lib/mailserver-ui` de l'hôte, qui doit appartenir à l'utilisateur
+de l'image, `10001:10001`. Sur un dossier qui existe déjà, lancez une fois
+`sudo chown -R 10001:10001 /var/lib/mailserver-ui`.
 
 L'interface est disponible sur <http://localhost:8000>. Le compte administrateur
 (`ADMIN_USERNAME`, `admin` par défaut) est créé sans mot de passe : définissez-le
@@ -35,7 +41,7 @@ docker run -d \
   --name mailserver-ui \
   -p 8000:8000 \
   -e MAILSERVER_CONTAINER=mailserver \
-  -v mailserver-ui:/var/lib/mailserver-ui \
+  -v /var/lib/mailserver-ui:/var/lib/mailserver-ui \
   -v /var/run/docker.sock:/var/run/docker.sock:ro \
   --group-add "$(stat -c %g /var/run/docker.sock)" \
   --restart unless-stopped \
@@ -53,8 +59,10 @@ docker run -d \
 - `--group-add "$(stat -c %g /var/run/docker.sock)"` : l'interface tourne sous
   un utilisateur non privilégié (UID/GID `10001`), qui a besoin du groupe
   propriétaire du socket Docker pour s'en servir.
-- `-v mailserver-ui:/var/lib/mailserver-ui` conserve la base SQLite
-  (utilisateurs, paramètres, journal d'audit) d'un redémarrage à l'autre.
+- `-v /var/lib/mailserver-ui:/var/lib/mailserver-ui` conserve la base SQLite
+  (utilisateurs, paramètres, journal d'audit) d'un redémarrage à l'autre. Créez
+  d'abord le dossier de l'hôte, propriété de l'utilisateur de l'image :
+  `sudo install -d -o 10001 -g 10001 -m 0750 /var/lib/mailserver-ui`.
 
 L'interface est alors disponible sur <http://localhost:8000> ; définissez le mot
 de passe de l'administrateur avec :
@@ -75,8 +83,24 @@ une fois avant de démarrer la nouvelle image, sinon la base ne peut pas être
 écrite.
 
 ```bash
-docker run --rm -v mailserver-ui:/data alpine chown -R 10001:10001 /data
+sudo chown -R 10001:10001 /var/lib/mailserver-ui
 ```
+
+### Passer du volume nommé `mailserver-ui` au dossier de l'hôte
+
+Les versions précédentes du `docker-compose.yml` gardaient les données dans un
+volume nommé. Copiez-le une fois dans le dossier de l'hôte avant de lancer le
+nouveau fichier :
+
+```bash
+docker compose down
+sudo install -d -o 10001 -g 10001 -m 0750 /var/lib/mailserver-ui
+docker run --rm -v <projet>_mailserver-ui:/from:ro -v /var/lib/mailserver-ui:/to \
+  alpine sh -c 'cp -a /from/. /to/ && chown -R 10001:10001 /to'
+```
+
+`<projet>` est le nom du projet Compose (par défaut le nom du dossier) :
+`docker volume ls` affiche le volume.
 
 ## Exécution depuis les sources
 

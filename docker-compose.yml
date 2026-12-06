@@ -56,7 +56,8 @@ services:
       - default
       - docker-api
     volumes:
-      - mailserver-ui:/var/lib/mailserver-ui
+      # Host folder, owned by the image user: install -d -o 10001 -g 10001 -m 0750
+      - /var/lib/mailserver-ui:/var/lib/mailserver-ui
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
       interval: 30s
@@ -104,4 +105,3 @@ volumes:
   mailserver-config:
   mailserver-state:
   mailserver-logs:
-  mailserver-ui:
