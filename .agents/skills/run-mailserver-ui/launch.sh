@@ -3,7 +3,10 @@
 #
 # Starts the FastAPI backend and the Angular dev server on ports that do not
 # collide with a developer's own instance on :8000, seeds a throwaway SQLite
-# database, and captures the admin password FastAPI prints exactly once.
+# database, and gives the admin account a password ready to sign in with.
+# The application never generates nor logs that password: the CLI sets it, and
+# a password set by the CLI must be changed first, so this script changes it
+# through the API right away and keeps the final one in $MSUI_RUN_DIR/password.
 #
 #   launch.sh start [--degraded]   bring both up, write state to $MSUI_RUN_DIR
 #   launch.sh stop                 kill only the PIDs we started
@@ -44,6 +47,13 @@ require_free_port() {
   fi
 }
 
+# Environment shared by the backend and the CLI: the same throwaway database.
+backend_env() {
+  export DATA_DIR="$RUN_DIR"
+  export DATABASE_URL="sqlite+aiosqlite:///$RUN_DIR/app.db"
+  export SECRET_KEY="local-run-only-not-a-production-secret"
+}
+
 wait_for_port_free() {
   local port="$1"
   for _ in $(seq 1 15); do
@@ -60,8 +70,7 @@ start() {
   require_free_port "$WEB_PORT" WEB || return 1
 
   mkdir -p "$RUN_DIR"
-  # A fresh database is what makes the backend print a new admin password;
-  # reusing one leaves us with a password we can never recover.
+  # A fresh database each run: no state leaks from one session to the next.
   rm -f "$RUN_DIR/app.db" "$RUN_DIR/password" "$RUN_DIR"/*.log
 
   cat > "$RUN_DIR/proxy.json" <<JSON
@@ -69,9 +78,7 @@ start() {
 JSON
 
   echo "→ backend on :${API_PORT} (container: ${CONTAINER})"
-  ( cd "$REPO/backend" && \
-    DATABASE_URL="sqlite+aiosqlite:///$RUN_DIR/app.db" \
-    SECRET_KEY="local-run-only-not-a-production-secret" \
+  ( cd "$REPO/backend" && backend_env && \
     MAILSERVER_CONTAINER="$CONTAINER" \
     RATE_LIMIT_ENABLED=false \
     spawn "$RUN_DIR/backend.pid" "$RUN_DIR/backend.log" \
@@ -85,16 +92,41 @@ JSON
     echo "backend failed to start:" >&2; tail -20 "$RUN_DIR/backend.log" >&2; return 1
   fi
 
-  # FastAPI prints the seeded admin password exactly once, and only for a fresh
-  # database — which is why start() deletes app.db above.
-  for _ in $(seq 1 10); do
-    grep -oE "password[[:space:]]*:[[:space:]]*\S+" "$RUN_DIR/backend.log" \
-      | tail -1 | sed -E 's/password[[:space:]]*:[[:space:]]*//' > "$RUN_DIR/password"
-    [ -s "$RUN_DIR/password" ] && break
-    sleep 1
-  done
-  if [ ! -s "$RUN_DIR/password" ]; then
-    echo "no admin password in the log:" >&2; tail -20 "$RUN_DIR/backend.log" >&2; return 1
+  # The CLI sets a one-time password (to be changed at the first sign-in);
+  # sign in with it and replace it, as a person would on the first visit.
+  local first
+  first="$( cd "$REPO/backend" && backend_env && \
+    "$REPO/.venv/bin/python" -m app.cli reset-password admin \
+    | sed -nE 's/^New password for admin: (.+)$/\1/p' )"
+  if [ -z "$first" ]; then
+    echo "the CLI gave no admin password" >&2; return 1
+  fi
+  if ! "$REPO/.venv/bin/python" - "http://127.0.0.1:${API_PORT}" "$first" \
+      > "$RUN_DIR/password" <<'PY'
+import secrets
+import sys
+
+import httpx
+
+base, first = sys.argv[1:3]
+# Meets the password policy: 12+ characters, four character classes.
+final = f"Run-{secrets.token_urlsafe(12)}-9a"
+with httpx.Client(base_url=base) as client:
+    client.get("/api/health")  # hands out the CSRF cookie
+    csrf = {"X-XSRF-TOKEN": client.cookies.get("XSRF-TOKEN", "")}
+    client.post(
+        "/api/auth/login", json={"username": "admin", "password": first}, headers=csrf
+    ).raise_for_status()
+    csrf = {"X-XSRF-TOKEN": client.cookies.get("XSRF-TOKEN", "")}
+    client.patch(
+        "/api/users/me/password",
+        json={"current_password": first, "new_password": final},
+        headers=csrf,
+    ).raise_for_status()
+print(final)
+PY
+  then
+    echo "could not set the admin password through the API" >&2; return 1
   fi
 
   echo "→ frontend on :${WEB_PORT}"
