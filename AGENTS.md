@@ -73,6 +73,7 @@ that breaks one must not weaken its test: fix the change.
 | Every new password meets the policy (12 characters, four character classes).                       | `tests/test_password_policy.py` |
 | The initial administrator password is never generated at startup nor logged; only the CLI sets it. | `tests/test_cli.py`             |
 | Services do not depend on FastAPI.                                                                 | `tests/test_audit_service.py`   |
+| An async route never calls a blocking service on the event loop.                                   | `tests/test_routers.py`         |
 | The Alembic revisions build exactly the schema of the models.                                      | `tests/test_database.py`        |
 
 Run them with `uv run pytest`.
