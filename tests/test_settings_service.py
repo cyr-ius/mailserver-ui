@@ -20,7 +20,7 @@ def env(monkeypatch: pytest.MonkeyPatch) -> Settings:
     """Settings where OIDC_ISSUER, OIDC_CLIENT_SECRET and SMTP_SECURITY are defined."""
     defined = Settings(
         oidc_issuer="https://idp.example",
-        oidc_client_secret="from-env",  # type: ignore[arg-type]
+        oidc_client_secret="from-env",
         smtp_security="tls",
     )
     monkeypatch.setattr(settings_service, "settings", defined)
