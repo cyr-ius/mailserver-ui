@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { form, FormField } from '@angular/forms/signals';
+import { form, FormField, submit, validate } from '@angular/forms/signals';
 
 import { SettingsService } from '../../../core/settings.service';
 import { LockedFields, OidcSettings, OidcSettingsUpdate } from '../../../core/settings.models';
-import { Message, msg, serverDetail } from '../../../core/i18n/i18n.service';
+import { fieldMessage, Message, msg, serverDetail } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { FieldError } from '../../../shared/field-error/field-error';
 import { disableLockedFields } from '../locked-fields';
 
 /** Form shape for the OIDC page (mirrors OidcSettingsUpdate). */
@@ -45,7 +46,7 @@ const EMPTY_OIDC: OidcForm = {
 /** Single sign-on against an external OpenID Connect provider. */
 @Component({
   selector: 'app-settings-oidc',
-  imports: [FormField, TranslatePipe],
+  imports: [FormField, TranslatePipe, FieldError],
   templateUrl: './oidc.html',
   styleUrl: './oidc.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,6 +68,17 @@ export class Oidc {
 
   protected readonly model = signal<OidcForm>({ ...EMPTY_OIDC });
   protected readonly oidcForm = form(this.model, schemaPath => {
+    // The provider is only mandatory once single sign-on is enabled.
+    validate(schemaPath.issuer, ({ value, valueOf }) =>
+      valueOf(schemaPath.enabled) && !value().trim()
+        ? { kind: 'required', ...fieldMessage('oidc.issuerRequired') }
+        : undefined
+    );
+    validate(schemaPath.client_id, ({ value, valueOf }) =>
+      valueOf(schemaPath.enabled) && !value().trim()
+        ? { kind: 'required', ...fieldMessage('oidc.clientIdRequired') }
+        : undefined
+    );
     disableLockedFields(schemaPath, Object.keys(EMPTY_OIDC) as (keyof OidcForm)[], field =>
       this.lockedBy(field)
     );
@@ -96,28 +108,25 @@ export class Oidc {
     }
   }
 
-  protected async onSubmit(): Promise<void> {
+  protected onSubmit(): Promise<boolean> {
     this.formError.set(null);
     this.successMessage.set(null);
 
-    const value = this.model();
-    if (value.enabled && !(value.issuer.trim() && value.client_id.trim())) {
-      this.formError.set(msg('oidc.issuerAndClientIdRequired'));
-      return;
-    }
-
-    this.saving.set(true);
-    try {
-      const updated = await this.settings.updateOidc(this.toPayload(value));
-      this.secretStored.set(updated.client_secret_set);
-      this.locked.set(updated.locked_fields);
-      this.model.set(this.toForm(updated));
-      this.successMessage.set(msg('oidc.saved'));
-    } catch (err) {
-      this.formError.set(this.messageFor(err));
-    } finally {
-      this.saving.set(false);
-    }
+    // `submit()` touches every field, so the field errors show under them.
+    return submit(this.oidcForm, async () => {
+      this.saving.set(true);
+      try {
+        const updated = await this.settings.updateOidc(this.toPayload(this.model()));
+        this.secretStored.set(updated.client_secret_set);
+        this.locked.set(updated.locked_fields);
+        this.model.set(this.toForm(updated));
+        this.successMessage.set(msg('oidc.saved'));
+      } catch (err) {
+        this.formError.set(this.messageFor(err));
+      } finally {
+        this.saving.set(false);
+      }
+    });
   }
 
   private toForm(cfg: OidcSettings): OidcForm {

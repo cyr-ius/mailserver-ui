@@ -24,9 +24,10 @@ export const oidc = defineMessages({
     'oidc.secretUnchanged': '•••••••• (unchanged)',
     'oidc.enterClientSecret': 'Enter client secret',
     'oidc.loadFailed': 'Unable to load the OIDC configuration.',
-    'oidc.issuerAndClientIdRequired': 'Issuer and Client ID are required when OIDC is enabled.',
     'oidc.saved': 'OIDC configuration saved.',
     'oidc.configurationInvalid': 'The configuration is invalid.',
+    'oidc.issuerRequired': 'The issuer URL is required when OIDC is enabled.',
+    'oidc.clientIdRequired': 'The client ID is required when OIDC is enabled.',
   },
   fr: {
     'oidc.oidcSsoSettings': 'Paramètres OIDC / SSO',
@@ -52,9 +53,9 @@ export const oidc = defineMessages({
     'oidc.secretUnchanged': '•••••••• (inchangé)',
     'oidc.enterClientSecret': 'Saisissez le secret client',
     'oidc.loadFailed': 'Impossible de charger la configuration OIDC.',
-    'oidc.issuerAndClientIdRequired':
-      "L'émetteur et l'ID client sont requis lorsque OIDC est activé.",
     'oidc.saved': 'Configuration OIDC enregistrée.',
     'oidc.configurationInvalid': 'La configuration est invalide.',
+    'oidc.issuerRequired': "L'URL de l'émetteur est requise lorsque l'OIDC est activé.",
+    'oidc.clientIdRequired': "L'identifiant client est requis lorsque l'OIDC est activé.",
   },
 });

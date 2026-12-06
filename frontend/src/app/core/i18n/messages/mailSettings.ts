@@ -39,6 +39,7 @@ export const mailSettings = defineMessages({
     'mailSettings.configurationInvalid': 'The configuration is invalid.',
     'mailSettings.testHint':
       'Sends a test message using the saved configuration. Save your changes first.',
+    'mailSettings.portInvalid': 'The port must be between 1 and 65535.',
   },
   fr: {
     'mailSettings.enableTheOutgoingMailConnector': 'Activer le connecteur de messagerie sortante',
@@ -79,5 +80,6 @@ export const mailSettings = defineMessages({
     'mailSettings.configurationInvalid': 'La configuration est invalide.',
     'mailSettings.testHint':
       "Envoie un message de test avec la configuration enregistrée. Enregistrez d'abord vos modifications.",
+    'mailSettings.portInvalid': 'Le port doit être compris entre 1 et 65535.',
   },
 });

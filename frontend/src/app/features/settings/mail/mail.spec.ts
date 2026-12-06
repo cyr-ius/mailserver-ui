@@ -2,7 +2,6 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
-import { msg } from '../../../core/i18n/i18n.service';
 import { MailSettings } from '../../../core/settings.models';
 import { Mail } from './mail';
 
@@ -42,12 +41,17 @@ describe('Mail settings', () => {
     expect(page['model']()).toMatchObject({ use_ssl: false, use_tls: false });
   });
 
-  it('does not save an enabled connector without a host', async () => {
-    const { page, httpMock } = await render();
+  it('shows the host error under the field and does not save without a host', async () => {
+    const { fixture, page, httpMock } = await render();
     page['model'].update(value => ({ ...value, host: ' ' }));
     await page['onSubmit']();
+    fixture.detectChanges();
 
-    expect(page['formError']()).toEqual(msg('mailSettings.hostRequired'));
+    const el: HTMLElement = fixture.nativeElement;
+    const host = el.querySelector<HTMLInputElement>('#mail-host');
+    expect(el.querySelector('#mail-host-error')?.textContent).toContain('An SMTP host is required');
+    expect(host?.getAttribute('aria-describedby')).toBe('mail-host-error');
+    expect(host?.classList).toContain('is-invalid');
     httpMock.verify();
   });
 

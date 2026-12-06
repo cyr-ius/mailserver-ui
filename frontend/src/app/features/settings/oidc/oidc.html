@@ -51,7 +51,10 @@
                 class="form-control form-control-sm"
                 placeholder="https://idp.example.com/realms/main"
                 [formField]="oidcForm.issuer"
+                aria-describedby="oidc-issuer-error"
+                [class.is-invalid]="oidcForm.issuer().touched() && oidcForm.issuer().invalid()"
               />
+              <app-field-error errorId="oidc-issuer-error" [field]="oidcForm.issuer()" />
               @if (lockedBy('issuer'); as variable) {
                 <div class="form-text" data-testid="locked-issuer">
                   <i class="bi bi-lock-fill me-1" aria-hidden="true"></i
@@ -70,7 +73,12 @@
                 autocomplete="off"
                 class="form-control form-control-sm"
                 [formField]="oidcForm.client_id"
+                aria-describedby="oidc-client-id-error"
+                [class.is-invalid]="
+                  oidcForm.client_id().touched() && oidcForm.client_id().invalid()
+                "
               />
+              <app-field-error errorId="oidc-client-id-error" [field]="oidcForm.client_id()" />
               @if (lockedBy('client_id'); as variable) {
                 <div class="form-text" data-testid="locked-client_id">
                   <i class="bi bi-lock-fill me-1" aria-hidden="true"></i

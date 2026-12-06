@@ -1,0 +1,43 @@
+<h2 class="h6 text-uppercase text-body-secondary mb-3">
+  {{ 'mailSettings.messages' | t }}
+</h2>
+<div class="row g-3 mb-4">
+  <div class="col-12 col-lg-6">
+    <label for="mail-from" class="form-label small mb-1">{{
+      'mailSettings.senderAddress' | t
+    }}</label>
+    <input
+      id="mail-from"
+      type="email"
+      class="form-control form-control-sm"
+      placeholder="mailserver-ui@example.com"
+      [formField]="form().from_address"
+      aria-describedby="mail-from-error"
+      [class.is-invalid]="form().from_address().touched() && form().from_address().invalid()"
+    />
+    <app-field-error errorId="mail-from-error" [field]="form().from_address()" />
+    @if (lockedBy('from_address'); as variable) {
+      <div class="form-text" data-testid="locked-from_address">
+        <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>{{ 'common.setByEnvironment' | t }}
+        <code>{{ variable }}</code>.
+      </div>
+    }
+  </div>
+  <div class="col-12 col-lg-6">
+    <label for="mail-recipients" class="form-label small mb-1">{{ 'common.recipients' | t }}</label>
+    <input
+      id="mail-recipients"
+      type="text"
+      class="form-control form-control-sm"
+      placeholder="admin@example.com, security@example.com"
+      [formField]="form().recipients"
+    />
+    @if (lockedBy('recipients'); as variable) {
+      <div class="form-text" data-testid="locked-recipients">
+        <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>{{ 'common.setByEnvironment' | t }}
+        <code>{{ variable }}</code>.
+      </div>
+    }
+    <div class="form-text">{{ 'mailSettings.commaSeparatedList' | t }}</div>
+  </div>
+</div>

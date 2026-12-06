@@ -1,0 +1,45 @@
+<h2 class="h6 text-uppercase text-body-secondary mb-3">
+  {{ 'mailSettings.notifyOn' | t }}
+</h2>
+<div class="mb-4">
+  <div class="form-check form-switch mb-2">
+    <input
+      id="mail-auth-events"
+      type="checkbox"
+      class="form-check-input"
+      [formField]="form().notify_auth_events"
+    />
+    <label for="mail-auth-events" class="form-check-label">
+      {{ 'mailSettings.signInAndSignOut' | t }}
+      <span class="form-text d-block mt-0">{{
+        'mailSettings.successfulAndRefusedSignIns' | t
+      }}</span>
+    </label>
+    @if (lockedBy('notify_auth_events'); as variable) {
+      <div class="form-text" data-testid="locked-notify_auth_events">
+        <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>{{ 'common.setByEnvironment' | t }}
+        <code>{{ variable }}</code>.
+      </div>
+    }
+  </div>
+  <div class="form-check form-switch">
+    <input
+      id="mail-audit-events"
+      type="checkbox"
+      class="form-check-input"
+      [formField]="form().notify_audit_events"
+    />
+    <label for="mail-audit-events" class="form-check-label">
+      {{ 'mailSettings.auditEvents' | t }}
+      <span class="form-text d-block mt-0">
+        {{ 'mailSettings.everyEntryOfTheAudit' | t }}
+      </span>
+    </label>
+    @if (lockedBy('notify_audit_events'); as variable) {
+      <div class="form-text" data-testid="locked-notify_audit_events">
+        <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>{{ 'common.setByEnvironment' | t }}
+        <code>{{ variable }}</code>.
+      </div>
+    }
+  </div>
+</div>

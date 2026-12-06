@@ -1,47 +1,22 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { form, FormField, max, min } from '@angular/forms/signals';
+import { form, FormField, max, min, submit, validate } from '@angular/forms/signals';
 
 import { LockedFields, MailSettings, MailSettingsUpdate } from '../../../core/settings.models';
 import { SettingsService } from '../../../core/settings.service';
-import { Message, msg, serverDetail } from '../../../core/i18n/i18n.service';
+import { fieldMessage, Message, msg, serverDetail } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { disableLockedFields } from '../locked-fields';
-
-/** Form shape for the mail page (mirrors MailSettingsUpdate). */
-interface MailForm {
-  enabled: boolean;
-  host: string;
-  port: number;
-  username: string;
-  /** Left empty keeps the stored password unchanged. */
-  password: string;
-  use_tls: boolean;
-  use_ssl: boolean;
-  from_address: string;
-  recipients: string;
-  notify_auth_events: boolean;
-  notify_audit_events: boolean;
-}
-
-const EMPTY_MAIL: MailForm = {
-  enabled: false,
-  host: '',
-  port: 587,
-  username: '',
-  password: '',
-  use_tls: true,
-  use_ssl: false,
-  from_address: '',
-  recipients: '',
-  notify_auth_events: false,
-  notify_audit_events: false,
-};
+import { EMPTY_MAIL, MailForm } from './mail-form';
+import { MailMessages } from './mail-messages';
+import { MailNotifications } from './mail-notifications';
+import { MailSmtp } from './mail-smtp';
+import { MailTest } from './mail-test';
 
 /** Outgoing mail (SMTP) connector: notifications and the test message. */
 @Component({
   selector: 'app-settings-mail',
-  imports: [FormField, TranslatePipe],
+  imports: [FormField, TranslatePipe, MailSmtp, MailMessages, MailNotifications, MailTest],
   templateUrl: './mail.html',
   styleUrl: './mail.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,8 +44,19 @@ export class Mail {
 
   protected readonly model = signal<MailForm>({ ...EMPTY_MAIL });
   protected readonly mailForm = form(this.model, schemaPath => {
-    min(schemaPath.port, 1);
-    max(schemaPath.port, 65535);
+    // Host and sender are only mandatory once the connector is enabled.
+    validate(schemaPath.host, ({ value, valueOf }) =>
+      valueOf(schemaPath.enabled) && !value().trim()
+        ? { kind: 'required', ...fieldMessage('mailSettings.hostRequired') }
+        : undefined
+    );
+    validate(schemaPath.from_address, ({ value, valueOf }) =>
+      valueOf(schemaPath.enabled) && !value().trim()
+        ? { kind: 'required', ...fieldMessage('mailSettings.senderRequired') }
+        : undefined
+    );
+    min(schemaPath.port, 1, fieldMessage('mailSettings.portInvalid'));
+    max(schemaPath.port, 65535, fieldMessage('mailSettings.portInvalid'));
     disableLockedFields(schemaPath, Object.keys(EMPTY_MAIL) as (keyof MailForm)[], field =>
       this.lockedBy(field)
     );
@@ -103,37 +89,32 @@ export class Mail {
     }
   }
 
-  protected async onSubmit(): Promise<void> {
+  protected onSubmit(): Promise<boolean> {
     this.formError.set(null);
     this.successMessage.set(null);
     this.testResult.set(null);
 
-    const value = this.model();
-    if (value.enabled && !value.host.trim()) {
-      this.formError.set(msg('mailSettings.hostRequired'));
-      return;
-    }
-    if (value.enabled && !value.from_address.trim()) {
-      this.formError.set(msg('mailSettings.senderRequired'));
-      return;
-    }
-    if (value.use_tls && value.use_ssl) {
-      this.formError.set(msg('mailSettings.tlsExclusive'));
-      return;
-    }
+    // `submit()` touches every field, so the field errors show under them.
+    return submit(this.mailForm, async () => {
+      const value = this.model();
+      if (value.use_tls && value.use_ssl) {
+        this.formError.set(msg('mailSettings.tlsExclusive'));
+        return;
+      }
 
-    this.saving.set(true);
-    try {
-      const updated = await this.settings.updateMail(this.toPayload(value));
-      this.passwordStored.set(updated.password_set);
-      this.locked.set(updated.locked_fields);
-      this.model.set(this.toForm(updated));
-      this.successMessage.set(msg('mailSettings.saveSucceeded'));
-    } catch (err) {
-      this.formError.set(this.messageFor(err));
-    } finally {
-      this.saving.set(false);
-    }
+      this.saving.set(true);
+      try {
+        const updated = await this.settings.updateMail(this.toPayload(value));
+        this.passwordStored.set(updated.password_set);
+        this.locked.set(updated.locked_fields);
+        this.model.set(this.toForm(updated));
+        this.successMessage.set(msg('mailSettings.saveSucceeded'));
+      } catch (err) {
+        this.formError.set(this.messageFor(err));
+      } finally {
+        this.saving.set(false);
+      }
+    });
   }
 
   /** Send a test message with the *stored* configuration. */

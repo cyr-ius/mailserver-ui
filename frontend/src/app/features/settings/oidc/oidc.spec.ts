@@ -60,4 +60,24 @@ describe('Oidc settings', () => {
     req.flush(STORED);
     httpMock.verify();
   });
+
+  it('shows the issuer error under the field and does not save without an issuer', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(Oidc);
+    const httpMock = TestBed.inject(HttpTestingController);
+    httpMock.expectOne('/api/settings/oidc').flush({ ...STORED, issuer: '', locked_fields: {} });
+    await fixture.whenStable();
+
+    await fixture.componentInstance['onSubmit']();
+    fixture.detectChanges();
+
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('#oidc-issuer-error')?.textContent).toContain('issuer URL is required');
+    expect(el.querySelector('#oidc-issuer')?.getAttribute('aria-describedby')).toBe(
+      'oidc-issuer-error'
+    );
+    httpMock.verify();
+  });
 });
