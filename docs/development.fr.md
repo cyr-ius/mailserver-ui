@@ -56,7 +56,13 @@ modèle et les révisions divergent.
 cd frontend
 npm install
 npm start                               # http://localhost:4200 (proxy vers :8000)
+npx ng test --watch=false               # specs Vitest, accessibilité comprise
 ```
+
+`src/app/accessibility.spec.ts` affiche les pages principales et échoue à la
+moindre violation [axe-core](https://github.com/dequelabs/axe-core). jsdom ne
+calcule pas la mise en page : le contraste des couleurs se vérifie encore à la
+main dans un navigateur.
 
 ## Construire l'image Docker en local
 

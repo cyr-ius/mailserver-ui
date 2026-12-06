@@ -53,7 +53,12 @@ model and the revisions disagree.
 cd frontend
 npm install
 npm start                               # http://localhost:4200 (proxied to :8000)
+npx ng test --watch=false               # Vitest specs, accessibility included
 ```
+
+`src/app/accessibility.spec.ts` renders the main pages and fails on any
+[axe-core](https://github.com/dequelabs/axe-core) violation. jsdom computes no
+layout, so colour contrast is still checked by hand in a browser.
 
 ## Building the Docker image locally
 
