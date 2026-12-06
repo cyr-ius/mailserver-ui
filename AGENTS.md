@@ -61,6 +61,7 @@ that breaks one must not weaken its test: fix the change.
 | A session token is accepted only when signed with `SECRET_KEY` in HS256 and not expired.           | `tests/test_auth.py`            |
 | The session cookie is `HttpOnly`.                                                                  | `tests/test_auth.py`            |
 | State-changing requests with the session cookie, and the login, require the CSRF header.           | `tests/test_security.py`        |
+| The Content-Security-Policy allows no inline code: inline elements carry a per-response nonce.    | `tests/test_security.py`        |
 | Rate limits, login block included, are shared by every worker and per client address.              | `tests/test_security.py`        |
 | Secrets (`SECRET_KEY`, OIDC client secret, SMTP password) never show in a repr or a log.           | `tests/test_config.py`          |
 | A generated `SECRET_KEY` is written once, `0600`, and shared by the workers; startup stops if it cannot be stored. | `tests/test_config.py` |

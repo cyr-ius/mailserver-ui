@@ -72,6 +72,12 @@ frontend/src/app/
 └── shared/     # Composants réutilisables (sélecteur de thème, cloche des actions en attente, ...)
 ```
 
+La Content-Security-Policy n'autorise aucun code en ligne, ni script ni style
+tiers : tout est servi par le backend. Les éléments `<style>` qu'ajoute Angular
+portent un nonce tiré pour chaque page (`ngCspNonce` sur `<app-root>`), comme le
+script de démarrage de Swagger UI. Un template n'utilise donc jamais d'attribut
+`style="..."` : utilisez une classe.
+
 ## Authentification
 
 Deux mécanismes coexistent :

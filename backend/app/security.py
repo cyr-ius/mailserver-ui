@@ -22,25 +22,45 @@ from .models.rate_limit_models import RateLimitBucket
 logger = logging.getLogger(__name__)
 
 
-class SecurityHeadersMiddleware(BaseHTTPMiddleware):
-    """Add security headers to every HTTP response."""
+def csp_nonce(request: Request) -> str:
+    """Return the Content-Security-Policy nonce of ``request``, created on first use.
 
-    JSDELIVR = "https://cdn.jsdelivr.net/npm/"
-    FONT_GOOGLE = "https://fonts.gstatic.com"
-    GITHUB = "https://api.github.com"  # for GitHub API calls (avatars, etc.)
+    A page that carries inline ``<script>`` or ``<style>`` elements marks them with
+    this nonce; :class:`SecurityHeadersMiddleware` then allows exactly those.
+    """
+    nonce: str | None = getattr(request.state, "csp_nonce", None)
+    if nonce is None:
+        nonce = secrets.token_urlsafe(18)
+        request.state.csp_nonce = nonce
+    return nonce
 
-    # Build CSP once at class level — one directive per list entry, auditable.
-    _CSP_DIRECTIVES: list[str] = [
+
+def content_security_policy(nonce: str | None = None) -> str:
+    """Return the Content-Security-Policy, allowing the inline elements of ``nonce``.
+
+    No ``'unsafe-inline'`` and no third-party origin for scripts and styles: the
+    SPA and Swagger UI are served from here, and their inline elements carry the
+    per-response nonce (Angular reads it from ``ngCspNonce`` on its root element).
+    """
+    inline = f" 'nonce-{nonce}'" if nonce else ""
+    directives = [
         "default-src 'self'",
-        f"script-src 'self' 'unsafe-inline' {JSDELIVR}",  # Angular requires unsafe-inline
-        f"style-src 'self' 'unsafe-inline' {JSDELIVR}",  # Bootstrap inline styles
+        f"script-src 'self'{inline}",
+        f"style-src 'self'{inline}",
         "img-src 'self' data: https:",  # logos, QR codes base64
-        f"font-src 'self' data: {FONT_GOOGLE}",  # Bootstrap Icons embedded font
-        f"connect-src 'self' {GITHUB}",  # API calls + Azure endpoints
-        "worker-src 'self'",  # Angular Service Worker (PWA)
+        "font-src 'self' data:",  # Bootstrap Icons, bundled
+        "connect-src 'self' https://api.github.com",  # About: latest release
+        "worker-src 'self'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "object-src 'none'",
         "frame-ancestors 'none'",  # replaces X-Frame-Options
     ]
-    _CSP: str = "; ".join(_CSP_DIRECTIVES) + ";"
+    return "; ".join(directives) + ";"
+
+
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    """Add security headers to every HTTP response."""
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         """Add the security headers to every response."""
@@ -53,7 +73,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             "camera=(), microphone=(), geolocation=(), payment=()"
         )
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-        response.headers["Content-Security-Policy"] = self._CSP
+        response.headers["Content-Security-Policy"] = content_security_policy(
+            getattr(request.state, "csp_nonce", None)
+        )
         return response
 
 

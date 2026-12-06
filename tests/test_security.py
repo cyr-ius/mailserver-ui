@@ -1,5 +1,7 @@
-"""HTTP protections of ``app.security``: rate limiting and CSRF."""
+"""HTTP protections of ``app.security``: rate limiting, CSRF and the CSP."""
 
+import re
+from pathlib import Path
 from types import SimpleNamespace
 
 import httpx
@@ -123,3 +125,56 @@ async def test_bearer_clients_need_no_csrf_token(
     async with anonymous_client() as api:
         response = await api.post("/api/auth/logout", headers={"Authorization": f"Bearer {raw}"})
     assert response.status_code == 200
+
+
+# ── Content-Security-Policy ──────────────────────────────────────────────────
+
+
+def _nonce(response: httpx.Response) -> str | None:
+    match = re.search(r"'nonce-([^']+)'", response.headers["content-security-policy"])
+    return match.group(1) if match else None
+
+
+async def test_the_csp_allows_no_inline_code_and_no_third_party_script(
+    client: httpx.AsyncClient,
+) -> None:
+    policy = (await client.get("/api/health")).headers["content-security-policy"]
+
+    assert "unsafe-inline" not in policy
+    assert "unsafe-eval" not in policy
+    assert "script-src 'self';" in policy
+    assert "style-src 'self';" in policy
+    assert "object-src 'none'" in policy
+
+
+async def test_the_spa_page_carries_a_fresh_nonce_for_angular_styles(
+    client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    (tmp_path / "index.html").write_text("<html><body><app-root></app-root></body></html>")
+    (tmp_path / "theme-init.js").write_text("// theme")
+    monkeypatch.setattr("app.main.FRONTEND_DIST", tmp_path)
+
+    first = await client.get("/mailboxes")
+    second = await client.get("/index.html")
+    asset = await client.get("/theme-init.js")
+
+    nonce = _nonce(first)
+    assert nonce
+    assert f'<app-root ngCspNonce="{nonce}">' in first.text
+    assert _nonce(second) not in (None, nonce)
+    assert _nonce(asset) is None
+    assert "unsafe-inline" not in first.headers["content-security-policy"]
+
+
+async def test_swagger_runs_its_inline_script_by_nonce_only(
+    client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("app.main.settings.swagger_enabled", True)
+
+    page = await client.get("/api/docs")
+
+    nonce = _nonce(page)
+    assert nonce
+    scripts = re.findall(r"<script(?![^>]*\bsrc=)[^>]*>", page.text)
+    assert scripts
+    assert all(f'nonce="{nonce}"' in tag for tag in scripts)

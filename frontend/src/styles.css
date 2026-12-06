@@ -515,3 +515,20 @@ app-dashboard .dashboard-usage-bar {
     transition: none;
   }
 }
+
+/* Table column widths, as classes: the Content-Security-Policy forbids inline styles. */
+.col-fit {
+  width: 1%;
+}
+
+.col-w-20 {
+  width: 20%;
+}
+
+.col-w-22 {
+  width: 22%;
+}
+
+.col-w-40 {
+  width: 40%;
+}
