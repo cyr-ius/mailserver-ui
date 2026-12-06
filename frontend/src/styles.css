@@ -484,3 +484,34 @@ pre {
     animation: none;
   }
 }
+
+/* Dashboard tiles: global, since several tiles are child components. */
+app-dashboard .card {
+  transition:
+    transform 0.2s ease-in-out,
+    box-shadow 0.2s ease-in-out;
+}
+
+app-dashboard .card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--app-shadow-md) !important;
+}
+
+app-dashboard .card-body h3,
+app-dashboard .card-body h4 {
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
+
+/* Slim enough to sit under a mailbox address without dominating the row. */
+app-dashboard .dashboard-usage-bar {
+  height: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  app-dashboard .card:hover {
+    transform: none;
+    transition: none;
+  }
+}

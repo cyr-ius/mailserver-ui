@@ -27,6 +27,10 @@ import { User } from '../../core/auth.models';
 import { UsersService } from '../../core/users.service';
 import { mailserverErrorMessage } from '../mailserver/mailserver.utils';
 import { formatAge, formatBytes } from '../../shared/format';
+import { EnvironmentCard } from './environment-card/environment-card';
+import { MailActivityCard } from './mail-activity-card/mail-activity-card';
+import { ServicesCard } from './services-card/services-card';
+import { Tile } from './tile';
 
 /** How many mailboxes the storage breakdown lists. */
 const TOP_MAILBOXES = 5;
@@ -34,17 +38,6 @@ const TOP_MAILBOXES = 5;
 /** Days before expiry at which the TLS certificate turns from warning to danger. */
 const TLS_CRITICAL_DAYS = 15;
 const TLS_WARNING_DAYS = 30;
-
-/**
- * One dashboard tile. Every tile is backed by a different endpoint, several of
- * which shell into the mailserver container and can fail on their own, so each
- * carries its own state: a broken fail2ban must not blank out the mailbox count.
- */
-interface Tile<T> {
-  data: T | null;
-  error: string | null;
-  loading: boolean;
-}
 
 /** The application accounts, which two endpoints have to be joined to describe. */
 interface AccountsOverview {
@@ -54,7 +47,7 @@ interface AccountsOverview {
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink],
+  imports: [RouterLink, ServicesCard, MailActivityCard, EnvironmentCard],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -166,30 +159,6 @@ export class Dashboard {
     }
     return days < TLS_WARNING_DAYS ? 'text-warning' : 'text-success';
   });
-
-  /** Processes supervisor gave up on. Excludes the many a disabled feature leaves STOPPED. */
-  protected readonly servicesFailed = computed(() =>
-    (this.services().data ?? []).filter(service => service.failed)
-  );
-
-  protected readonly servicesRunning = computed(() =>
-    (this.services().data ?? []).filter(service => service.running)
-  );
-
-  /** Running first, then failed, then the merely disabled ones. */
-  protected readonly sortedServices = computed(() =>
-    [...(this.services().data ?? [])].sort((a, b) => {
-      const rank = (service: ServiceStatus) => (service.running ? 0 : service.failed ? 1 : 2);
-      return rank(a) - rank(b) || a.name.localeCompare(b.name);
-    })
-  );
-
-  /** Contradictions between the container's environment variables, worst first. */
-  protected readonly environmentWarnings = computed(() => this.environment().data?.warnings ?? []);
-
-  protected readonly hasDangerWarning = computed(() =>
-    this.environmentWarnings().some(warning => warning.level === 'danger')
-  );
 
   protected readonly oidcUserCount = computed(
     () => (this.accounts().data?.users ?? []).filter(u => u.provider === 'oidc').length

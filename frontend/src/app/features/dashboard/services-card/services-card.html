@@ -1,0 +1,52 @@
+<div class="card h-100 shadow-sm">
+  <div class="card-body">
+    <h6 class="card-title text-muted mb-3">
+      <i class="bi bi-activity me-1" aria-hidden="true"></i>
+      Services
+    </h6>
+    @if (tile().loading) {
+      <p class="placeholder-glow mb-0">
+        <span class="placeholder col-12"></span>
+        <span class="placeholder col-8"></span>
+      </p>
+    } @else if (tile().error) {
+      <p class="small text-danger mb-0">
+        <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
+        {{ tile().error }}
+      </p>
+    } @else if (tile().data; as processes) {
+      @if (processes.length === 0) {
+        <p class="small text-body-secondary mb-0">Supervisor reported no process.</p>
+      } @else {
+        @if (servicesFailed().length === 0) {
+          <p class="small text-success mb-3">
+            <i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>
+            {{ servicesRunning().length }} running, none failed
+          </p>
+        } @else {
+          <p class="small text-danger mb-3">
+            <i class="bi bi-x-circle-fill me-1" aria-hidden="true"></i>
+            {{ servicesFailed().length }} service{{ servicesFailed().length > 1 ? 's' : '' }}
+            failed
+          </p>
+        }
+        <div class="d-flex flex-wrap gap-2">
+          @for (service of sortedServices(); track service.name) {
+            <span
+              class="badge"
+              [class.text-bg-success]="service.running"
+              [class.text-bg-danger]="service.failed"
+              [class.text-bg-secondary]="!service.running && !service.failed"
+              [title]="service.state + (service.detail ? ' — ' + service.detail : '')"
+            >
+              {{ service.name }}
+            </span>
+          }
+        </div>
+        <p class="small text-body-secondary mb-0 mt-3">
+          Grey badges are features this container was started without.
+        </p>
+      }
+    }
+  </div>
+</div>
