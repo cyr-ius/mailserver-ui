@@ -44,7 +44,7 @@ _LEGACY_ROLES: dict[str, Role] = {"user": "guest"}
 def normalize_role(value: str) -> Role:
     """Coerce a stored role string into a known role, defaulting to ``guest``."""
     role = _LEGACY_ROLES.get(value, value)
-    return role if role in ROLE_PRECEDENCE else "guest"  # type: ignore[return-value]
+    return role if role in ROLE_PRECEDENCE else "guest"
 
 
 def highest_role(roles: Iterable[str]) -> Role:

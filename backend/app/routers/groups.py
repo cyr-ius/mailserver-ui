@@ -39,7 +39,7 @@ async def list_groups(
     counts = await group_service.count_members(session, [group.id or 0 for group in groups])
     return [
         GroupWithMembers(
-            id=group.id,
+            id=group.id or 0,
             name=group.name,
             description=group.description,
             role=group.role,

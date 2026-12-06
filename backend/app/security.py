@@ -4,12 +4,9 @@ import logging
 import math
 import secrets
 import time
-from typing import Any
 
 from fastapi import Request, status
 from sqlalchemy import Table, case, delete
-from sqlalchemy.dialects.postgresql import insert as postgresql_insert
-from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.responses import JSONResponse, Response
@@ -119,7 +116,7 @@ class DatabaseRateLimiter:
         bucket = _BUCKET
         same_window = bucket.c.window_start == window_start
         previous_window = bucket.c.window_start == window_start - window_seconds
-        insert = _dialect_insert(database.engine.dialect.name)
+        insert = database.dialect_insert()
         statement = (
             insert(bucket)
             .values(key=key, window_start=window_start, hits=1, previous_hits=0)
@@ -178,13 +175,6 @@ def _sliding_verdict(
         # The previous window's share must shrink to the budget left.
         wait = math.ceil(remaining - (max_requests - hits) * window_seconds / previous_hits)
     return False, max(wait, 1)
-
-
-def _dialect_insert(dialect: str) -> Any:
-    """Return the ``insert`` construct supporting ``ON CONFLICT`` for ``dialect``."""
-    if dialect == "postgresql":
-        return postgresql_insert
-    return sqlite_insert
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):

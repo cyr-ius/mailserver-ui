@@ -3,12 +3,13 @@
 import logging
 from collections.abc import Sequence
 from datetime import UTC, datetime
+from typing import Any
 
-from sqlalchemy import func, or_
-from sqlalchemy import text as sql_text
+from sqlalchemy import delete, func, or_
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from .. import database
 from ..exceptions import ConflictException
 from ..models.group_models import Group, UserGroupLink
 from ..models.user_models import User
@@ -161,25 +162,24 @@ async def delete_group(session: AsyncSession, group_id: int) -> None:
     group = await session.get(Group, group_id)
     if group is not None:
         before = await count_active_admins(session)
-        await session.exec(
-            sql_text("DELETE FROM user_group WHERE group_id = :group_id").bindparams(
-                group_id=group_id
-            )
-        )
+        await session.exec(delete(UserGroupLink).where(col(UserGroupLink.group_id) == group_id))
         await session.delete(group)
         await _commit_keeping_an_admin(session, before)
         logger.info("Deleted group: %r (id=%s)", group.name, group.id)
 
 
+def _add_member(group_id: int, user_id: int) -> Any:
+    """Return the statement adding ``user_id`` to ``group_id``, a no-op if already a member."""
+    return (
+        database.dialect_insert()(UserGroupLink)
+        .values(user_id=user_id, group_id=group_id)
+        .on_conflict_do_nothing()
+    )
+
+
 async def add_user_to_group(session: AsyncSession, group_id: int, user_id: int) -> None:
     """Add a user to a group."""
-    await session.exec(
-        sql_text(
-            "INSERT INTO user_group (user_id, group_id) "
-            "VALUES (:user_id, :group_id) "
-            "ON CONFLICT DO NOTHING"
-        ).bindparams(user_id=user_id, group_id=group_id)
-    )
+    await session.exec(_add_member(group_id, user_id))
     await session.commit()
     logger.info("Added user %s to group %s", user_id, group_id)
 
@@ -188,9 +188,9 @@ async def remove_user_from_group(session: AsyncSession, group_id: int, user_id: 
     """Remove a user from a group, unless that removes the last administrator."""
     before = await count_active_admins(session)
     await session.exec(
-        sql_text(
-            "DELETE FROM user_group WHERE group_id = :group_id AND user_id = :user_id"
-        ).bindparams(group_id=group_id, user_id=user_id)
+        delete(UserGroupLink).where(
+            col(UserGroupLink.group_id) == group_id, col(UserGroupLink.user_id) == user_id
+        )
     )
     await _commit_keeping_an_admin(session, before)
     logger.info("Removed user %s from group %s", user_id, group_id)
@@ -202,20 +202,12 @@ async def remove_user_memberships(session: AsyncSession, user_id: int) -> None:
     Called just before deleting the account so the caller can wipe the
     memberships and the user itself in a single transaction.
     """
-    await session.exec(
-        sql_text("DELETE FROM user_group WHERE user_id = :user_id").bindparams(user_id=user_id)
-    )
+    await session.exec(delete(UserGroupLink).where(col(UserGroupLink.user_id) == user_id))
 
 
 async def add_users_to_group(session: AsyncSession, group_id: int, user_ids: list[int]) -> None:
     """Add multiple users to a group."""
     for user_id in user_ids:
-        await session.exec(
-            sql_text(
-                "INSERT INTO user_group (user_id, group_id) "
-                "VALUES (:user_id, :group_id) "
-                "ON CONFLICT DO NOTHING"
-            ).bindparams(user_id=user_id, group_id=group_id)
-        )
+        await session.exec(_add_member(group_id, user_id))
     await session.commit()
     logger.info("Added %s users to group %s", len(user_ids), group_id)

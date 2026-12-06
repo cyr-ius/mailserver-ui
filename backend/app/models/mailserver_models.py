@@ -195,11 +195,15 @@ class DkimMigrationResult(BaseModel):
     restart_required: bool = True
 
 
+#: Access map of a restriction: what the address may not do.
+RestrictionKind = Literal["send", "receive"]
+
+
 class Restriction(BaseModel):
     """A send or receive restriction entry (``setup email restrict``)."""
 
     # Which access map this entry belongs to.
-    kind: Literal["send", "receive"]
+    kind: RestrictionKind
     # A full address (``user@example.com``) or a domain (``@example.com``).
     address: str
 
