@@ -72,7 +72,10 @@
               type="text"
               class="form-control form-control-sm"
               [formField]="dkimForm.selector"
+              aria-describedby="dkim-selector-error"
+              [class.is-invalid]="dkimForm.selector().touched() && dkimForm.selector().invalid()"
             />
+            <app-field-error errorId="dkim-selector-error" [field]="dkimForm.selector()" />
           </div>
           <div class="col-6 col-lg-2">
             <label for="dkim-keysize" class="form-label small mb-1">{{ 'dkim.keySize' | t }}</label>

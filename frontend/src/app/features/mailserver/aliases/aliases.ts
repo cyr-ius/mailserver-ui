@@ -1,16 +1,17 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { form, FormField, required, submit } from '@angular/forms/signals';
+import { form, FormField, required, submit, validate } from '@angular/forms/signals';
 
 import { I18nService, Message, fieldMessage, msg } from '../../../core/i18n/i18n.service';
 import { MailserverService } from '../../../core/mailserver.service';
 import { RegexAlias, SystemAlias } from '../../../core/mailserver.models';
 import { mailserverErrorMessage, parseTargets } from '../mailserver.utils';
+import { FieldError } from '../../../shared/field-error/field-error';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 /** Local system aliases and PCRE aliases, which mailbox forwarding cannot express. */
 @Component({
   selector: 'app-mailserver-aliases',
-  imports: [FormField, TranslatePipe],
+  imports: [FieldError, FormField, TranslatePipe],
   templateUrl: './aliases.html',
   styleUrl: './aliases.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,6 +37,12 @@ export class Aliases {
   protected readonly regexAliasModel = signal({ pattern: '', targets: '' });
   protected readonly regexAliasForm = form(this.regexAliasModel, path => {
     required(path.pattern, fieldMessage('aliases.patternRequired'));
+    validate(path.pattern, ctx => {
+      const pattern = ctx.value().trim();
+      return !pattern || /^\/.+\/[imxs]*$/.test(pattern)
+        ? undefined
+        : { kind: 'regexNotDelimited', ...fieldMessage('aliases.regexNotDelimited') };
+    });
     required(path.targets, fieldMessage('aliases.targetsRequired'));
   });
 
@@ -113,10 +120,6 @@ export class Aliases {
     submit(this.regexAliasForm, async () => {
       const value = this.regexAliasModel();
       const pattern = value.pattern.trim();
-      if (!/^\/.+\/[imxs]*$/.test(pattern)) {
-        this.error.set(msg('aliases.regexNotDelimited'));
-        return;
-      }
       const targets = parseTargets(value.targets);
       if (targets.length === 0) {
         this.error.set(msg('aliases.targetsNeeded'));

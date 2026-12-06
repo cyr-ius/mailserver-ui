@@ -33,7 +33,10 @@
               class="form-control form-control-sm"
               placeholder="@example.com"
               [formField]="relayForm.sender"
+              aria-describedby="relay-sender-error"
+              [class.is-invalid]="relayForm.sender().touched() && relayForm.sender().invalid()"
             />
+            <app-field-error errorId="relay-sender-error" [field]="relayForm.sender()" />
             <div class="form-text">
               {{ 'common.domain' | t }} (<code>@example.com</code>) {{ 'relay.orAFullAddress' | t }}
             </div>
@@ -48,7 +51,10 @@
               class="form-control form-control-sm"
               placeholder="smtp.provider.com"
               [formField]="relayForm.host"
+              aria-describedby="relay-host-error"
+              [class.is-invalid]="relayForm.host().touched() && relayForm.host().invalid()"
             />
+            <app-field-error errorId="relay-host-error" [field]="relayForm.host()" />
           </div>
           <div class="col-6 col-lg-2">
             <label for="relay-port" class="form-label small mb-1">{{ 'common.port' | t }}</label>
@@ -57,7 +63,10 @@
               type="number"
               class="form-control form-control-sm"
               [formField]="relayForm.port"
+              aria-describedby="relay-port-error"
+              [class.is-invalid]="relayForm.port().touched() && relayForm.port().invalid()"
             />
+            <app-field-error errorId="relay-port-error" [field]="relayForm.port()" />
           </div>
           <div class="col-6 col-lg-2">
             <label class="form-label small mb-1 d-none d-lg-inline-block" aria-hidden="true"
@@ -216,7 +225,12 @@
               class="form-control form-control-sm"
               placeholder="@example.com"
               [formField]="exclusionForm.sender"
+              aria-describedby="exclusion-sender-error"
+              [class.is-invalid]="
+                exclusionForm.sender().touched() && exclusionForm.sender().invalid()
+              "
             />
+            <app-field-error errorId="exclusion-sender-error" [field]="exclusionForm.sender()" />
           </div>
           <div class="col-12 col-lg-3 d-flex align-items-end">
             <button

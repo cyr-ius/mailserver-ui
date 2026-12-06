@@ -46,7 +46,12 @@
                 class="form-control form-control-sm"
                 placeholder="root"
                 [formField]="systemAliasForm.name"
+                aria-describedby="system-alias-name-error"
+                [class.is-invalid]="
+                  systemAliasForm.name().touched() && systemAliasForm.name().invalid()
+                "
               />
+              <app-field-error errorId="system-alias-name-error" [field]="systemAliasForm.name()" />
             </div>
             <div class="col-12 col-lg-6">
               <label for="system-alias-targets" class="form-label small mb-1">{{
@@ -58,6 +63,14 @@
                 class="form-control form-control-sm"
                 placeholder="admin@example.com, ops@example.com"
                 [formField]="systemAliasForm.targets"
+                aria-describedby="system-alias-targets-error"
+                [class.is-invalid]="
+                  systemAliasForm.targets().touched() && systemAliasForm.targets().invalid()
+                "
+              />
+              <app-field-error
+                errorId="system-alias-targets-error"
+                [field]="systemAliasForm.targets()"
               />
               <div class="form-text">{{ 'aliases.commaSeparated' | t }}</div>
             </div>
@@ -126,6 +139,14 @@
                 class="form-control form-control-sm font-monospace"
                 placeholder="/^info@example\.com$/"
                 [formField]="regexAliasForm.pattern"
+                aria-describedby="regex-alias-pattern-error"
+                [class.is-invalid]="
+                  regexAliasForm.pattern().touched() && regexAliasForm.pattern().invalid()
+                "
+              />
+              <app-field-error
+                errorId="regex-alias-pattern-error"
+                [field]="regexAliasForm.pattern()"
               />
             </div>
             <div class="col-12 col-lg-6">
@@ -138,6 +159,14 @@
                 class="form-control form-control-sm"
                 placeholder="contact@example.com"
                 [formField]="regexAliasForm.targets"
+                aria-describedby="regex-alias-targets-error"
+                [class.is-invalid]="
+                  regexAliasForm.targets().touched() && regexAliasForm.targets().invalid()
+                "
+              />
+              <app-field-error
+                errorId="regex-alias-targets-error"
+                [field]="regexAliasForm.targets()"
               />
               <div class="form-text">{{ 'aliases.commaSeparated' | t }}</div>
             </div>

@@ -33,7 +33,10 @@
               class="form-control form-control-sm"
               placeholder="admin"
               [formField]="masterForm.name"
+              aria-describedby="master-name-error"
+              [class.is-invalid]="masterForm.name().touched() && masterForm.name().invalid()"
             />
+            <app-field-error errorId="master-name-error" [field]="masterForm.name()" />
             <div class="form-text">{{ 'dovecot.aBareNameWithout' | t }} <code>&#64;</code>.</div>
           </div>
           <div class="col-12 col-lg-4">
@@ -46,7 +49,12 @@
               autocomplete="new-password"
               class="form-control form-control-sm"
               [formField]="masterForm.password"
+              aria-describedby="master-password-error"
+              [class.is-invalid]="
+                masterForm.password().touched() && masterForm.password().invalid()
+              "
             />
+            <app-field-error errorId="master-password-error" [field]="masterForm.password()" />
           </div>
           <div class="col-12 col-lg-3">
             <label class="form-label small mb-1 d-none d-lg-inline-block" aria-hidden="true"

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { form, FormField, required, submit } from '@angular/forms/signals';
+import { form, FormField, required, submit, validate } from '@angular/forms/signals';
 
 import { I18nService, Message, fieldMessage, msg } from '../../../core/i18n/i18n.service';
 import { MailserverService } from '../../../core/mailserver.service';
@@ -8,6 +8,7 @@ import { mailserverErrorMessage } from '../mailserver.utils';
 import { SortHeader } from '../../../shared/sort-header/sort-header';
 import { TableSearch } from '../../../shared/table-search/table-search';
 import { TableSort, compareText, matchesQuery } from '../../../shared/table-sort';
+import { FieldError } from '../../../shared/field-error/field-error';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 type RelayColumn = 'sender' | 'relay' | 'auth';
@@ -27,9 +28,17 @@ function compareRelays(column: RelayColumn, a: RelayHost, b: RelayHost): number 
 }
 
 /** Outgoing mail routed through an external smarthost, per sender domain. */
+/** Error of a sender that is neither a domain nor an address; empty values are left to `required`. */
+function senderError(value: string) {
+  const sender = value.trim();
+  return !sender || sender.includes('@')
+    ? undefined
+    : { kind: 'senderDomain', ...fieldMessage('relay.senderMustBeDomain') };
+}
+
 @Component({
   selector: 'app-mailserver-relay',
-  imports: [FormField, SortHeader, TableSearch, TranslatePipe],
+  imports: [FieldError, FormField, SortHeader, TableSearch, TranslatePipe],
   templateUrl: './relay.html',
   styleUrl: './relay.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,7 +81,14 @@ export class Relay {
   });
   protected readonly relayForm = form(this.relayModel, path => {
     required(path.sender, fieldMessage('relay.senderRequired'));
+    validate(path.sender, ctx => senderError(ctx.value()));
     required(path.host, fieldMessage('relay.hostRequired'));
+    validate(path.port, ctx => {
+      const port = Number(ctx.value());
+      return Number.isInteger(port) && port >= 1 && port <= 65535
+        ? undefined
+        : { kind: 'portRange', ...fieldMessage('relay.portRange') };
+    });
   });
 
   protected readonly addingExclusion = signal(false);
@@ -80,6 +96,7 @@ export class Relay {
   protected readonly exclusionModel = signal({ sender: '' });
   protected readonly exclusionForm = form(this.exclusionModel, path => {
     required(path.sender, fieldMessage('relay.senderRequired'));
+    validate(path.sender, ctx => senderError(ctx.value()));
   });
 
   constructor() {
@@ -109,15 +126,7 @@ export class Relay {
     submit(this.relayForm, async () => {
       const value = this.relayModel();
       const sender = value.sender.trim().toLowerCase();
-      if (!sender.includes('@')) {
-        this.createRelayError.set(msg('relay.senderMustBeDomain'));
-        return;
-      }
       const port = Number(value.port);
-      if (!Number.isInteger(port) || port < 1 || port > 65535) {
-        this.createRelayError.set(msg('relay.portRange'));
-        return;
-      }
       this.creatingRelay.set(true);
       try {
         await this.mailserver.createRelay({
@@ -161,10 +170,6 @@ export class Relay {
     this.success.set(null);
     submit(this.exclusionForm, async () => {
       const sender = this.exclusionModel().sender.trim().toLowerCase();
-      if (!sender.includes('@')) {
-        this.error.set(msg('relay.senderMustBeDomain'));
-        return;
-      }
       this.addingExclusion.set(true);
       try {
         await this.mailserver.createRelayExclusion(sender);

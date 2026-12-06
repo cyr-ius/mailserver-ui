@@ -60,6 +60,14 @@
               class="form-control form-control-sm"
               [placeholder]="'restrictions.addressPlaceholder' | t"
               [formField]="restrictionForm.address"
+              aria-describedby="restriction-address-error"
+              [class.is-invalid]="
+                restrictionForm.address().touched() && restrictionForm.address().invalid()
+              "
+            />
+            <app-field-error
+              errorId="restriction-address-error"
+              [field]="restrictionForm.address()"
             />
           </div>
           <div class="col-12 col-lg-3 d-flex align-items-end">

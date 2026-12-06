@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { form, FormField, required, submit } from '@angular/forms/signals';
 
 import { I18nService, Message, fieldMessage, msg } from '../../../core/i18n/i18n.service';
+import { FieldError } from '../../../shared/field-error/field-error';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { MailserverService } from '../../../core/mailserver.service';
 import { Restriction, RestrictionKind } from '../../../core/mailserver.models';
@@ -16,7 +17,7 @@ type ScopeFilter = '' | 'domain' | 'address';
 /** Addresses and domains blocked from sending or receiving mail. */
 @Component({
   selector: 'app-mailserver-restrictions',
-  imports: [FormField, SortHeader, TableSearch, TranslatePipe],
+  imports: [FieldError, FormField, SortHeader, TableSearch, TranslatePipe],
   templateUrl: './restrictions.html',
   styleUrl: './restrictions.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -8,12 +8,13 @@ import { mailserverErrorMessage } from '../mailserver.utils';
 import { SortHeader } from '../../../shared/sort-header/sort-header';
 import { TableSearch } from '../../../shared/table-search/table-search';
 import { TableSort, compareText, matchesQuery } from '../../../shared/table-sort';
+import { FieldError } from '../../../shared/field-error/field-error';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 /** Dovecot master accounts and the raw dovecot.cf override. */
 @Component({
   selector: 'app-mailserver-dovecot',
-  imports: [FormField, SortHeader, TableSearch, TranslatePipe],
+  imports: [FieldError, FormField, SortHeader, TableSearch, TranslatePipe],
   templateUrl: './dovecot.html',
   styleUrl: './dovecot.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
