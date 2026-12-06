@@ -8,6 +8,9 @@
 
 /* --------------------------------------------------------------------------
    Layer 1 — Light scheme tokens
+   Every colour derives from the Bootstrap palette (`--bs-blue`, `--bs-gray-*`,
+   `--bs-white`, `--bs-black`, `--bs-pink`): the surfaces are Bootstrap greys
+   with a touch of its blue, so white cards read as raised on the canvas.
    -------------------------------------------------------------------------- */
 :root,
 [data-bs-theme='light'] {
@@ -15,45 +18,55 @@
 
   /* Surfaces — the canvas carries a distinct blue tint so white cards read as
      raised rather than dissolving into the page. */
-  --app-canvas: #dfe6f2;
-  --app-surface: #ffffff;
-  --app-surface-muted: #edf1f8;
-  --app-surface-sunken: #d5deec;
+  --app-canvas: color-mix(in srgb, var(--bs-blue) 6%, var(--bs-gray-200));
+  --app-surface: var(--bs-white);
+  --app-surface-muted: color-mix(in srgb, var(--bs-blue) 4%, var(--bs-gray-100));
+  --app-surface-sunken: color-mix(in srgb, var(--bs-blue) 6%, var(--bs-gray-300));
 
   /* Chrome — sidebar and header. Recessed below the canvas so the shell frames
      the content instead of merging with the cards it contains. */
-  --app-chrome: #cfd9e9;
-  --app-chrome-border: #b0bfd5;
+  --app-chrome: color-mix(in srgb, var(--bs-blue) 9%, var(--bs-gray-300));
+  --app-chrome-border: color-mix(in srgb, var(--bs-blue) 12%, var(--bs-gray-400));
 
   /* Borders */
-  --app-border: #c5cfe0;
-  --app-border-strong: #9aa9c1;
+  --app-border: color-mix(in srgb, var(--bs-blue) 8%, var(--bs-gray-400));
+  --app-border-strong: color-mix(in srgb, var(--bs-blue) 10%, var(--bs-gray-500));
+  --app-border-translucent: color-mix(in srgb, var(--bs-gray-900) 14%, transparent);
 
   /* Text */
-  --app-text: #1b2534;
-  --app-text-strong: #0b1220;
-  /* Darker than slate-500: secondary text sits on the tinted canvas too. */
-  --app-text-muted: #4d5c73;
+  --app-text: color-mix(in srgb, var(--bs-blue) 8%, var(--bs-gray-900));
+  --app-text-strong: color-mix(
+    in srgb,
+    var(--bs-blue) 8%,
+    color-mix(in srgb, var(--bs-gray-900) 45%, var(--bs-black))
+  );
+  /* Grey 700 rather than 600: secondary text sits on the tinted canvas too
+     and keeps a 4.5:1 contrast there. */
+  --app-text-muted: color-mix(in srgb, var(--bs-blue) 10%, var(--bs-gray-700));
+  --app-code: color-mix(in srgb, var(--bs-pink) 75%, var(--bs-black));
 
-  /* Accent — `solid` backs filled buttons, `accent` tints text and links */
-  --app-accent: #1d4ed8;
-  --app-accent-hover: #1e40af;
-  --app-accent-solid: #2563eb;
-  --app-accent-solid-hover: #1d4ed8;
-  --app-accent-solid-active: #1e40af;
-  --app-accent-contrast: #ffffff;
-  --app-accent-soft: #dbe7fe;
-  --app-accent-soft-border: #a9c5f8;
-  --app-focus-ring: rgb(29 78 216 / 25%);
+  /* Accent — `solid` backs filled buttons, `accent` tints text and links
+     (darkened so it keeps 4.5:1 on the tinted canvas). */
+  --app-accent: color-mix(in srgb, var(--bs-blue) 82%, var(--bs-black));
+  --app-accent-hover: color-mix(in srgb, var(--bs-blue) 66%, var(--bs-black));
+  --app-accent-solid: var(--bs-blue);
+  --app-accent-solid-hover: color-mix(in srgb, var(--bs-blue) 85%, var(--bs-black));
+  --app-accent-solid-active: color-mix(in srgb, var(--bs-blue) 80%, var(--bs-black));
+  --app-accent-contrast: var(--bs-white);
+  --app-accent-soft: color-mix(in srgb, var(--bs-blue) 14%, var(--bs-white));
+  --app-accent-soft-border: color-mix(in srgb, var(--bs-blue) 35%, var(--bs-white));
+  --app-focus-ring: color-mix(in srgb, var(--app-accent) 25%, transparent);
 
   /* Elevation */
-  --app-shadow-sm: 0 1px 2px rgb(15 23 42 / 8%), 0 1px 3px rgb(15 23 42 / 10%);
-  --app-shadow-md: 0 4px 14px rgb(15 23 42 / 12%);
-  --app-shadow-lg: 0 16px 40px rgb(15 23 42 / 18%);
+  --app-shadow-sm:
+    0 1px 2px color-mix(in srgb, var(--bs-gray-900) 8%, transparent),
+    0 1px 3px color-mix(in srgb, var(--bs-gray-900) 10%, transparent);
+  --app-shadow-md: 0 4px 14px color-mix(in srgb, var(--bs-gray-900) 12%, transparent);
+  --app-shadow-lg: 0 16px 40px color-mix(in srgb, var(--bs-gray-900) 18%, transparent);
 
   /* Interaction wash — neutral hover/active fills */
-  --app-hover: rgb(15 23 42 / 6%);
-  --app-active: rgb(15 23 42 / 10%);
+  --app-hover: color-mix(in srgb, var(--bs-gray-900) 6%, transparent);
+  --app-active: color-mix(in srgb, var(--bs-gray-900) 10%, transparent);
 
   /* Shape */
   --app-radius-sm: 0.375rem;
@@ -64,111 +77,125 @@
 /* --------------------------------------------------------------------------
    Layer 1 — Dark scheme tokens
    Deep slate rather than pure black: less halation, keeps elevation readable.
+   `--app-ink` is Bootstrap's darkest grey pushed towards black; the surfaces
+   are shades of it with the same touch of blue.
    -------------------------------------------------------------------------- */
 [data-bs-theme='dark'] {
   color-scheme: dark;
 
-  --app-canvas: #0d1220;
-  --app-surface: #151c2b;
-  --app-surface-muted: #1b2333;
-  --app-surface-sunken: #0a0f1b;
+  --app-ink: color-mix(in srgb, var(--bs-gray-900) 40%, var(--bs-black));
+
+  --app-canvas: color-mix(in srgb, var(--bs-blue) 8%, var(--app-ink));
+  --app-surface: color-mix(
+    in srgb,
+    var(--bs-blue) 8%,
+    color-mix(in srgb, var(--bs-gray-900) 70%, var(--bs-black))
+  );
+  --app-surface-muted: color-mix(in srgb, var(--bs-blue) 8%, var(--bs-gray-900));
+  --app-surface-sunken: color-mix(
+    in srgb,
+    var(--bs-blue) 6%,
+    color-mix(in srgb, var(--bs-gray-900) 25%, var(--bs-black))
+  );
 
   /* Dark inverts the light scheme's logic: elevation reads as lighter, so the
      chrome sits just above the canvas rather than below it. */
-  --app-chrome: #121a29;
-  --app-chrome-border: #2f3a4f;
+  --app-chrome: color-mix(
+    in srgb,
+    var(--bs-blue) 8%,
+    color-mix(in srgb, var(--bs-gray-900) 55%, var(--bs-black))
+  );
+  --app-chrome-border: color-mix(in srgb, var(--bs-blue) 10%, var(--bs-gray-800));
 
-  --app-border: #2a3346;
-  --app-border-strong: #3c4860;
+  --app-border: color-mix(
+    in srgb,
+    var(--bs-blue) 8%,
+    color-mix(in srgb, var(--bs-gray-800) 85%, var(--bs-gray-900))
+  );
+  --app-border-strong: color-mix(in srgb, var(--bs-blue) 10%, var(--bs-gray-700));
+  --app-border-translucent: color-mix(in srgb, var(--bs-white) 12%, transparent);
 
-  --app-text: #e5eaf3;
-  --app-text-strong: #f8fafc;
-  --app-text-muted: #97a3b8;
+  --app-text: color-mix(in srgb, var(--bs-blue) 4%, var(--bs-gray-200));
+  --app-text-strong: color-mix(in srgb, var(--bs-blue) 2%, var(--bs-gray-100));
+  --app-text-muted: color-mix(in srgb, var(--bs-blue) 10%, var(--bs-gray-500));
+  --app-code: color-mix(in srgb, var(--bs-pink) 45%, var(--bs-white));
 
-  --app-accent: #6fa2f8;
-  --app-accent-hover: #8fb8fa;
-  --app-accent-solid: #3b6fe0;
-  --app-accent-solid-hover: #4a7ce8;
-  --app-accent-solid-active: #2f5fc7;
-  --app-accent-contrast: #ffffff;
-  --app-accent-soft: rgb(111 162 248 / 14%);
-  --app-accent-soft-border: rgb(111 162 248 / 30%);
-  --app-focus-ring: rgb(111 162 248 / 32%);
+  --app-accent: color-mix(in srgb, var(--bs-blue) 55%, var(--bs-white));
+  --app-accent-hover: color-mix(in srgb, var(--bs-blue) 40%, var(--bs-white));
+  --app-accent-solid: color-mix(in srgb, var(--bs-blue) 85%, var(--bs-black));
+  --app-accent-solid-hover: var(--bs-blue);
+  --app-accent-solid-active: color-mix(in srgb, var(--bs-blue) 75%, var(--bs-black));
+  --app-accent-contrast: var(--bs-white);
+  --app-accent-soft: color-mix(in srgb, var(--app-accent) 14%, transparent);
+  --app-accent-soft-border: color-mix(in srgb, var(--app-accent) 30%, transparent);
+  --app-focus-ring: color-mix(in srgb, var(--app-accent) 32%, transparent);
 
-  --app-shadow-sm: 0 1px 2px rgb(0 0 0 / 32%), 0 1px 3px rgb(0 0 0 / 24%);
-  --app-shadow-md: 0 4px 14px rgb(0 0 0 / 36%);
-  --app-shadow-lg: 0 16px 40px rgb(0 0 0 / 48%);
+  --app-shadow-sm:
+    0 1px 2px color-mix(in srgb, var(--bs-black) 32%, transparent),
+    0 1px 3px color-mix(in srgb, var(--bs-black) 24%, transparent);
+  --app-shadow-md: 0 4px 14px color-mix(in srgb, var(--bs-black) 36%, transparent);
+  --app-shadow-lg: 0 16px 40px color-mix(in srgb, var(--bs-black) 48%, transparent);
 
-  --app-hover: rgb(255 255 255 / 5%);
-  --app-active: rgb(255 255 255 / 9%);
+  --app-hover: color-mix(in srgb, var(--bs-white) 5%, transparent);
+  --app-active: color-mix(in srgb, var(--bs-white) 9%, transparent);
 }
 
 /* --------------------------------------------------------------------------
    Layer 2 — Bootstrap variable remapping
+   The `--bs-*-rgb` triplets are left to Bootstrap: they cannot be derived from
+   a token. The few utilities built on them are re-pointed below.
    -------------------------------------------------------------------------- */
 :root,
-[data-bs-theme='light'] {
+[data-bs-theme] {
   --bs-body-bg: var(--app-canvas);
-  --bs-body-bg-rgb: 223, 230, 242;
   --bs-body-color: var(--app-text);
-  --bs-body-color-rgb: 27, 37, 52;
 
   --bs-emphasis-color: var(--app-text-strong);
-  --bs-emphasis-color-rgb: 11, 18, 32;
   --bs-heading-color: var(--app-text-strong);
 
   --bs-secondary-color: var(--app-text-muted);
-  --bs-secondary-color-rgb: 77, 92, 115;
   --bs-secondary-bg: var(--app-surface-muted);
   --bs-tertiary-color: var(--app-text-muted);
   --bs-tertiary-bg: var(--app-surface-muted);
 
   --bs-border-color: var(--app-border);
-  --bs-border-color-translucent: rgb(15 23 42 / 14%);
+  --bs-border-color-translucent: var(--app-border-translucent);
 
   --bs-primary: var(--app-accent);
-  --bs-primary-rgb: 29, 78, 216;
   --bs-primary-bg-subtle: var(--app-accent-soft);
   --bs-primary-border-subtle: var(--app-accent-soft-border);
   --bs-primary-text-emphasis: var(--app-accent-hover);
 
   --bs-link-color: var(--app-accent);
-  --bs-link-color-rgb: 29, 78, 216;
   --bs-link-hover-color: var(--app-accent-hover);
 
-  --bs-code-color: #a3175f;
+  --bs-code-color: var(--app-code);
 }
 
-[data-bs-theme='dark'] {
-  --bs-body-bg: var(--app-canvas);
-  --bs-body-bg-rgb: 13, 18, 32;
-  --bs-body-color: var(--app-text);
-  --bs-body-color-rgb: 229, 234, 243;
+/* Utilities and links that Bootstrap colours through the `-rgb` triplets. */
+a {
+  color: var(--bs-link-color);
+}
 
-  --bs-emphasis-color: var(--app-text-strong);
-  --bs-emphasis-color-rgb: 248, 250, 252;
-  --bs-heading-color: var(--app-text-strong);
+a:hover {
+  color: var(--bs-link-hover-color);
+}
 
-  --bs-secondary-color: var(--app-text-muted);
-  --bs-secondary-color-rgb: 151, 163, 184;
-  --bs-secondary-bg: var(--app-surface-muted);
-  --bs-tertiary-color: var(--app-text-muted);
-  --bs-tertiary-bg: var(--app-surface-muted);
+.text-body {
+  color: var(--bs-body-color) !important;
+}
 
-  --bs-border-color: var(--app-border);
-  --bs-border-color-translucent: rgb(255 255 255 / 12%);
+.text-primary {
+  color: var(--bs-primary) !important;
+}
 
-  --bs-primary: var(--app-accent);
-  --bs-primary-rgb: 111, 162, 248;
-  --bs-primary-bg-subtle: var(--app-accent-soft);
-  --bs-primary-border-subtle: var(--app-accent-soft-border);
-  --bs-primary-text-emphasis: var(--app-accent-hover);
+.bg-primary {
+  background-color: var(--app-accent-solid) !important;
+}
 
-  --bs-link-color: var(--app-accent);
-  --bs-link-color-rgb: 111, 162, 248;
-  --bs-link-hover-color: var(--app-accent-hover);
-
-  --bs-code-color: #f0a5c8;
+.text-bg-primary {
+  color: var(--app-accent-contrast) !important;
+  background-color: var(--app-accent-solid) !important;
 }
 
 /* --------------------------------------------------------------------------
