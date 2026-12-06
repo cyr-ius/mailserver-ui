@@ -1,0 +1,138 @@
+<p class="text-body-secondary small">
+  {{ 'fail2ban.howAggressivelyFail2banBans' | t }}<code>fail2ban-jail.cf</code
+  >{{ 'fail2ban.section' | t }} <code>[DEFAULT]</code
+  >{{ 'fail2ban.theMailserverReadsThisFile' | t }}
+</p>
+
+@if (store.policySuccess(); as msg) {
+  <div class="alert alert-success py-2" role="alert">{{ msg | t }}</div>
+}
+@if (store.policyError(); as msg) {
+  <div class="alert alert-danger py-2" role="alert">{{ msg | t }}</div>
+}
+@if (store.policyLoading()) {
+  <div class="text-center text-body-secondary py-5">
+    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+    {{ 'fail2ban.loadingThePolicy' | t }}
+  </div>
+} @else {
+  @if (!store.policyConfigured()) {
+    <div class="alert alert-light border small" role="note">
+      {{ 'fail2ban.noPolicyFileYetThe' | t }}
+    </div>
+  }
+
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <form (submit)="store.onSavePolicy(); $event.preventDefault()" novalidate>
+        <div class="row g-3">
+          <div class="col-12 col-lg-4">
+            <label for="policy-bantime" class="form-label small mb-1">{{
+              'fail2ban.banDurationSeconds' | t
+            }}</label>
+            <input
+              id="policy-bantime"
+              type="number"
+              class="form-control form-control-sm"
+              [formField]="store.policyForm.bantime"
+              aria-describedby="policy-bantime-hint policy-bantime-error"
+              [class.is-invalid]="
+                store.policyForm.bantime().touched() && store.policyForm.bantime().invalid()
+              "
+            />
+            <app-field-error errorId="policy-bantime-error" [field]="store.policyForm.bantime()" />
+            <div id="policy-bantime-hint" class="form-text">
+              {{ 'fail2ban.howLongABannedIp' | t }}
+            </div>
+          </div>
+          <div class="col-12 col-lg-4">
+            <label for="policy-findtime" class="form-label small mb-1">{{
+              'fail2ban.detectionWindowSeconds' | t
+            }}</label>
+            <input
+              id="policy-findtime"
+              type="number"
+              class="form-control form-control-sm"
+              [formField]="store.policyForm.findtime"
+              aria-describedby="policy-findtime-hint policy-findtime-error"
+              [class.is-invalid]="
+                store.policyForm.findtime().touched() && store.policyForm.findtime().invalid()
+              "
+            />
+            <app-field-error
+              errorId="policy-findtime-error"
+              [field]="store.policyForm.findtime()"
+            />
+            <div id="policy-findtime-hint" class="form-text">
+              {{ 'fail2ban.failuresAreCountedOverThis' | t }}
+            </div>
+          </div>
+          <div class="col-12 col-lg-4">
+            <label for="policy-maxretry" class="form-label small mb-1">{{
+              'fail2ban.failuresBeforeBan' | t
+            }}</label>
+            <input
+              id="policy-maxretry"
+              type="number"
+              class="form-control form-control-sm"
+              [formField]="store.policyForm.maxretry"
+              aria-describedby="policy-maxretry-hint policy-maxretry-error"
+              [class.is-invalid]="
+                store.policyForm.maxretry().touched() && store.policyForm.maxretry().invalid()
+              "
+            />
+            <app-field-error
+              errorId="policy-maxretry-error"
+              [field]="store.policyForm.maxretry()"
+            />
+            <div id="policy-maxretry-hint" class="form-text">
+              {{ 'fail2ban.attemptsAllowedWithinTheWindow' | t }}
+            </div>
+          </div>
+        </div>
+        <div class="d-flex justify-content-end mt-3">
+          <button type="submit" class="btn btn-sm btn-primary" [disabled]="store.savingPolicy()">
+            @if (store.savingPolicy()) {
+              <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+            }
+            {{ 'fail2ban.savePolicy' | t }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card shadow-sm mt-4">
+    <div class="card-body">
+      <h2 class="h6 text-uppercase text-body-secondary mb-2">
+        {{ 'fail2ban.daemonConfiguration' | t }}
+      </h2>
+      <p class="form-text mt-0 mb-2">
+        <code>fail2ban-fail2ban.cf</code> {{ 'fail2ban.fail2banSOwnOptionsRather' | t }}
+        <code>/etc/fail2ban/fail2ban.local</code> {{ 'fail2ban.atStartup' | t }}
+      </p>
+      <textarea
+        class="form-control font-monospace"
+        rows="10"
+        spellcheck="false"
+        [attr.aria-label]="'fail2ban.fail2banDaemonConfiguration' | t"
+        placeholder="[Definition]&#10;loglevel = INFO&#10;dbpurgeage = 648000"
+        [value]="store.daemonConfig()"
+        (input)="store.daemonConfig.set(eventValue($event))"
+      ></textarea>
+      <div class="d-flex justify-content-end mt-3">
+        <button
+          type="button"
+          class="btn btn-sm btn-primary"
+          (click)="store.onSaveConfig()"
+          [disabled]="store.savingConfig()"
+        >
+          @if (store.savingConfig()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          }
+          {{ 'common.saveConfiguration' | t }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
