@@ -21,8 +21,11 @@
               type="text"
               class="form-control form-control-sm"
               [placeholder]="'users.eGSalesTeam' | t"
+              aria-describedby="groupName-error"
+              [class.is-invalid]="groupForm.name().touched() && groupForm.name().invalid()"
               [formField]="groupForm.name"
             />
+            <app-field-error errorId="groupName-error" [field]="groupForm.name()" />
           </div>
           <div class="col-12 col-md-5">
             <label for="groupDesc" class="form-label small mb-1">{{

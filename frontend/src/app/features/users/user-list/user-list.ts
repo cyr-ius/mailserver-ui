@@ -1,26 +1,16 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  computed,
-  effect,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
-import { form, FormField, required, submit } from '@angular/forms/signals';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
 import { ROLES, Role, User, roleLabel } from '../../../core/auth.models';
 import { AuthService } from '../../../core/auth.service';
-import { passwordPolicyError } from '../../../core/password-policy';
 import { UsersService } from '../../../core/users.service';
-import { PasswordPolicy } from '../../../shared/password-policy/password-policy';
+import { eventValue } from '../../../shared/event-value';
 import { SortHeader } from '../../../shared/sort-header/sort-header';
 import { TableSearch } from '../../../shared/table-search/table-search';
 import { TableSort, compareDates, compareText, matchesQuery } from '../../../shared/table-sort';
+import { UserCreateForm } from '../user-create-form/user-create-form';
+import { UserPasswordForm } from '../user-password-form/user-password-form';
 import { UsersPageStore, apiErrorFor, roleBadge } from '../users-page.store';
-import { I18nService, Message, fieldMessage, msg } from '../../../core/i18n/i18n.service';
+import { I18nService, msg } from '../../../core/i18n/i18n.service';
 import { LocalDatePipe, TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 type UserColumn = 'username' | 'display_name' | 'role' | 'provider' | 'status' | 'last_login';
@@ -46,7 +36,14 @@ function compareUsers(column: UserColumn, a: User, b: User): number {
 /** "Users" tab: the account list, local account creation and password resets. */
 @Component({
   selector: 'app-user-list',
-  imports: [PasswordPolicy, FormField, LocalDatePipe, SortHeader, TableSearch, TranslatePipe],
+  imports: [
+    LocalDatePipe,
+    SortHeader,
+    TableSearch,
+    TranslatePipe,
+    UserCreateForm,
+    UserPasswordForm,
+  ],
   templateUrl: './user-list.html',
   styleUrl: './user-list.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,6 +58,7 @@ export class UserList {
   protected readonly roleOptions = [...ROLES].reverse();
   protected readonly roleLabel = roleLabel;
   protected readonly roleBadge = roleBadge;
+  protected readonly eventValue = eventValue;
 
   // ── Filters and sort ────────────────────────────────────────────────────────
   protected readonly userQuery = signal('');
@@ -88,44 +86,16 @@ export class UserList {
 
   // ── Local account creation ──────────────────────────────────────────────────
   protected readonly showUserForm = signal(false);
-  protected readonly creatingUser = signal(false);
-  protected readonly userCreationError = signal<Message | null>(null);
   protected readonly deletingUserId = signal<number | null>(null);
   protected readonly togglingUserId = signal<number | null>(null);
-  protected readonly userModel = signal({
-    username: '',
-    display_name: '',
-    password: '',
-    confirm: '',
-  });
-  protected readonly userForm = form(this.userModel, path => {
-    required(path.username, fieldMessage('users.usernameRequired'));
-    required(path.password, fieldMessage('users.passwordRequired'));
-    required(path.confirm, fieldMessage('users.confirmRequired'));
-  });
-  private readonly usernameInput = viewChild<ElementRef<HTMLInputElement>>('usernameInput');
 
   // ── Password reset ──────────────────────────────────────────────────────────
   /** Id of the local user whose password is being edited, or null. */
   protected readonly editingId = signal<number | null>(null);
-  protected readonly saving = signal(false);
-  protected readonly formError = signal<Message | null>(null);
-  protected readonly model = signal({ password: '', confirm: '' });
-  protected readonly passwordForm = form(this.model, path => {
-    required(path.password, fieldMessage('users.passwordRequired'));
-    required(path.confirm, fieldMessage('users.confirmRequired'));
-  });
-  protected readonly editingUser = computed(
-    () => this.users().find(u => u.id === this.editingId()) ?? null
-  );
-
-  constructor() {
-    effect(() => this.usernameInput()?.nativeElement.focus());
-  }
 
   /** Value of the `<select>` that raised a change event. */
   protected selectValue(event: Event): string {
-    return (event.target as HTMLSelectElement).value;
+    return eventValue(event);
   }
 
   protected onUserRoleFilter(event: Event): void {
@@ -136,44 +106,9 @@ export class UserList {
     this.userStatusFilter.set(this.selectValue(event) as '' | 'active' | 'inactive');
   }
 
-  protected async createUser(): Promise<void> {
-    this.userCreationError.set(null);
-    this.store.successMessage.set(null);
-    submit(this.userForm, async () => {
-      const { username, display_name, password, confirm } = this.userModel();
-      const policyError = passwordPolicyError(password);
-      if (policyError) {
-        this.userCreationError.set(policyError);
-        return;
-      }
-      if (password !== confirm) {
-        this.userCreationError.set(msg('users.passwordsDoNotMatch'));
-        return;
-      }
-      this.creatingUser.set(true);
-      try {
-        await this.usersService.create(username, display_name, password);
-        this.store.successMessage.set(msg('users.userCreated', { username }));
-        this.cancelCreateUser();
-        await this.store.loadUsers();
-      } catch (err) {
-        this.userCreationError.set(apiErrorFor(err, msg('users.createUserFailed')));
-      } finally {
-        this.creatingUser.set(false);
-      }
-    });
-  }
-
   protected startCreateUser(): void {
-    this.userCreationError.set(null);
     this.store.successMessage.set(null);
     this.showUserForm.set(true);
-  }
-
-  protected cancelCreateUser(): void {
-    this.showUserForm.set(false);
-    this.userCreationError.set(null);
-    this.userModel.set({ username: '', display_name: '', password: '', confirm: '' });
   }
 
   protected async deleteUser(user: User): Promise<void> {
@@ -235,56 +170,10 @@ export class UserList {
 
   protected startEdit(user: User): void {
     this.editingId.set(user.id);
-    this.formError.set(null);
     this.store.successMessage.set(null);
-    this.model.set({ password: '', confirm: '' });
   }
 
   protected cancelEdit(): void {
     this.editingId.set(null);
-    this.formError.set(null);
-  }
-
-  protected onSubmit(): void {
-    this.formError.set(null);
-    this.store.successMessage.set(null);
-    submit(this.passwordForm, async () => {
-      const { password, confirm } = this.model();
-      const policyError = passwordPolicyError(password);
-      if (policyError) {
-        this.formError.set(policyError);
-        return;
-      }
-      if (password !== confirm) {
-        this.formError.set(msg('users.passwordsDoNotMatch'));
-        return;
-      }
-      const target = this.editingUser();
-      if (!target) {
-        return;
-      }
-      this.saving.set(true);
-      try {
-        await this.usersService.changePassword(target.id, password);
-        this.store.successMessage.set(msg('users.passwordUpdated', { username: target.username }));
-        this.editingId.set(null);
-      } catch (err) {
-        this.formError.set(this.messageFor(err));
-      } finally {
-        this.saving.set(false);
-      }
-    });
-  }
-
-  private messageFor(err: unknown): Message {
-    if (err instanceof HttpErrorResponse) {
-      if (err.status === 409) {
-        return msg('users.managedByIdp');
-      }
-      if (err.status === 422) {
-        return msg('users.passwordPolicyFailed');
-      }
-    }
-    return msg('common.unableToUpdatePassword');
   }
 }

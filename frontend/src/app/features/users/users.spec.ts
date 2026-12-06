@@ -5,6 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 
 import { User } from '../../core/auth.models';
 import { GroupList } from './group-list/group-list';
+import { UserCreateForm } from './user-create-form/user-create-form';
 import { UserList } from './user-list/user-list';
 import { UsersPageStore } from './users-page.store';
 
@@ -61,7 +62,7 @@ describe('Users & Groups page', () => {
   });
 
   it('does not create an account whose password breaks the policy', async () => {
-    const list = await render(UserList);
+    const list = await render(UserCreateForm);
     list['userModel'].set({
       username: 'carol',
       display_name: '',
@@ -83,5 +84,36 @@ describe('Users & Groups page', () => {
     await opening;
 
     expect(names(groups['assignableUsers']())).toEqual(['alice', 'bob']);
+  });
+
+  it('shows the field error under the empty username of the account form', async () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), UsersPageStore],
+    });
+    const fixture = TestBed.createComponent(UserCreateForm);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    const input = el.querySelector<HTMLInputElement>('#newUsername')!;
+    input.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+
+    expect(el.querySelector('#newUsername-error')?.textContent).toContain('username is required');
+    expect(input.classList).toContain('is-invalid');
+  });
+
+  it('shows the field error under the empty name of the group form', async () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), UsersPageStore],
+    });
+    const fixture = TestBed.createComponent(GroupList);
+    fixture.componentInstance['startCreateGroup']();
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    el.querySelector<HTMLInputElement>('#groupName')!.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+
+    expect(el.querySelector('#groupName-error')?.textContent).toContain('name is required');
   });
 });

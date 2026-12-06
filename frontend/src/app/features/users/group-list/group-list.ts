@@ -13,6 +13,7 @@ import { form, FormField, required, submit } from '@angular/forms/signals';
 import { ROLES, Role, User, roleLabel } from '../../../core/auth.models';
 import { GroupWithMembers } from '../../../core/group.models';
 import { GroupsService } from '../../../core/groups.service';
+import { FieldError } from '../../../shared/field-error/field-error';
 import { SortHeader } from '../../../shared/sort-header/sort-header';
 import { TableSearch } from '../../../shared/table-search/table-search';
 import { TableSort, compareText, matchesQuery } from '../../../shared/table-sort';
@@ -40,7 +41,7 @@ function compareGroups(column: GroupColumn, a: GroupWithMembers, b: GroupWithMem
 /** "Groups" tab: the groups, the role each grants, and their members. */
 @Component({
   selector: 'app-group-list',
-  imports: [FormField, UserMultiSelect, SortHeader, TableSearch, TranslatePipe],
+  imports: [FieldError, FormField, UserMultiSelect, SortHeader, TableSearch, TranslatePipe],
   templateUrl: './group-list.html',
   styleUrl: './group-list.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
