@@ -36,21 +36,19 @@ async def list_groups(
 ) -> list[GroupWithMembers]:
     """List the groups with their member count (admin only, paginated)."""
     groups = page.apply(await group_service.list_groups(session))
-    result = []
-    for group in groups:
-        member_ids = await group_service.get_group_member_ids(session, group.id)
-        result.append(
-            GroupWithMembers(
-                id=group.id,
-                name=group.name,
-                description=group.description,
-                role=group.role,
-                created_at=group.created_at,
-                updated_at=group.updated_at,
-                member_count=len(member_ids),
-            )
+    counts = await group_service.count_members(session, [group.id or 0 for group in groups])
+    return [
+        GroupWithMembers(
+            id=group.id,
+            name=group.name,
+            description=group.description,
+            role=group.role,
+            created_at=group.created_at,
+            updated_at=group.updated_at,
+            member_count=counts.get(group.id or 0, 0),
         )
-    return result
+        for group in groups
+    ]
 
 
 @router.post("", response_model=GroupPublic, status_code=status.HTTP_201_CREATED)

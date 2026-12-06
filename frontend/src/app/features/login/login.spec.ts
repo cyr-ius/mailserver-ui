@@ -5,11 +5,14 @@ import { provideRouter } from '@angular/router';
 
 import { Login } from './login';
 
-async function render() {
+async function render(oidcError?: string) {
   TestBed.configureTestingModule({
     providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
   });
   const fixture = TestBed.createComponent(Login);
+  if (oidcError) {
+    fixture.componentRef.setInput('error', oidcError);
+  }
   const httpMock = TestBed.inject(HttpTestingController);
   httpMock.expectOne('/api/auth/config').flush({
     local_enabled: true,
@@ -43,5 +46,10 @@ describe('Login', () => {
     httpMock.expectOne('/api/auth/login').flush(null, { status, statusText: 'Error' });
 
     await vi.waitFor(() => expect(page['error']()).toBe(message));
+  });
+
+  it('explains why the OIDC sign-in sent the user back', async () => {
+    const { page } = await render('forbidden');
+    expect(page['error']()).toBe('Your account is not allowed to access this application.');
   });
 });

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { form, FormField, required, submit } from '@angular/forms/signals';
@@ -14,7 +14,7 @@ import { ThemeToggle } from '../../shared/theme-toggle/theme-toggle';
   styleUrl: './login.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Login {
+export class Login implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
@@ -24,6 +24,9 @@ export class Login {
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  /** Reason passed back by the OIDC redirect (`/login?error=...`), bound by the router. */
+  readonly oidcError = input<string | undefined>(undefined, { alias: 'error' });
+
   protected readonly model = signal({ username: '', password: '' });
   protected readonly loginForm = form(this.model, path => {
     required(path.username, { message: 'Username is required' });
@@ -31,8 +34,11 @@ export class Login {
   });
 
   constructor() {
-    this.readOidcError();
     void this.loadConfig();
+  }
+
+  ngOnInit(): void {
+    this.readOidcError();
   }
 
   private async loadConfig(): Promise<void> {
@@ -47,7 +53,7 @@ export class Login {
 
   /** Surface an error passed back by the OIDC redirect (?error=...). */
   private readOidcError(): void {
-    const reason = new URLSearchParams(window.location.search).get('error');
+    const reason = this.oidcError();
     if (!reason) {
       return;
     }

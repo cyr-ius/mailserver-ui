@@ -99,14 +99,19 @@ async def get_group_members(session: AsyncSession, group_id: int) -> list[User]:
     return list(result.all())
 
 
-async def get_group_member_ids(session: AsyncSession, group_id: int) -> list[int]:
-    """Return IDs of all users in a group."""
+async def count_members(session: AsyncSession, group_ids: Sequence[int]) -> dict[int, int]:
+    """Return the number of members of each group, in one query.
+
+    A group without members is absent from the result.
+    """
+    if not group_ids:
+        return {}
     result = await session.exec(
-        select(UserGroupLink.user_id)
-        .where(UserGroupLink.group_id == group_id)
-        .order_by(col(UserGroupLink.user_id))
+        select(UserGroupLink.group_id, func.count())
+        .where(col(UserGroupLink.group_id).in_(group_ids))
+        .group_by(col(UserGroupLink.group_id))
     )
-    return [user_id for user_id in result.all() if user_id is not None]
+    return {group_id: count for group_id, count in result.all() if group_id is not None}
 
 
 # ── Mutations ────────────────────────────────────────────────────────────────

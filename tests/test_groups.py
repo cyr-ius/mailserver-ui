@@ -36,8 +36,9 @@ async def test_a_group_grants_its_role_to_its_members(
         "alice": "mailbox_manager",
         "bob": "mailbox_manager",
     }
+    await admin.post("/api/groups", json={"name": "empty", "role": "guest"})
     listed = (await admin.get("/api/groups")).json()
-    assert [(g["name"], g["member_count"]) for g in listed] == [("ops", 2)]
+    assert [(g["name"], g["member_count"]) for g in listed] == [("empty", 0), ("ops", 2)]
 
     removed = await admin.delete(f"/api/groups/{group_id}/members/{bob.id}")
     assert removed.status_code == 204
