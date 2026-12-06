@@ -1,6 +1,6 @@
 [project]
 name = "mailserver-ui"
-version = "2.0.1"
+version = "3.0.0"
 description = "Web UI to manage docker-mailserver"
 readme = "README.md"
 license = "MIT"
