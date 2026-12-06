@@ -106,6 +106,8 @@
                   type="button"
                   class="btn btn-sm btn-outline-danger"
                   (click)="onDeleteMaster(master)"
+                  [attr.aria-label]="'common.deleteNamed' | t: { name: master.name }"
+                  [title]="'common.deleteNamed' | t: { name: master.name }"
                   [disabled]="deletingMaster() === master.name"
                 >
                   @if (deletingMaster() === master.name) {

@@ -25,6 +25,7 @@ export const restrictions = defineMessages({
     'restrictions.removed': '{address} removed.',
     'restrictions.confirmRemoveSend': 'Remove the send restriction for {address}?',
     'restrictions.confirmRemoveReceive': 'Remove the receive restriction for {address}?',
+    'restrictions.removeRestriction': 'Remove the restriction for {address}',
   },
   fr: {
     'restrictions.intro':
@@ -51,5 +52,6 @@ export const restrictions = defineMessages({
     'restrictions.removed': '{address} supprimé.',
     'restrictions.confirmRemoveSend': "Supprimer la restriction d'envoi pour {address} ?",
     'restrictions.confirmRemoveReceive': 'Supprimer la restriction de réception pour {address} ?',
+    'restrictions.removeRestriction': 'Supprimer la restriction de {address}',
   },
 });

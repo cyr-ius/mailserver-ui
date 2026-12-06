@@ -344,6 +344,8 @@
                                   type="button"
                                   class="btn btn-sm btn-outline-danger"
                                   (click)="onRemoveAlias(a.alias)"
+                                  [attr.aria-label]="'common.deleteNamed' | t: { name: a.alias }"
+                                  [title]="'common.deleteNamed' | t: { name: a.alias }"
                                   [disabled]="removingAlias() === a.alias"
                                 >
                                   @if (removingAlias() === a.alias) {

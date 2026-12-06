@@ -90,6 +90,8 @@
                   type="button"
                   class="btn btn-sm btn-outline-danger"
                   (click)="onDeleteSystemAlias(alias)"
+                  [attr.aria-label]="'common.deleteNamed' | t: { name: alias.name }"
+                  [title]="'common.deleteNamed' | t: { name: alias.name }"
                   [disabled]="deletingAlias() === alias.name"
                 >
                   @if (deletingAlias() === alias.name) {
@@ -170,6 +172,8 @@
                   type="button"
                   class="btn btn-sm btn-outline-danger"
                   (click)="onDeleteRegexAlias(alias)"
+                  [attr.aria-label]="'common.deleteNamed' | t: { name: alias.pattern }"
+                  [title]="'common.deleteNamed' | t: { name: alias.pattern }"
                   [disabled]="deletingAlias() === alias.pattern"
                 >
                   @if (deletingAlias() === alias.pattern) {

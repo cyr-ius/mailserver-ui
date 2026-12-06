@@ -80,6 +80,8 @@ export const common = defineMessages({
     'common.minutesAgo': '{count}m ago',
     'common.hoursAgo': '{count}h ago',
     'common.daysAgo': '{count}d ago',
+    'common.deleteNamed': 'Delete {name}',
+    'common.removeLine': 'Remove this line',
   },
   fr: {
     'common.actions': 'Actions',
@@ -161,5 +163,7 @@ export const common = defineMessages({
     'common.minutesAgo': 'il y a {count} min',
     'common.hoursAgo': 'il y a {count} h',
     'common.daysAgo': 'il y a {count} j',
+    'common.deleteNamed': 'Supprimer {name}',
+    'common.removeLine': 'Retirer cette ligne',
   },
 });

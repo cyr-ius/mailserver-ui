@@ -129,6 +129,8 @@
                   class="btn btn-sm btn-outline-danger"
                   (click)="onDelete(message)"
                   [disabled]="deletingQueueId() === message.queue_id"
+                  [attr.aria-label]="'queue.deleteMessage' | t: { id: message.queue_id }"
+                  [title]="'queue.deleteMessage' | t: { id: message.queue_id }"
                 >
                   @if (deletingQueueId() === message.queue_id) {
                     <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>

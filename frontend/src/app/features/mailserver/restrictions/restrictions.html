@@ -123,6 +123,10 @@
                   class="btn btn-sm btn-outline-danger"
                   (click)="onDelete(restriction)"
                   [disabled]="deleting() === restriction.address"
+                  [attr.aria-label]="
+                    'restrictions.removeRestriction' | t: { address: restriction.address }
+                  "
+                  [title]="'restrictions.removeRestriction' | t: { address: restriction.address }"
                 >
                   @if (deleting() === restriction.address) {
                     <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>

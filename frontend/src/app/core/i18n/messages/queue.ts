@@ -20,6 +20,7 @@ export const queue = defineMessages({
     'queue.deleted': 'Message {id} deleted.',
     'queue.confirmDeleteAll': 'Delete every message in the queue? This cannot be undone.',
     'queue.emptied': 'The queue was emptied.',
+    'queue.deleteMessage': 'Delete the message {id}',
   },
   fr: {
     'queue.flush': 'Relancer',
@@ -42,5 +43,6 @@ export const queue = defineMessages({
     'queue.confirmDeleteAll':
       "Supprimer tous les messages de la file d'attente ? Cette action est irréversible.",
     'queue.emptied': "La file d'attente a été vidée.",
+    'queue.deleteMessage': 'Supprimer le message {id}',
   },
 });

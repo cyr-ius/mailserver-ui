@@ -169,6 +169,8 @@
                   type="button"
                   class="btn btn-sm btn-outline-danger"
                   (click)="onDeleteRelay(relay)"
+                  [attr.aria-label]="'common.deleteNamed' | t: { name: relay.sender }"
+                  [title]="'common.deleteNamed' | t: { name: relay.sender }"
                   [disabled]="deletingSender() === relay.sender"
                 >
                   @if (deletingSender() === relay.sender) {
@@ -242,6 +244,8 @@
                 type="button"
                 class="btn btn-sm btn-outline-danger"
                 (click)="onDeleteExclusion(exclusion)"
+                [attr.aria-label]="'common.deleteNamed' | t: { name: exclusion.sender }"
+                [title]="'common.deleteNamed' | t: { name: exclusion.sender }"
                 [disabled]="deletingExclusion() === exclusion.sender"
               >
                 @if (deletingExclusion() === exclusion.sender) {
