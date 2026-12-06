@@ -1,8 +1,24 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
 
 import { AuditService } from '../../core/audit.service';
-import { AUDIT_CATEGORIES, AuditEntry, categoryLabel } from '../../core/audit.models';
+import {
+  AUDIT_CATEGORIES,
+  AUDIT_SORT_COLUMNS,
+  AuditEntry,
+  AuditSortColumn,
+  categoryLabel,
+} from '../../core/audit.models';
+import { SortHeader } from '../../shared/sort-header/sort-header';
+import { TableSort } from '../../shared/table-sort';
 
 /** Entries per page. The backend caps a page at 200. */
 const PAGE_SIZE = 50;
@@ -10,7 +26,7 @@ const PAGE_SIZE = 50;
 /** Read-only view of the audit trail, with filters and paging. */
 @Component({
   selector: 'app-audit',
-  imports: [DatePipe],
+  imports: [DatePipe, SortHeader],
   templateUrl: './audit.html',
   styleUrl: './audit.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,10 +40,19 @@ export class Audit {
   protected readonly loadError = signal<string | null>(null);
 
   // Filters. Each is applied server-side; an empty value means "no filter".
+  protected readonly search = signal('');
   protected readonly actor = signal('');
   protected readonly category = signal('');
   protected readonly status = signal('');
   protected readonly page = signal(0);
+
+  /** Sorted by the backend: the trail is paged, so sorting one page would mislead. */
+  protected readonly sort = new TableSort<AuditSortColumn>({
+    key: 'audit',
+    columns: AUDIT_SORT_COLUMNS,
+    column: 'time',
+    direction: 'desc',
+  });
 
   protected readonly categories = AUDIT_CATEGORIES;
   protected readonly categoryLabel = categoryLabel;
@@ -42,7 +67,12 @@ export class Audit {
   );
 
   constructor() {
-    void this.load();
+    // Loads the first page, then reloads it whenever the sort changes.
+    effect(() => {
+      this.sort.column();
+      this.sort.direction();
+      untracked(() => void this.applyFilters());
+    });
   }
 
   private async load(): Promise<void> {
@@ -50,6 +80,9 @@ export class Audit {
     this.loadError.set(null);
     try {
       const result = await this.auditService.list({
+        q: this.search().trim(),
+        sort: this.sort.column(),
+        order: this.sort.direction(),
         actor: this.actor().trim(),
         category: this.category(),
         status: this.status(),
@@ -73,6 +106,7 @@ export class Audit {
   }
 
   protected async resetFilters(): Promise<void> {
+    this.search.set('');
     this.actor.set('');
     this.category.set('');
     this.status.set('');

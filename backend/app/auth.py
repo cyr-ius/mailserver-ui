@@ -15,7 +15,7 @@ from collections.abc import Iterable
 from typing import Literal, get_args
 
 import bcrypt
-from jose import JWTError, jwt
+import jwt
 from pydantic import BaseModel
 
 from .config import settings
@@ -76,6 +76,7 @@ class SessionUser(BaseModel):
 
 
 def _to_bytes(plain: str) -> bytes:
+    """Encode a password and cut it to the 72 bytes bcrypt reads."""
     return plain.encode("utf-8")[:_BCRYPT_MAX_BYTES]
 
 
@@ -104,17 +105,22 @@ def create_session_token(user: SessionUser) -> str:
         "role": user.role,
         "provider": user.provider,
         "iat": now,
-        "exp": now + settings.access_token_expire_minutes * 60,
+        "exp": now + settings.token_expire_minutes * 60,
     }
-    token: str = jwt.encode(payload, settings.secret_key, algorithm=_ALGORITHM)
+    token: str = jwt.encode(payload, settings.signing_key, algorithm=_ALGORITHM)
     return token
 
 
 def decode_session_token(token: str) -> SessionUser | None:
     """Decode and validate a session JWT, returning the user or None."""
     try:
-        payload = jwt.decode(token, settings.secret_key, algorithms=[_ALGORITHM])
-    except JWTError:
+        payload = jwt.decode(
+            token,
+            settings.signing_key,
+            algorithms=[_ALGORITHM],
+            options={"require": ["exp", "iat", "sub"]},
+        )
+    except jwt.InvalidTokenError:
         return None
     try:
         return SessionUser(

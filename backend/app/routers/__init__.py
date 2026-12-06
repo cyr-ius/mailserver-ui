@@ -1,1 +1,1 @@
-"""API routers for the Portalcrane backend."""
+"""API routers for the mailserver-ui backend."""

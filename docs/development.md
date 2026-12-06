@@ -3,17 +3,49 @@
 ## Backend (FastAPI)
 
 ```bash
-cd backend
-uv sync
-uv run uvicorn app.main:app --reload   # http://localhost:8000
+uv sync --all-extras
+uv run uvicorn backend.app.main:app --reload   # http://localhost:8000
 ```
 
 Over plain HTTP the auth cookie is issued without the `Secure` flag
 automatically, so local development works without any extra configuration.
 
 A throwaway docker-mailserver instance for end-to-end testing is available with
-`scripts/mailserver-up.sh` (see
-[`.devcontainer/docker-compose.mailserver.yml`](https://github.com/cyr-ius/mailserver-ui/blob/master/.devcontainer/docker-compose.mailserver.yml)).
+`.devcontainer/scripts/mailserver-up.sh` (see
+[`.devcontainer/compose.yaml`](https://github.com/cyr-ius/mailserver-ui/blob/master/.devcontainer/compose.yaml)).
+
+### Administration CLI
+
+```bash
+uv run python -m backend.app.cli reset-password admin   # new random password, printed once
+uv run python -m backend.app.cli revoke-tokens alice    # revoke every token of alice
+uv run python -m backend.app.cli db-upgrade             # apply the pending migrations
+```
+
+In the container the same commands are `mailserver-ui-cli <command>`.
+
+### Tests
+
+```bash
+uv run pytest            # in parallel (pytest-xdist), in-memory SQLite, no network
+```
+
+`tests/conftest.py` ignores your `.env` and the application variables of your
+shell: a test that needs a setting defines it itself.
+
+### Database migrations
+
+The schema is managed by [Alembic](https://alembic.sqlalchemy.org/)
+(`backend/app/migrations`). The application applies the pending revisions on
+startup, one worker at a time. Every change to a table comes with a revision:
+
+```bash
+uv run alembic revision --autogenerate -m "Describe the change"
+```
+
+Review the generated file (SQLite needs batch mode, already enabled), and never
+edit a revision that has been released. `tests/test_database.py` fails when a
+model and the revisions disagree.
 
 ## Frontend (Angular)
 
@@ -45,7 +77,7 @@ docker run -d \
 
 ```bash
 # Backend
-cd backend && uv run ruff check app/ && uv run ruff format --check app/
+uv run ruff check backend/ && uv run ruff format --check backend/
 # Frontend
 cd frontend && npx prettier --check "src/app/**/*.{ts,html,css}"
 ```
@@ -53,11 +85,12 @@ cd frontend && npx prettier --check "src/app/**/*.{ts,html,css}"
 ## Building this documentation site
 
 This site is built with [MkDocs](https://www.mkdocs.org/) and the
-[Material theme](https://squidfunk.github.io/mkdocs-material/).
+[Material theme](https://squidfunk.github.io/mkdocs-material/), in English and
+French with [mkdocs-static-i18n](https://github.com/ultrabug/mkdocs-static-i18n):
+each `page.md` has its translation `page.fr.md` next to it.
 
 ```bash
-pip install -r docs/requirements.txt
-mkdocs serve   # http://localhost:8000
+uv run --extra docs mkdocs serve   # http://localhost:8000
 ```
 
 It is automatically built and published to GitHub Pages on every push to

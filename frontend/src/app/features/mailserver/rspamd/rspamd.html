@@ -15,230 +15,239 @@
   </p>
 
   @if (success(); as msg) {
-  <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
-  } @if (error(); as msg) {
-  <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
-  } @if (!loading() && !rspamdEnabled()) {
-  <div class="alert alert-warning py-2" role="alert">
-    <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
-    Rspamd is disabled on this container (<code>ENABLE_RSPAMD=0</code>). These commands are stored
-    but never read.
-  </div>
-  } @if (loading()) {
-  <div class="text-center text-body-secondary py-5">
-    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-    Loading the Rspamd commands…
-  </div>
+    <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
+  }
+  @if (error(); as msg) {
+    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+  }
+  @if (!loading() && !rspamdEnabled()) {
+    <div class="alert alert-warning py-2" role="alert">
+      <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
+      Rspamd is disabled on this container (<code>ENABLE_RSPAMD=0</code>). These commands are stored
+      but never read.
+    </div>
+  }
+  @if (loading()) {
+    <div class="text-center text-body-secondary py-5">
+      <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+      Loading the Rspamd commands…
+    </div>
   } @else {
-  <div class="card shadow-sm">
-    <div class="card-body">
-      @if (!hasCommands()) {
-      <p class="text-body-secondary mb-3">No Rspamd command defined yet.</p>
-      } @else {
-      <div class="table-responsive">
-        <table class="table align-middle">
-          <thead>
-            <tr>
-              <th scope="col" style="width: 22%">Directive</th>
-              <th scope="col" style="width: 20%">Module / file</th>
-              <th scope="col" style="width: 20%">Option</th>
-              <th scope="col">Value</th>
-              <th scope="col" class="text-end" style="width: 1%"></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (command of commands(); track $index) {
-            <tr>
-              <td>
-                <select
-                  class="form-select form-select-sm font-monospace"
-                  aria-label="Directive"
-                  [value]="command.kind"
-                  (change)="onKind($index, $event)"
-                >
-                  @for (entry of kinds; track entry.kind) {
-                  <option [value]="entry.kind" [selected]="entry.kind === command.kind">
-                    {{ entry.kind }}
-                  </option>
-                  }
-                </select>
-              </td>
-              <td>
-                @if (descriptor(command).target; as target) {
-                <input
-                  type="text"
-                  class="form-control form-control-sm font-monospace"
-                  [attr.aria-label]="target.label"
-                  [placeholder]="target.placeholder"
-                  [value]="command.target"
-                  (input)="onField($index, 'target', $event)"
-                />
-                } @else {
-                <span class="text-body-secondary small">—</span>
+    <div class="card shadow-sm">
+      <div class="card-body">
+        @if (!hasCommands()) {
+          <p class="text-body-secondary mb-3">No Rspamd command defined yet.</p>
+        } @else {
+          <div class="table-responsive">
+            <table class="table align-middle">
+              <thead>
+                <tr>
+                  <th scope="col" style="width: 22%">Directive</th>
+                  <th scope="col" style="width: 20%">Module / file</th>
+                  <th scope="col" style="width: 20%">Option</th>
+                  <th scope="col">Value</th>
+                  <th scope="col" class="text-end" style="width: 1%"></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (command of commands(); track $index) {
+                  <tr>
+                    <td>
+                      <select
+                        class="form-select form-select-sm font-monospace"
+                        aria-label="Directive"
+                        [value]="command.kind"
+                        (change)="onKind($index, $event)"
+                      >
+                        @for (entry of kinds; track entry.kind) {
+                          <option [value]="entry.kind" [selected]="entry.kind === command.kind">
+                            {{ entry.kind }}
+                          </option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      @if (descriptor(command).target; as target) {
+                        <input
+                          type="text"
+                          class="form-control form-control-sm font-monospace"
+                          [attr.aria-label]="target.label"
+                          [placeholder]="target.placeholder"
+                          [value]="command.target"
+                          (input)="onField($index, 'target', $event)"
+                        />
+                      } @else {
+                        <span class="text-body-secondary small">—</span>
+                      }
+                    </td>
+                    <td>
+                      @if (descriptor(command).option; as option) {
+                        <input
+                          type="text"
+                          class="form-control form-control-sm font-monospace"
+                          aria-label="Option"
+                          [placeholder]="option.placeholder"
+                          [value]="command.option"
+                          (input)="onField($index, 'option', $event)"
+                        />
+                      } @else {
+                        <span class="text-body-secondary small">—</span>
+                      }
+                    </td>
+                    <td>
+                      @if (descriptor(command).value; as value) {
+                        <input
+                          type="text"
+                          class="form-control form-control-sm font-monospace"
+                          aria-label="Value"
+                          [placeholder]="value.placeholder"
+                          [value]="command.value"
+                          (input)="onField($index, 'value', $event)"
+                        />
+                      } @else {
+                        <span class="text-body-secondary small">—</span>
+                      }
+                    </td>
+                    <td class="text-end">
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-danger"
+                        aria-label="Remove the command"
+                        (click)="removeCommand($index)"
+                      >
+                        <i class="bi bi-trash" aria-hidden="true"></i>
+                      </button>
+                    </td>
+                  </tr>
                 }
-              </td>
-              <td>
-                @if (descriptor(command).option; as option) {
-                <input
-                  type="text"
-                  class="form-control form-control-sm font-monospace"
-                  aria-label="Option"
-                  [placeholder]="option.placeholder"
-                  [value]="command.option"
-                  (input)="onField($index, 'option', $event)"
-                />
-                } @else {
-                <span class="text-body-secondary small">—</span>
-                }
-              </td>
-              <td>
-                @if (descriptor(command).value; as value) {
-                <input
-                  type="text"
-                  class="form-control form-control-sm font-monospace"
-                  aria-label="Value"
-                  [placeholder]="value.placeholder"
-                  [value]="command.value"
-                  (input)="onField($index, 'value', $event)"
-                />
-                } @else {
-                <span class="text-body-secondary small">—</span>
-                }
-              </td>
-              <td class="text-end">
-                <button
-                  type="button"
-                  class="btn btn-sm btn-outline-danger"
-                  aria-label="Remove the command"
-                  (click)="removeCommand($index)"
-                >
-                  <i class="bi bi-trash" aria-hidden="true"></i>
-                </button>
-              </td>
-            </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      }
-
-      <div class="d-flex justify-content-between gap-2 mt-2">
-        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="addCommand()">
-          <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
-          Add command
-        </button>
-        <button
-          type="button"
-          class="btn btn-sm btn-primary"
-          (click)="onSave()"
-          [disabled]="saving()"
-        >
-          @if (saving()) {
-          <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-          } Save changes
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <div class="card shadow-sm mt-4">
-    <div class="card-body">
-      <h2 class="h6 text-uppercase text-body-secondary mb-3">What each directive writes</h2>
-      <dl class="row mb-0 small">
-        @for (entry of kinds; track entry.kind) {
-        <dt class="col-sm-5 col-lg-4 font-monospace fw-normal">{{ entry.kind }}</dt>
-        <dd class="col-sm-7 col-lg-8 text-body-secondary">
-          <code>{{ entry.hint }}</code>
-        </dd>
+              </tbody>
+            </table>
+          </div>
         }
-      </dl>
-    </div>
-  </div>
 
-  <div class="card shadow-sm mt-4">
-    <div class="card-body">
-      <h2 class="h6 text-uppercase text-body-secondary mb-3">Files under override.d/</h2>
-      <p class="text-body-secondary small">
-        What is currently on disk at <code>/etc/rspamd/override.d/</code>. These files are
-        (re)generated from the commands above (and any manual drop-in) when the mailserver starts,
-        so an edit here is overwritten on the next restart unless
-        <code>custom-commands.conf</code> does not also produce this file.
-      </p>
-      @if (overrideFiles().length === 0) {
-      <p class="text-body-secondary mb-0">No file found under <code>override.d/</code> yet.</p>
-      } @else { @for (file of overrideFiles(); track file.name) {
-      <details class="mb-2" open>
-        <summary class="font-monospace">{{ file.name }}</summary>
-        <textarea
-          class="form-control form-control-sm font-monospace mt-2"
-          rows="10"
-          [attr.aria-label]="file.name"
-          [value]="file.content"
-          (input)="onFileContent(file.name, $event)"
-        ></textarea>
-        <div class="d-flex justify-content-end gap-2 mt-2">
-          <button
-            type="button"
-            class="btn btn-sm btn-outline-danger"
-            (click)="deleteFile(file.name)"
-            [disabled]="deletingFile() === file.name"
-          >
-            @if (deletingFile() === file.name) {
-            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-            } Delete
+        <div class="d-flex justify-content-between gap-2 mt-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="addCommand()">
+            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
+            Add command
           </button>
           <button
             type="button"
             class="btn btn-sm btn-primary"
-            (click)="saveFile(file.name)"
-            [disabled]="savingFile() === file.name"
+            (click)="onSave()"
+            [disabled]="saving()"
           >
-            @if (savingFile() === file.name) {
-            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-            } Save
+            @if (saving()) {
+              <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+            }
+            Save changes
           </button>
         </div>
-      </details>
-      } }
-
-      <hr class="my-3" />
-
-      <h3 class="h6 text-body-secondary mb-2">New file</h3>
-      <div class="row g-2 align-items-start">
-        <div class="col-sm-4">
-          <input
-            type="text"
-            class="form-control form-control-sm font-monospace"
-            aria-label="New file name"
-            placeholder="logging.inc"
-            [value]="newFileName()"
-            (input)="onNewFileName($event)"
-          />
-        </div>
-        <div class="col-sm-8">
-          <textarea
-            class="form-control form-control-sm font-monospace"
-            rows="4"
-            aria-label="New file content"
-            placeholder='level = "silly";'
-            [value]="newFileContent()"
-            (input)="onNewFileContent($event)"
-          ></textarea>
-        </div>
-      </div>
-      <div class="d-flex justify-content-end mt-2">
-        <button
-          type="button"
-          class="btn btn-sm btn-outline-secondary"
-          (click)="createFile()"
-          [disabled]="creatingFile() || !newFileName().trim()"
-        >
-          @if (creatingFile()) {
-          <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-          } <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Create file
-        </button>
       </div>
     </div>
-  </div>
+
+    <div class="card shadow-sm mt-4">
+      <div class="card-body">
+        <h2 class="h6 text-uppercase text-body-secondary mb-3">What each directive writes</h2>
+        <dl class="row mb-0 small">
+          @for (entry of kinds; track entry.kind) {
+            <dt class="col-sm-5 col-lg-4 font-monospace fw-normal">{{ entry.kind }}</dt>
+            <dd class="col-sm-7 col-lg-8 text-body-secondary">
+              <code>{{ entry.hint }}</code>
+            </dd>
+          }
+        </dl>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mt-4">
+      <div class="card-body">
+        <h2 class="h6 text-uppercase text-body-secondary mb-3">Files under override.d/</h2>
+        <p class="text-body-secondary small">
+          What is currently on disk at <code>/etc/rspamd/override.d/</code>. These files are
+          (re)generated from the commands above (and any manual drop-in) when the mailserver starts,
+          so an edit here is overwritten on the next restart unless
+          <code>custom-commands.conf</code> does not also produce this file.
+        </p>
+        @if (overrideFiles().length === 0) {
+          <p class="text-body-secondary mb-0">No file found under <code>override.d/</code> yet.</p>
+        } @else {
+          @for (file of overrideFiles(); track file.name) {
+            <details class="mb-2" open>
+              <summary class="font-monospace">{{ file.name }}</summary>
+              <textarea
+                class="form-control form-control-sm font-monospace mt-2"
+                rows="10"
+                [attr.aria-label]="file.name"
+                [value]="file.content"
+                (input)="onFileContent(file.name, $event)"
+              ></textarea>
+              <div class="d-flex justify-content-end gap-2 mt-2">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger"
+                  (click)="deleteFile(file.name)"
+                  [disabled]="deletingFile() === file.name"
+                >
+                  @if (deletingFile() === file.name) {
+                    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                  }
+                  Delete
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-primary"
+                  (click)="saveFile(file.name)"
+                  [disabled]="savingFile() === file.name"
+                >
+                  @if (savingFile() === file.name) {
+                    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                  }
+                  Save
+                </button>
+              </div>
+            </details>
+          }
+        }
+
+        <hr class="my-3" />
+
+        <h3 class="h6 text-body-secondary mb-2">New file</h3>
+        <div class="row g-2 align-items-start">
+          <div class="col-sm-4">
+            <input
+              type="text"
+              class="form-control form-control-sm font-monospace"
+              aria-label="New file name"
+              placeholder="logging.inc"
+              [value]="newFileName()"
+              (input)="onNewFileName($event)"
+            />
+          </div>
+          <div class="col-sm-8">
+            <textarea
+              class="form-control form-control-sm font-monospace"
+              rows="4"
+              aria-label="New file content"
+              placeholder='level = "silly";'
+              [value]="newFileContent()"
+              (input)="onNewFileContent($event)"
+            ></textarea>
+          </div>
+        </div>
+        <div class="d-flex justify-content-end mt-2">
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-secondary"
+            (click)="createFile()"
+            [disabled]="creatingFile() || !newFileName().trim()"
+          >
+            @if (creatingFile()) {
+              <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+            }
+            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Create file
+          </button>
+        </div>
+      </div>
+    </div>
   }
 </main>

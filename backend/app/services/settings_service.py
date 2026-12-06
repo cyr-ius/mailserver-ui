@@ -32,9 +32,7 @@ async def get_oidc_settings(session: AsyncSession) -> OidcSettings:
     return config
 
 
-async def update_oidc_settings(
-    session: AsyncSession, payload: OidcSettingsUpdate
-) -> OidcSettings:
+async def update_oidc_settings(session: AsyncSession, payload: OidcSettingsUpdate) -> OidcSettings:
     """Apply an update to the OIDC settings and persist it.
 
     The client secret is preserved when the payload omits it (write-only field).
@@ -77,9 +75,7 @@ async def get_mail_settings(session: AsyncSession) -> MailSettings:
     return config
 
 
-async def update_mail_settings(
-    session: AsyncSession, payload: MailSettingsUpdate
-) -> MailSettings:
+async def update_mail_settings(session: AsyncSession, payload: MailSettingsUpdate) -> MailSettings:
     """Apply an update to the mail connector and persist it.
 
     The password is preserved when the payload omits it (write-only field).
@@ -98,9 +94,7 @@ async def update_mail_settings(
     session.add(config)
     await session.commit()
     await session.refresh(config)
-    logger.info(
-        "Mail settings updated (enabled=%s host=%s)", config.enabled, config.host
-    )
+    logger.info("Mail settings updated (enabled=%s host=%s)", config.enabled, config.host)
     return config
 
 
@@ -112,19 +106,13 @@ def _validate_mail(payload: MailSettingsUpdate) -> None:
     if not payload.enabled:
         return
     if not payload.host:
-        raise BadRequestException(
-            "An SMTP host is required when the mail connector is enabled"
-        )
+        raise BadRequestException("An SMTP host is required when the mail connector is enabled")
     if not payload.from_address:
-        raise BadRequestException(
-            "A sender address is required when the mail connector is enabled"
-        )
+        raise BadRequestException("A sender address is required when the mail connector is enabled")
     if not 1 <= payload.port <= 65535:
         raise BadRequestException("The SMTP port must be between 1 and 65535")
     if payload.use_ssl and payload.use_tls:
-        raise BadRequestException(
-            "Choose either implicit TLS (SSL) or STARTTLS, not both"
-        )
+        raise BadRequestException("Choose either implicit TLS (SSL) or STARTTLS, not both")
 
 
 def _seed_mail_from_env() -> MailSettings:
@@ -135,9 +123,9 @@ def _seed_mail_from_env() -> MailSettings:
         host=settings.smtp_host,
         port=settings.smtp_port,
         username=settings.smtp_username,
-        password=settings.smtp_password,
-        use_tls=settings.smtp_use_tls,
-        use_ssl=settings.smtp_use_ssl,
+        password=settings.smtp_password.get_secret_value(),
+        use_tls=settings.smtp_security == "starttls",
+        use_ssl=settings.smtp_security == "tls",
         from_address=settings.smtp_from,
         recipients=settings.smtp_recipients,
         notify_auth_events=settings.smtp_notify_auth_events,
@@ -148,9 +136,7 @@ def _seed_mail_from_env() -> MailSettings:
 def _validate(payload: OidcSettingsUpdate) -> None:
     """Reject configurations that cannot work once enabled."""
     if payload.enabled and not (payload.issuer and payload.client_id):
-        raise BadRequestException(
-            "Issuer and Client ID are required when OIDC is enabled"
-        )
+        raise BadRequestException("Issuer and Client ID are required when OIDC is enabled")
 
 
 def _seed_from_env() -> OidcSettings:
@@ -160,7 +146,7 @@ def _seed_from_env() -> OidcSettings:
         enabled=settings.oidc_enabled,
         issuer=settings.oidc_issuer,
         client_id=settings.oidc_client_id,
-        client_secret=settings.oidc_client_secret,
+        client_secret=settings.oidc_client_secret.get_secret_value(),
         redirect_uri=settings.oidc_redirect_uri,
         post_logout_redirect_uri=settings.oidc_post_logout_redirect_uri,
         response_type=settings.oidc_response_type,

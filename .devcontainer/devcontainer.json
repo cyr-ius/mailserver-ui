@@ -1,19 +1,35 @@
 {
   "name": "FastAPI + Angular Dev Environment",
-  "image": "mcr.microsoft.com/devcontainers/base:trixie",
+  "image": "mcr.microsoft.com/devcontainers/python:3-3.15-trixie",
   "features": {
-    "ghcr.io/devcontainers/features/python:1": {},
     "ghcr.io/devcontainers-extra/features/prek:1": {},
     "ghcr.io/devcontainers-extra/features/uv:1": {},
-    "ghcr.io/devcontainers/features/node:2.1.1": {},
+    "ghcr.io/devcontainers/features/node:2.1.2": {},
     "ghcr.io/devcontainers/features/docker-in-docker:4.1.3": {
-      "moby": false
+      "moby": false,
+      // Keep the inner Docker networks (docker0 + compose) off 172.17.0.0/16:
+      // the devcontainer itself sits on the host's default bridge (172.17.0.0/16),
+      // and an overlapping inner docker0 at 172.17.0.1 breaks outbound TCP.
+      "dockerDefaultAddressPool": "base=10.210.0.0/16,size=24"
     }
   },
-  "mounts": [
-    "source=${env:HOME}/.claude,target=/home/vscode/.claude,type=bind,consistency=cached",
-    "target=${containerWorkspaceFolder}/.data_env,type=volume,consistency=cached"
-  ],
+  "mounts": ["target=${containerWorkspaceFolder}/.data_env,type=volume,consistency=cached"],
+  "forwardPorts": [4200, 8000],
+  "portsAttributes": {
+    "4200": { "label": "Angular Frontend", "onAutoForward": "notify" },
+    "8000": { "label": "FastAPI Backend", "onAutoForward": "notify" }
+  },
+
+  // ─── Environment varaibles ──────────────────────────────────────────────
+  "containerEnv": {
+    "DATA_DIR": "${containerWorkspaceFolder}/.data_env", // (db, configuration files, etc...)
+    "MAILSERVER_CONTAINER": "mailserver"
+  },
+
+  // ─── Cycle de vie ──────────────────────────────────────────────────────
+  "postCreateCommand": "git config --global --add safe.directory ${containerWorkspaceFolder} && sudo apt-get update -qq && prek install --overwrite && uv sync --all-extras --link-mode=copy && npm --prefix frontend ci --no-audit --no-fund",
+  "postStartCommand": "bash .devcontainer/scripts/mailserver-up.sh ${containerWorkspaceFolder}",
+
   // ─── VS Code extensions ────────────────────────────────────────────────
   "customizations": {
     "vscode": {
@@ -27,13 +43,12 @@
         "ms-azuretools.vscode-docker",
         "streetsidesoftware.code-spell-checker",
         "editorconfig.editorconfig",
-        "anthropic.claude-code",
         "bowlerr.sqlite-intelliview-vscode"
       ],
       "settings": {
         // ── Python ──────────────────────────────────────────────────────
-        "python.defaultInterpreterPath": "${workspaceFolder}/backend/.venv/bin/python",
-        "python.pythonPath": "${workspaceFolder}/backend/.venv/bin/python",
+        "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+        "python.pythonPath": "${workspaceFolder}/.venv/bin/python",
         "python.terminal.activateEnvInCurrentTerminal": true,
         "[python]": {
           "editor.defaultFormatter": "charliermarsh.ruff",
@@ -68,43 +83,8 @@
         "editor.insertSpaces": true,
         "files.eol": "\n",
         "files.insertFinalNewline": true,
-        "files.trimTrailingWhitespace": true,
-        "prettier.printWidth": 120
+        "files.trimTrailingWhitespace": true
       }
     }
-  },
-
-  // ─── Ports forwardés automatiquement ──────────────────────────────────
-  // appPort publie les ports sur 0.0.0.0 (accessible via IP LAN, ex: 192.168.1.x)
-  // forwardPorts crée un tunnel localhost uniquement — insuffisant pour OIDC avec IP réelle
-  "appPort": ["0.0.0.0:4200:4200", "0.0.0.0:8000:8000"],
-  "portsAttributes": {
-    "4200": {
-      "label": "Angular Frontend",
-      "onAutoForward": "notify",
-      "host": "0.0.0.0"
-    },
-    "8000": {
-      "label": "FastAPI Backend",
-      "onAutoForward": "notify",
-      "host": "0.0.0.0"
-    }
-  },
-
-  // ─── Environment varaibles ──────────────────────────────────────────────
-  "containerEnv": {
-    "DATA_DIR": "${containerWorkspaceFolder}/.data_env", // (db, configuration files, etc...)
-    // The dev mailserver runs on the in-container Docker daemon, so the backend
-    // drives everything through `docker exec mailserver ...`: mailboxes, aliases,
-    // relays, DKIM, fail2ban and the config files (no bind-mount).
-    "MAILSERVER_CONTAINER": "mailserver"
-  },
-
-  // ─── Cycle de vie ──────────────────────────────────────────────────────
-  "postCreateCommand": "bash .devcontainer/scripts/post-create.sh ${containerWorkspaceFolder}",
-  // Start (idempotently) the dev mailserver on every container start.
-  "postStartCommand": "bash .devcontainer/scripts/mailserver-up.sh ${containerWorkspaceFolder}",
-
-  // ─── Utilisateur non-root ──────────────────────────────────────────────
-  "remoteUser": "vscode"
+  }
 }

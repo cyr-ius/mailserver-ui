@@ -24,6 +24,17 @@
     <div class="card-body py-3">
       <form class="row g-2 align-items-end" (submit)="applyFilters(); $event.preventDefault()">
         <div class="col-12 col-md-3">
+          <label for="audit-search" class="form-label small mb-1">Search</label>
+          <input
+            id="audit-search"
+            type="search"
+            class="form-control form-control-sm"
+            placeholder="Action, target, detail, address…"
+            [value]="search()"
+            (input)="search.set($any($event.target).value)"
+          />
+        </div>
+        <div class="col-12 col-md-2">
           <label for="audit-actor" class="form-label small mb-1">Actor</label>
           <input
             id="audit-actor"
@@ -34,7 +45,7 @@
             (input)="actor.set($any($event.target).value)"
           />
         </div>
-        <div class="col-6 col-md-3">
+        <div class="col-6 col-md-2">
           <label for="audit-category" class="form-label small mb-1">Category</label>
           <select
             id="audit-category"
@@ -44,11 +55,11 @@
           >
             <option value="">All categories</option>
             @for (item of categories; track item) {
-            <option [value]="item">{{ categoryLabel(item) }}</option>
+              <option [value]="item">{{ categoryLabel(item) }}</option>
             }
           </select>
         </div>
-        <div class="col-6 col-md-3">
+        <div class="col-6 col-md-2">
           <label for="audit-status" class="form-label small mb-1">Status</label>
           <select
             id="audit-status"
@@ -80,88 +91,105 @@
   </div>
 
   @if (loadError(); as msg) {
-  <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
-  } @if (loading()) {
-  <div class="text-center text-body-secondary py-5">
-    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-    Loading audit entries…
-  </div>
+    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+  }
+  @if (loading()) {
+    <div class="text-center text-body-secondary py-5">
+      <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+      Loading audit entries…
+    </div>
   } @else {
-  <div class="card shadow-sm">
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
-        <thead>
-          <tr>
-            <th scope="col">Time (UTC)</th>
-            <th scope="col">Actor</th>
-            <th scope="col">Action</th>
-            <th scope="col" class="d-none d-lg-table-cell">Target</th>
-            <th scope="col">Status</th>
-            <th scope="col" class="d-none d-xl-table-cell">Source IP</th>
-            <th scope="col" class="d-none d-lg-table-cell">Detail</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (entry of entries(); track entry.id) {
-          <tr>
-            <td class="text-body-secondary small text-nowrap">
-              {{ entry.created_at | date: 'yyyy-MM-dd HH:mm:ss' : 'UTC' }}
-            </td>
-            <td class="fw-medium">{{ entry.actor }}</td>
-            <td>
-              <span class="badge text-bg-light me-1">{{ categoryLabel(entry.category) }}</span>
-              <code class="small">{{ entry.action }}</code>
-            </td>
-            <td class="d-none d-lg-table-cell text-body-secondary">{{ entry.target || '—' }}</td>
-            <td>
-              <span class="badge" [class]="statusBadge(entry.status)">{{ entry.status }}</span>
-            </td>
-            <td class="d-none d-xl-table-cell text-body-secondary small">{{ entry.ip || '—' }}</td>
-            <td class="d-none d-lg-table-cell text-body-secondary small audit-detail">
-              {{ entry.detail || '—' }}
-            </td>
-          </tr>
-          } @empty {
-          <tr>
-            <td colspan="7" class="text-center text-body-secondary py-4">
-              No audit entries found.
-            </td>
-          </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-
-    @if (total() > 0) {
-    <div class="card-footer d-flex align-items-center justify-content-between py-2">
-      <span class="text-body-secondary small">
-        {{ firstShown() }}–{{ lastShown() }} of {{ total() }} entries
-      </span>
-      <div class="btn-group btn-group-sm" role="group" aria-label="Pagination">
-        <button
-          type="button"
-          class="btn btn-outline-secondary"
-          [disabled]="page() === 0"
-          (click)="goToPage(page() - 1)"
-        >
-          <i class="bi bi-chevron-left" aria-hidden="true"></i>
-          Previous
-        </button>
-        <button type="button" class="btn btn-outline-secondary" disabled>
-          Page {{ page() + 1 }} / {{ pageCount() }}
-        </button>
-        <button
-          type="button"
-          class="btn btn-outline-secondary"
-          [disabled]="page() + 1 >= pageCount()"
-          (click)="goToPage(page() + 1)"
-        >
-          Next
-          <i class="bi bi-chevron-right" aria-hidden="true"></i>
-        </button>
+    <div class="card shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col" [attr.aria-sort]="sort.aria('time')">
+                <app-sort-header [sort]="sort" column="time">Time (UTC)</app-sort-header>
+              </th>
+              <th scope="col" [attr.aria-sort]="sort.aria('actor')">
+                <app-sort-header [sort]="sort" column="actor">Actor</app-sort-header>
+              </th>
+              <th scope="col" [attr.aria-sort]="sort.aria('action')">
+                <app-sort-header [sort]="sort" column="action">Action</app-sort-header>
+              </th>
+              <th scope="col" class="d-none d-lg-table-cell" [attr.aria-sort]="sort.aria('target')">
+                <app-sort-header [sort]="sort" column="target">Target</app-sort-header>
+              </th>
+              <th scope="col" [attr.aria-sort]="sort.aria('status')">
+                <app-sort-header [sort]="sort" column="status">Status</app-sort-header>
+              </th>
+              <th scope="col" class="d-none d-xl-table-cell" [attr.aria-sort]="sort.aria('ip')">
+                <app-sort-header [sort]="sort" column="ip">Source IP</app-sort-header>
+              </th>
+              <th scope="col" class="d-none d-lg-table-cell">Detail</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of entries(); track entry.id) {
+              <tr>
+                <td class="text-body-secondary small text-nowrap">
+                  {{ entry.created_at | date: 'yyyy-MM-dd HH:mm:ss' : 'UTC' }}
+                </td>
+                <td class="fw-medium">{{ entry.actor }}</td>
+                <td>
+                  <span class="badge text-bg-light me-1">{{ categoryLabel(entry.category) }}</span>
+                  <code class="small">{{ entry.action }}</code>
+                </td>
+                <td class="d-none d-lg-table-cell text-body-secondary">
+                  {{ entry.target || '—' }}
+                </td>
+                <td>
+                  <span class="badge" [class]="statusBadge(entry.status)">{{ entry.status }}</span>
+                </td>
+                <td class="d-none d-xl-table-cell text-body-secondary small">
+                  {{ entry.ip || '—' }}
+                </td>
+                <td class="d-none d-lg-table-cell text-body-secondary small audit-detail">
+                  {{ entry.detail || '—' }}
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="text-center text-body-secondary py-4">
+                  No audit entries found.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
+
+      @if (total() > 0) {
+        <div class="card-footer d-flex align-items-center justify-content-between py-2">
+          <span class="text-body-secondary small">
+            {{ firstShown() }}–{{ lastShown() }} of {{ total() }} entries
+          </span>
+          <div class="btn-group btn-group-sm" role="group" aria-label="Pagination">
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              [disabled]="page() === 0"
+              (click)="goToPage(page() - 1)"
+            >
+              <i class="bi bi-chevron-left" aria-hidden="true"></i>
+              Previous
+            </button>
+            <button type="button" class="btn btn-outline-secondary" disabled>
+              Page {{ page() + 1 }} / {{ pageCount() }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              [disabled]="page() + 1 >= pageCount()"
+              (click)="goToPage(page() + 1)"
+            >
+              Next
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+      }
     </div>
-    }
-  </div>
   }
 </main>

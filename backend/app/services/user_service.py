@@ -6,7 +6,6 @@ OIDC users are provisioned/refreshed on each successful sign-in.
 """
 
 import logging
-import secrets
 from datetime import UTC, datetime
 
 from sqlalchemy.exc import IntegrityError
@@ -33,9 +32,6 @@ from ..services import group_service, pat_service
 
 logger = logging.getLogger(__name__)
 
-# Length (in bytes) of the randomly generated default admin password.
-_GENERATED_PASSWORD_BYTES = 24
-
 
 # ── Role resolution ──────────────────────────────────────────────────────────
 
@@ -47,9 +43,7 @@ async def resolve_role(session: AsyncSession, user: User) -> Role:
     ``admin`` for the seeded administrator). Membership in a local group can only
     raise it: the effective role is the most privileged of the two sources.
     """
-    granted = await group_service.get_granted_roles(
-        session, [user.id] if user.id else []
-    )
+    granted = await group_service.get_granted_roles(session, [user.id] if user.id else [])
     return highest_role([user.role, *granted.get(user.id or 0, [])])
 
 
@@ -64,10 +58,9 @@ async def to_session_user(session: AsyncSession, user: User) -> SessionUser:
 
 
 def _to_public(user: User, effective_role: Role) -> UserPublic:
+    """Convert a user row into its API schema, without the password hash."""
     data = user.model_dump(exclude={"password_hash", "updated_at", "role"})
-    return UserPublic(
-        **data, role=normalize_role(user.role), effective_role=effective_role
-    )
+    return UserPublic(**data, role=normalize_role(user.role), effective_role=effective_role)
 
 
 async def to_public(session: AsyncSession, user: User) -> UserPublic:
@@ -77,9 +70,7 @@ async def to_public(session: AsyncSession, user: User) -> UserPublic:
 
 async def to_public_many(session: AsyncSession, users: list[User]) -> list[UserPublic]:
     """Map several users at once, resolving every group membership in one query."""
-    granted = await group_service.get_granted_roles(
-        session, [u.id for u in users if u.id]
-    )
+    granted = await group_service.get_granted_roles(session, [u.id for u in users if u.id])
     return [
         _to_public(user, highest_role([user.role, *granted.get(user.id or 0, [])]))
         for user in users
@@ -125,15 +116,13 @@ async def authenticate_local(
     if not verify_password(password, user.password_hash):
         return None
     if not user.is_active:
-        logger.warning("Login refused for deactivated account %s", user.username)
+        logger.warning("Login refused for deactivated account %r", user.username)
         return None
     await _touch_login(session, user)
     return await to_session_user(session, user)
 
 
-async def upsert_oidc_user(
-    session: AsyncSession, principal: SessionUser
-) -> SessionUser:
+async def upsert_oidc_user(session: AsyncSession, principal: SessionUser) -> SessionUser:
     """Create or refresh the local record mirroring an OIDC principal.
 
     ``principal.role`` is the role derived from the provider's group claims; it
@@ -205,7 +194,7 @@ async def create_local_user(
     session.add(user)
     await session.commit()
     await session.refresh(user)
-    logger.info("Created local user %s (id=%s)", user.username, user.id)
+    logger.info("Created local user %r (id=%s)", user.username, user.id)
     return user
 
 
@@ -235,18 +224,14 @@ async def set_active(session: AsyncSession, user: User, is_active: bool) -> User
     instance out of its own administration.
     """
     if not is_active and await is_last_admin(session, user):
-        raise ConflictException(
-            "The last active administrator account cannot be deactivated"
-        )
+        raise ConflictException("The last active administrator account cannot be deactivated")
 
     user.is_active = is_active
     user.updated_at = _now()
     session.add(user)
     await session.commit()
     await session.refresh(user)
-    logger.info(
-        "User %s %s", user.username, "activated" if is_active else "deactivated"
-    )
+    logger.info("User %r %s", user.username, "activated" if is_active else "deactivated")
     return user
 
 
@@ -258,7 +243,7 @@ async def delete_user(session: AsyncSession, user: User) -> None:
     username = user.username
     await session.delete(user)
     await session.commit()
-    logger.info("Deleted user %s", username)
+    logger.info("Deleted user %r", username)
 
 
 async def change_own_password(
@@ -276,9 +261,7 @@ async def change_own_password(
     if user is None:
         raise NotFoundException("User", username)
     if user.provider != "local" or not user.password_hash:
-        raise ConflictException(
-            "Password is managed by the identity provider for OIDC users"
-        )
+        raise ConflictException("Password is managed by the identity provider for OIDC users")
     if not verify_password(current_password, user.password_hash):
         raise BadRequestException("The current password is incorrect")
     if current_password == new_password:
@@ -293,53 +276,47 @@ async def set_password(session: AsyncSession, user: User, new_password: str) -> 
     session.add(user)
     await session.commit()
     await session.refresh(user)
-    logger.info("Password changed for user %s", user.username)
+    logger.info("Password changed for user %r", user.username)
     return user
 
 
-async def ensure_default_admin(session: AsyncSession) -> None:
-    """Seed a default admin with a random password when none exists.
+async def ensure_default_admin(session: AsyncSession, *, remind: bool = True) -> None:
+    """Seed the initial administrator account, without a password.
 
-    The generated password is printed once to the logs; there is no other way
-    to recover it, so it must be captured on first startup.
+    The password is never generated here nor written to the logs: the operator
+    sets it with the CLI (``reset-password``), which prints it once on the
+    terminal. Until then the account cannot sign in, and every startup reminds
+    the operator (``remind``). With several workers, the unique username lets
+    a single one create the account.
     """
-    result = await session.exec(
-        select(User).where(User.role == "admin", User.provider == "local")
-    )
-    existing = result.first()
-    if existing is not None:
-        return
+    result = await session.exec(select(User).where(User.role == "admin", User.provider == "local"))
+    admin = result.first()
+    if admin is None:
+        admin = User(
+            username=settings.admin_username,
+            display_name=settings.admin_username,
+            role="admin",
+            provider="local",
+            password_hash=None,
+        )
+        session.add(admin)
+        try:
+            await session.commit()
+        except IntegrityError:
+            # Lost the race against a sibling worker seeding the same admin
+            # account concurrently on first boot: it already exists now.
+            await session.rollback()
+            logger.info("Default admin already created by a concurrent worker")
+            return
+        logger.warning("Initial administrator account %r created", admin.username)
 
-    password = secrets.token_urlsafe(_GENERATED_PASSWORD_BYTES)
-    admin = User(
-        username=settings.admin_username,
-        display_name=settings.admin_username,
-        role="admin",
-        provider="local",
-        password_hash=hash_password(password),
-    )
-    session.add(admin)
-    try:
-        await session.commit()
-    except IntegrityError:
-        # Lost the race against a sibling worker seeding the same admin
-        # account concurrently on first boot: it already exists now.
-        await session.rollback()
-        logger.info("Default admin already created by a concurrent worker")
-        return
-    banner = "=" * 72
-    logger.warning(
-        "\n%s\n"
-        " Mailserver UI — initial admin account created (first launch)\n"
-        "   username : %s\n"
-        "   password : %s\n"
-        " This password is shown only once. Store it now.\n"
-        "%s",
-        banner,
-        settings.admin_username,
-        password,
-        banner,
-    )
+    if remind and not admin.password_hash:
+        logger.warning(
+            "The administrator account %s has no password yet. Set one with: "
+            "mailserver-ui-cli reset-password %s",
+            admin.username,
+            admin.username,
+        )
 
 
 # ── Internal helpers ─────────────────────────────────────────────────────────

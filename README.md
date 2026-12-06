@@ -22,12 +22,12 @@ OIDC/SSO authentication.
 | Backend  | FastAPI 0.139 (async, Pydantic v2)         |
 | Database | SQLite via SQLModel                        |
 | UI       | Bootstrap 5.3 / Bootstrap Icons            |
-| Runtimes | Python 3.14 / Node.js 18+                  |
+| Runtimes | Python 3.15 / Node.js 18+                  |
 
 ## Features
 
 - **Local authentication** — a default admin is seeded on first startup
-  (random password printed once to the logs).
+  (no password until one is set with the administration CLI, which prints it once).
 - **OIDC / SSO** — Keycloak, Authentik, etc. **Configured entirely from the web
   UI** (Settings → OIDC / SSO) and stored in the database. No redeploy needed to
   change the SSO configuration.
@@ -71,10 +71,20 @@ directory is bind-mounted** into the UI container.
 
 This means:
 
-- `/var/run/docker.sock` **must** be mounted into the `mailserver-ui` container;
+- the UI needs access to the Docker API, but only to `exec` into and `restart`
+  the mailserver container;
 - `MAILSERVER_CONTAINER` must name the docker-mailserver container;
-- mounting the Docker socket grants the container root-equivalent control of the
-  host — only enable it if you accept that risk. Mount it read-only (`:ro`).
+- the provided `docker-compose.yml` never mounts the Docker socket into the UI:
+  the UI reaches Docker through
+  [`wollomatic/socket-proxy`](https://github.com/wollomatic/socket-proxy)
+  (`DOCKER_HOST=tcp://docker-socket-proxy:2375`), on an internal network, with
+  an allowlist limited to that container. A compromised UI cannot start a
+  container, list the others or exec into them;
+- set `DOCKER_GID` to the group owning `/var/run/docker.sock` on the host
+  (`stat -c %g /var/run/docker.sock`) so the proxy can read the socket;
+- mounting `/var/run/docker.sock` directly into the UI still works but grants
+  root-equivalent control of the host (`:ro` does not restrict the API): avoid
+  it on a host running other containers.
 
 Mailbox management requires the mailserver to run with
 `ACCOUNT_PROVISIONER=FILE`, because the UI edits `postfix-accounts.cf` and
@@ -93,15 +103,17 @@ root of the repository. It starts both docker-mailserver and the UI, pulling
 the published image from GHCR — no local build required.
 
 ```bash
-cp backend/.env.example .env   # sensible defaults; nothing is required
+cp backend/.env.example .env   # sensible defaults
+echo "DOCKER_GID=$(stat -c %g /var/run/docker.sock)" >> .env
 docker compose up -d
 ```
 
-The UI is available on <http://localhost:8000>. On first startup, check the
-logs for the generated admin password:
+The UI is available on <http://localhost:8000>. The administrator account
+(`ADMIN_USERNAME`, `admin` by default) is created without a password: set it
+with the administration CLI, which prints it once on your terminal:
 
 ```bash
-docker compose logs mailserver-ui | grep "Generated password"
+docker compose exec mailserver-ui mailserver-ui-cli reset-password admin
 ```
 
 ### Docker run (one-liner)
@@ -116,23 +128,43 @@ docker run -d \
   -e MAILSERVER_CONTAINER=mailserver \
   -v mailserver-ui:/var/lib/mailserver-ui \
   -v /var/run/docker.sock:/var/run/docker.sock:ro \
+  --group-add "$(stat -c %g /var/run/docker.sock)" \
   --restart unless-stopped \
   ghcr.io/cyr-ius/mailserver-ui:latest
 ```
 
-- `-v /var/run/docker.sock:/var/run/docker.sock:ro` is **required** — the UI
-  drives docker-mailserver through `docker exec` (see
-  [How it talks to docker-mailserver](#how-it-talks-to-docker-mailserver)).
+- `-v /var/run/docker.sock:/var/run/docker.sock:ro` gives the UI the Docker
+  access it needs to drive docker-mailserver through `docker exec` (see
+  [How it talks to docker-mailserver](#how-it-talks-to-docker-mailserver)), but also root-equivalent control of the
+  host. On a host running other containers, prefer the `docker-compose.yml`
+  setup, where the UI only reaches Docker through a filtering socket proxy.
 - `-e MAILSERVER_CONTAINER=mailserver` must match the name (or ID) of your
   docker-mailserver container.
+- `--group-add "$(stat -c %g /var/run/docker.sock)"`: the UI runs as an
+  unprivileged user (UID/GID `10001`), which needs the group owning the Docker
+  socket to use it.
 - `-v mailserver-ui:/var/lib/mailserver-ui` persists the SQLite database
   (users, settings, audit log) across restarts.
 
-The UI is then available on <http://localhost:8000>; check the generated
-admin password with:
+The UI is then available on <http://localhost:8000>; set the administrator
+password with:
 
 ```bash
-docker logs mailserver-ui | grep "password"
+docker exec -it mailserver-ui mailserver-ui-cli reset-password admin
+```
+
+The same CLI also revokes every personal access token of an account
+(`revoke-tokens <username>`) and applies the database migrations
+(`db-upgrade`).
+
+### Upgrading from a release that ran as root
+
+The image now runs as the unprivileged user `10001:10001`. A data volume
+created by an older release belongs to root: hand it over once before starting
+the new image, otherwise the database cannot be written.
+
+```bash
+docker run --rm -v mailserver-ui:/data alpine chown -R 10001:10001 /data
 ```
 
 ## Configuration
@@ -142,15 +174,16 @@ All settings are provided through environment variables (see
 
 ### Core
 
-| Variable          | Default                   | Description                                                                                                                                                        |
-| ----------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `SECRET_KEY`      | _(auto-generated)_        | Signs session cookies. If unset, a random key is generated and persisted to `DATA_DIR/secret_key` on first boot. Set it explicitly when running multiple replicas. |
-| `ADMIN_USERNAME`  | `admin`                   | Default admin account seeded on first boot.                                                                                                                        |
-| `DATA_DIR`        | `/var/lib/mailserver-ui`  | Persistent directory for the SQLite database.                                                                                                                      |
-| `DATABASE_URL`    | _(file under `DATA_DIR`)_ | SQLite connection string.                                                                                                                                          |
-| `DATABASE_ECHO`   | `false`                   | Echo SQL statements to the logs (debug only).                                                                                                                      |
-| `LOG_LEVEL`       | `INFO`                    | `DEBUG` \| `INFO` \| `WARNING` \| `ERROR`                                                                                                                          |
-| `SWAGGER_ENABLED` | `false`                   | Expose the Swagger UI at `/api/docs`.                                                                                                                              |
+| Variable               | Default                   | Description                                                                                                                                                        |
+| ---------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SECRET_KEY`           | _(auto-generated)_        | Signs session cookies. If unset, a random key is generated and persisted to `DATA_DIR/secret_key` on first boot. Set it explicitly when running multiple replicas. |
+| `ADMIN_USERNAME`       | `admin`                   | Default admin account seeded on first boot.                                                                                                                        |
+| `DATA_DIR`             | `/var/lib/mailserver-ui`  | Persistent directory for the SQLite database.                                                                                                                      |
+| `DATABASE_URL`         | _(file under `DATA_DIR`)_ | SQLite connection string.                                                                                                                                          |
+| `DATABASE_ECHO`        | `false`                   | Echo SQL statements to the logs (debug only).                                                                                                                      |
+| `LOG_LEVEL`            | `INFO`                    | `DEBUG` \| `INFO` \| `WARNING` \| `ERROR`                                                                                                                          |
+| `SWAGGER_ENABLED`      | `false`                   | Expose the Swagger UI at `/api/docs`.                                                                                                                              |
+| `UPDATE_CHECK_ENABLED` | `true`                    | Let the About page look up the latest release on GitHub.                                                                                                           |
 
 ### Mailserver (`docker exec`)
 
@@ -180,12 +213,12 @@ offering actions that would do nothing. Nothing to enable on this side.
 
 ### Authentication & personal access tokens
 
-| Variable                      | Default    | Description                                                                                                                                                       |
-| ----------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AUTH_COOKIE_NAME`            | `pc_token` | Name of the session cookie.                                                                                                                                       |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | `480`      | Session lifetime in minutes (8 h).                                                                                                                                |
-| `PATS_ENABLED`                | `true`     | Let users issue personal access tokens from their profile. Set to `false` and the backend rejects every token, while the profile page hides the section entirely. |
-| `PAT_MAX_PER_USER`            | `10`       | Upper bound on live tokens per account.                                                                                                                           |
+| Variable               | Default    | Description                                                                                                                                                       |
+| ---------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AUTH_COOKIE_NAME`     | `pc_token` | Name of the session cookie.                                                                                                                                       |
+| `TOKEN_EXPIRE_MINUTES` | `480`      | Session lifetime in minutes (8 h).                                                                                                                                |
+| `API_KEYS_ENABLED`     | `true`     | Let users issue personal access tokens from their profile. Set to `false` and the backend rejects every token, while the profile page hides the section entirely. |
+| `PAT_MAX_PER_USER`     | `10`       | Upper bound on live tokens per account.                                                                                                                           |
 
 > The auth cookie `Secure` flag is detected automatically from the request
 > scheme (HTTPS), honouring `X-Forwarded-Proto` when the request comes through a
@@ -211,19 +244,18 @@ curl -H "Authorization: Bearer pat_…" https://mail.example.com/api/mailboxes
 
 Seeded on first boot, then edited from the UI (Settings → Mail connector).
 
-| Variable                   | Default   | Description                                                   |
-| -------------------------- | --------- | ------------------------------------------------------------- |
-| `SMTP_ENABLED`             | `false`   | Master switch for the connector.                              |
-| `SMTP_HOST`                | _(empty)_ | SMTP server.                                                  |
-| `SMTP_PORT`                | `587`     | 587 (STARTTLS), 465 (implicit TLS) or 25 (plaintext).         |
-| `SMTP_USERNAME`            | _(empty)_ | Leave empty for a server that needs no authentication.        |
-| `SMTP_PASSWORD`            | _(empty)_ | Stored in the database; never returned by the API.            |
-| `SMTP_USE_TLS`             | `true`    | STARTTLS on a plaintext connection. Exclusive with `USE_SSL`. |
-| `SMTP_USE_SSL`             | `false`   | Implicit TLS. Exclusive with `USE_TLS`.                       |
-| `SMTP_FROM`                | _(empty)_ | Sender address.                                               |
-| `SMTP_RECIPIENTS`          | _(empty)_ | Comma-separated notification recipients.                      |
-| `SMTP_NOTIFY_AUTH_EVENTS`  | `false`   | Notify on sign-in and sign-out only.                          |
-| `SMTP_NOTIFY_AUDIT_EVENTS` | `false`   | Notify on every audit event (sign-in and sign-out included).  |
+| Variable                   | Default    | Description                                                                      |
+| -------------------------- | ---------- | -------------------------------------------------------------------------------- |
+| `SMTP_ENABLED`             | `false`    | Master switch for the connector.                                                 |
+| `SMTP_HOST`                | _(empty)_  | SMTP server.                                                                     |
+| `SMTP_PORT`                | `587`      | 587 (STARTTLS), 465 (implicit TLS) or 25 (plaintext).                            |
+| `SMTP_USERNAME`            | _(empty)_  | Leave empty for a server that needs no authentication.                           |
+| `SMTP_PASSWORD`            | _(empty)_  | Stored in the database; never returned by the API.                               |
+| `SMTP_SECURITY`            | `starttls` | `none`, `starttls` (STARTTLS, usually 587) or `tls` (implicit TLS, usually 465). |
+| `SMTP_FROM`                | _(empty)_  | Sender address.                                                                  |
+| `SMTP_RECIPIENTS`          | _(empty)_  | Comma-separated notification recipients.                                         |
+| `SMTP_NOTIFY_AUTH_EVENTS`  | `false`    | Notify on sign-in and sign-out only.                                             |
+| `SMTP_NOTIFY_AUDIT_EVENTS` | `false`    | Notify on every audit event (sign-in and sign-out included).                     |
 
 ### Audit trail
 
@@ -233,15 +265,35 @@ Seeded on first boot, then edited from the UI (Settings → Mail connector).
 
 ### Reverse proxy & rate limiting
 
-| Variable                          | Default           | Description                                       |
-| --------------------------------- | ----------------- | ------------------------------------------------- |
-| `TRUSTED_PROXIES`                 | _(empty)_         | Trusted proxy IPs/CIDRs; enables `X-Forwarded-*`. |
-| `RATE_LIMIT_ENABLED`              | `true`            | Master switch for rate limiting.                  |
-| `RATE_LIMIT_WINDOW_SECONDS`       | `60`              | Window applied to all `/api/*` routes.            |
-| `RATE_LIMIT_MAX_REQUESTS`         | `100`             | Requests per IP per window.                       |
-| `RATE_LIMIT_LOGIN_MAX_ATTEMPTS`   | `5`               | Login attempts before throttling.                 |
-| `RATE_LIMIT_LOGIN_WINDOW_SECONDS` | `300`             | Window for those attempts.                        |
-| `RATE_LIMIT_LOGIN_PATH`           | `/api/auth/login` | Path the stricter login budget applies to.        |
+| Variable                         | Default           | Description                                       |
+| -------------------------------- | ----------------- | ------------------------------------------------- |
+| `TRUSTED_PROXIES`                | _(empty)_         | Trusted proxy IPs/CIDRs; enables `X-Forwarded-*`. |
+| `RATE_LIMIT_ENABLED`             | `true`            | Master switch for rate limiting.                  |
+| `RATE_LIMIT_WINDOW_SECONDS`      | `60`              | Window applied to all `/api/*` routes.            |
+| `RATE_LIMIT_MAX_REQUESTS`        | `100`             | Requests per IP per window.                       |
+| `RATE_LIMIT_AUTH_MAX_REQUESTS`   | `5`               | Login attempts before throttling.                 |
+| `RATE_LIMIT_AUTH_WINDOW_SECONDS` | `300`             | Window for those attempts.                        |
+| `RATE_LIMIT_AUTH_PATH`           | `/api/auth/login` | Path the stricter login budget applies to.        |
+
+The counters are kept in the database, so every Uvicorn worker shares them: the
+limits apply to the whole application, not to each worker. Once the login
+budget is spent, the address is blocked until its window ends (`Retry-After`).
+
+### Renamed variables
+
+Earlier names are still read, with a deprecation warning in the log; the new
+name wins when both are set.
+
+| Earlier name                      | New name                         |
+| --------------------------------- | -------------------------------- |
+| `ACCESS_TOKEN_EXPIRE_MINUTES`     | `TOKEN_EXPIRE_MINUTES`           |
+| `PATS_ENABLED`                    | `API_KEYS_ENABLED`               |
+| `SMTP_USE_TLS=true`               | `SMTP_SECURITY=starttls`         |
+| `SMTP_USE_SSL=true`               | `SMTP_SECURITY=tls`              |
+| `SMTP_USE_TLS=false` (and no SSL) | `SMTP_SECURITY=none`             |
+| `RATE_LIMIT_LOGIN_MAX_ATTEMPTS`   | `RATE_LIMIT_AUTH_MAX_REQUESTS`   |
+| `RATE_LIMIT_LOGIN_WINDOW_SECONDS` | `RATE_LIMIT_AUTH_WINDOW_SECONDS` |
+| `RATE_LIMIT_LOGIN_PATH`           | `RATE_LIMIT_AUTH_PATH`           |
 
 ### OIDC / SSO
 
@@ -279,17 +331,16 @@ altogether.
 ### Backend (FastAPI)
 
 ```bash
-cd backend
-uv sync
-uv run uvicorn app.main:app --reload   # http://localhost:8000
+uv sync --all-extras
+uv run uvicorn backend.app.main:app --reload   # http://localhost:8000
 ```
 
 Over plain HTTP the auth cookie is issued without the `Secure` flag
 automatically, so local development works without any extra configuration.
 
 A throwaway docker-mailserver instance for end-to-end testing is available with
-`scripts/mailserver-up.sh` (see
-[`.devcontainer/docker-compose.mailserver.yml`](.devcontainer/docker-compose.mailserver.yml)).
+`.devcontainer/scripts/mailserver-up.sh` (see
+[`.devcontainer/compose.yaml`](.devcontainer/compose.yaml)).
 
 ### Frontend (Angular)
 
@@ -313,6 +364,7 @@ docker run -d \
   -e MAILSERVER_CONTAINER=mailserver \
   -v mailserver-ui-dev:/var/lib/mailserver-ui \
   -v /var/run/docker.sock:/var/run/docker.sock:ro \
+  --group-add "$(stat -c %g /var/run/docker.sock)" \
   mailserver-ui:dev
 ```
 
@@ -320,7 +372,7 @@ docker run -d \
 
 ```bash
 # Backend
-cd backend && uv run ruff check app/ && uv run ruff format --check app/
+uv run ruff check backend/ && uv run ruff format --check backend/
 # Frontend
 cd frontend && npx prettier --check "src/app/**/*.{ts,html,css}"
 ```

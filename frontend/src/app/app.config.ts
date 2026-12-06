@@ -5,10 +5,17 @@ import {
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
+import {
+  provideHttpClient,
+  withFetch,
+  withInterceptors,
+  withXsrfConfiguration,
+} from '@angular/common/http';
 
 import { routes } from './app.routes';
 import { AuthService } from './core/auth.service';
+import { backendHealthInterceptor } from './core/backend-health.interceptor';
+import { BackendHealthService } from './core/backend-health.service';
 import { credentialsInterceptor } from './core/credentials.interceptor';
 import { sessionExpiryInterceptor } from './core/session-expiry.interceptor';
 import { ThemeService } from './core/theme.service';
@@ -19,13 +26,23 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideHttpClient(
       withFetch(),
-      withInterceptors([credentialsInterceptor, sessionExpiryInterceptor]),
+      withInterceptors([
+        credentialsInterceptor,
+        backendHealthInterceptor,
+        sessionExpiryInterceptor,
+      ]),
+      // The backend checks this double-submit token on every state-changing
+      // request carrying the session cookie (CSRF protection).
+      withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' }),
     ),
     // Instantiate at bootstrap so `auto` starts tracking the system preference
     // even on screens that never render the theme toggle.
     provideAppInitializer(() => {
       inject(ThemeService);
     }),
+    // Probe the backend before anything else asks it: when it does not answer,
+    // the shell shows the "Backend unavailable" page and keeps reconnecting.
+    provideAppInitializer(() => inject(BackendHealthService).checkAtStartup()),
     // The auth capabilities gate what the UI may offer (tokens, login methods),
     // so they are fetched once at bootstrap rather than by the login page alone:
     // landing straight on /profile must know them too. A failure here is not

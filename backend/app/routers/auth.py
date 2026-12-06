@@ -5,14 +5,14 @@ import secrets
 import time
 from typing import Annotated
 
+import jwt
 from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.responses import RedirectResponse
-from jose import JWTError, jwt
 from pydantic import BaseModel, Field
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import SessionUser, create_session_token
-from ..client_ip import is_secure_request
+from ..client_ip import get_client_ip, is_secure_request
 from ..config import settings
 from ..depends import get_session, require_user
 from ..exceptions import (
@@ -39,6 +39,8 @@ _STATE_ALGORITHM = "HS256"
 
 
 class LoginRequest(BaseModel):
+    """Credentials of a local login."""
+
     username: str = Field(min_length=1, max_length=255)
     password: str = Field(min_length=1, max_length=1024)
 
@@ -51,16 +53,19 @@ class AuthConfig(BaseModel):
     # When false, the profile page hides the personal access token section
     # entirely: the backend rejects tokens, so minting one would be a dead end.
     pats_enabled: bool
+    # When false, the About page does not look up the latest release.
+    update_check_enabled: bool
 
 
 # ── Cookie helpers ───────────────────────────────────────────────────────────
 
 
 def _set_session_cookie(response: Response, token: str, *, secure: bool) -> None:
+    """Set the HttpOnly session cookie carrying the signed session token."""
     response.set_cookie(
         key=settings.auth_cookie_name,
         value=token,
-        max_age=settings.access_token_expire_minutes * 60,
+        max_age=settings.token_expire_minutes * 60,
         httponly=True,
         secure=secure,
         samesite="lax",
@@ -69,6 +74,7 @@ def _set_session_cookie(response: Response, token: str, *, secure: bool) -> None
 
 
 def _clear_cookie(response: Response, name: str) -> None:
+    """Remove a cookie from the browser."""
     response.delete_cookie(key=name, path="/")
 
 
@@ -82,11 +88,12 @@ async def auth_config(session: SessionDep) -> AuthConfig:
     return AuthConfig(
         local_enabled=not cfg.oidc_only,
         oidc_enabled=cfg.enabled,
-        pats_enabled=settings.pats_enabled,
+        pats_enabled=settings.api_keys_enabled,
+        update_check_enabled=settings.update_check_enabled,
     )
 
 
-@router.post("/login", response_model=SessionUser)
+@router.post("/login", response_model=SessionUser, status_code=status.HTTP_200_OK)
 async def login(
     payload: LoginRequest, request: Request, response: Response, session: SessionDep
 ) -> SessionUser:
@@ -94,15 +101,13 @@ async def login(
     if (await settings_service.get_oidc_settings(session)).oidc_only:
         raise ForbiddenException("Local login is disabled")
 
-    user = await user_service.authenticate_local(
-        session, payload.username, payload.password
-    )
+    user = await user_service.authenticate_local(session, payload.username, payload.password)
     if user is None:
         # The audit trail names the account that was attempted — a burst of
         # failures against one username is exactly what it exists to surface.
         await audit_service.record(
             session,
-            request=request,
+            ip=get_client_ip(request),
             category="auth",
             action="auth.login",
             actor=payload.username,
@@ -112,13 +117,11 @@ async def login(
         )
         raise UnauthorizedException("Invalid username or password")
 
-    _set_session_cookie(
-        response, create_session_token(user), secure=is_secure_request(request)
-    )
-    logger.info("Local login succeeded for %s", user.username)
+    _set_session_cookie(response, create_session_token(user), secure=is_secure_request(request))
+    logger.info("Local login succeeded for %r", user.username)
     await audit_service.record(
         session,
-        request=request,
+        ip=get_client_ip(request),
         category="auth",
         action="auth.login",
         actor=user.username,
@@ -134,7 +137,7 @@ async def me(user: Annotated[SessionUser, Depends(require_user)]) -> SessionUser
     return user
 
 
-@router.post("/logout")
+@router.post("/logout", status_code=status.HTTP_200_OK)
 async def logout(
     request: Request,
     response: Response,
@@ -145,7 +148,7 @@ async def logout(
     _clear_cookie(response, settings.auth_cookie_name)
     await audit_service.record(
         session,
-        request=request,
+        ip=get_client_ip(request),
         category="auth",
         action="auth.logout",
         actor=user.username,
@@ -159,22 +162,27 @@ async def logout(
 
 
 def _encode_state(state: str, nonce: str) -> str:
+    """Sign the OIDC state and nonce into a short-lived token."""
     payload = {
         "state": state,
         "nonce": nonce,
         "exp": int(time.time()) + _OIDC_STATE_TTL_S,
     }
-    token: str = jwt.encode(payload, settings.secret_key, algorithm=_STATE_ALGORITHM)
+    token: str = jwt.encode(payload, settings.signing_key, algorithm=_STATE_ALGORITHM)
     return token
 
 
 def _decode_state(token: str) -> dict[str, str] | None:
+    """Return the OIDC state payload, or None when invalid or expired."""
     try:
         payload: dict[str, str] = jwt.decode(
-            token, settings.secret_key, algorithms=[_STATE_ALGORITHM]
+            token,
+            settings.signing_key,
+            algorithms=[_STATE_ALGORITHM],
+            options={"require": ["exp"]},
         )
         return payload
-    except JWTError:
+    except jwt.InvalidTokenError:
         return None
 
 
@@ -237,9 +245,7 @@ async def oidc_callback(
 
     principal = oidc.map_claims_to_user(cfg, claims)
     if principal is None:
-        return RedirectResponse(
-            "/login?error=forbidden", status_code=status.HTTP_302_FOUND
-        )
+        return RedirectResponse("/login?error=forbidden", status_code=status.HTTP_302_FOUND)
 
     # Persist/refresh the OIDC account so it appears in the users list, and pick
     # up any role granted by the local groups it belongs to. Refuses to take over
@@ -247,10 +253,10 @@ async def oidc_callback(
     try:
         user = await user_service.upsert_oidc_user(session, principal)
     except (ConflictException, ForbiddenException) as exc:
-        logger.warning("OIDC login refused for %s: %s", principal.username, exc.detail)
+        logger.warning("OIDC login refused for %r: %s", principal.username, exc.detail)
         await audit_service.record(
             session,
-            request=request,
+            ip=get_client_ip(request),
             category="auth",
             action="auth.login",
             actor=principal.username,
@@ -259,19 +265,15 @@ async def oidc_callback(
             detail=f"OIDC sign-in refused: {exc.detail}",
         )
         reason = "conflict" if isinstance(exc, ConflictException) else "disabled"
-        return RedirectResponse(
-            f"/login?error={reason}", status_code=status.HTTP_302_FOUND
-        )
+        return RedirectResponse(f"/login?error={reason}", status_code=status.HTTP_302_FOUND)
 
     response = RedirectResponse("/welcome", status_code=status.HTTP_302_FOUND)
-    _set_session_cookie(
-        response, create_session_token(user), secure=is_secure_request(request)
-    )
+    _set_session_cookie(response, create_session_token(user), secure=is_secure_request(request))
     _clear_cookie(response, _OIDC_STATE_COOKIE)
-    logger.info("OIDC login succeeded for %s", user.username)
+    logger.info("OIDC login succeeded for %r", user.username)
     await audit_service.record(
         session,
-        request=request,
+        ip=get_client_ip(request),
         category="auth",
         action="auth.login",
         actor=user.username,

@@ -51,9 +51,7 @@ async def get_session() -> AsyncGenerator[AsyncSession]:
 async def current_user_optional(
     request: Request,
     session: Annotated[AsyncSession, Depends(get_session)],
-    bearer: Annotated[
-        HTTPAuthorizationCredentials | None, Security(_pat_bearer)
-    ] = None,
+    bearer: Annotated[HTTPAuthorizationCredentials | None, Security(_pat_bearer)] = None,
 ) -> SessionUser | None:
     """Return the authenticated principal, from the session cookie or a PAT.
 
@@ -72,12 +70,10 @@ async def current_user_optional(
             account = await user_service.get_by_username(session, user.username)
             if account is not None and account.is_active:
                 return await user_service.to_session_user(session, account)
-            logger.info(
-                "Rejected session of unknown or deactivated account %s", user.username
-            )
+            logger.info("Rejected session of unknown or deactivated account %r", user.username)
             return None
 
-    if not settings.pats_enabled or bearer is None:
+    if not settings.api_keys_enabled or bearer is None:
         return None
     # Only a credential that looks like a PAT is resolved, so a session JWT sent
     # as a bearer token is never mistaken for one.

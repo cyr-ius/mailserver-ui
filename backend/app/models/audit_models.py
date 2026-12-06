@@ -19,6 +19,7 @@ AuditCategory = Literal["auth", "user", "settings", "pat", "mailserver"]
 
 
 def _utcnow() -> datetime:
+    """Return the current time, timezone-aware in UTC."""
     return datetime.now(UTC)
 
 

@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Request, status
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import SessionUser
+from ..client_ip import get_client_ip
 from ..depends import get_session, require_admin, require_session_login, require_user
 from ..exceptions import ConflictException, NotFoundException
 from ..models.pat_models import Pat, PatCreate, PatCreated, PatPublic
@@ -37,9 +38,7 @@ async def list_users(
     _admin: AdminDep,
 ) -> list[UserPublic]:
     """List all local and OIDC users (admin only)."""
-    return await user_service.to_public_many(
-        session, await user_service.list_users(session)
-    )
+    return await user_service.to_public_many(session, await user_service.list_users(session))
 
 
 @router.post("", response_model=UserPublic, status_code=status.HTTP_201_CREATED)
@@ -58,7 +57,7 @@ async def create_user(
     )
     await audit_service.record(
         session,
-        request=request,
+        ip=get_client_ip(request),
         category="user",
         action="user.create",
         actor=admin.username,
@@ -99,7 +98,7 @@ async def change_own_password(
     )
     await audit_service.record(
         session,
-        request=request,
+        ip=get_client_ip(request),
         category="user",
         action="user.password.change",
         actor=user.username,
@@ -140,7 +139,7 @@ async def create_own_pat(
     )
     await audit_service.record(
         session,
-        request=request,
+        ip=get_client_ip(request),
         category="pat",
         action="pat.create",
         actor=user.username,
@@ -169,7 +168,7 @@ async def revoke_own_pat(
     await pat_service.delete_pat(session, pat)
     await audit_service.record(
         session,
-        request=request,
+        ip=get_client_ip(request),
         category="pat",
         action="pat.revoke",
         actor=user.username,
@@ -198,14 +197,12 @@ async def delete_user(
     if user.username == admin.username:
         raise ConflictException("You cannot delete your own account")
     if await user_service.is_last_admin(session, user):
-        raise ConflictException(
-            "The last active administrator account cannot be deleted"
-        )
+        raise ConflictException("The last active administrator account cannot be deleted")
     username = user.username
     await user_service.delete_user(session, user)
     await audit_service.record(
         session,
-        request=request,
+        ip=get_client_ip(request),
         category="user",
         action="user.delete",
         actor=admin.username,
@@ -238,7 +235,7 @@ async def set_user_status(
     updated = await user_service.set_active(session, user, payload.is_active)
     await audit_service.record(
         session,
-        request=request,
+        ip=get_client_ip(request),
         category="user",
         action="user.activate" if payload.is_active else "user.deactivate",
         actor=admin.username,
@@ -265,13 +262,11 @@ async def change_password(
     if user is None:
         raise NotFoundException("User", user_id)
     if user.provider != "local":
-        raise ConflictException(
-            "Password is managed by the identity provider for OIDC users"
-        )
+        raise ConflictException("Password is managed by the identity provider for OIDC users")
     updated = await user_service.set_password(session, user, payload.new_password)
     await audit_service.record(
         session,
-        request=request,
+        ip=get_client_ip(request),
         category="user",
         action="user.password.reset",
         actor=admin.username,

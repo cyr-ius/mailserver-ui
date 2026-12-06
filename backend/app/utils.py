@@ -1,4 +1,4 @@
-"""Shared helpers for the Portalcrane backend."""
+"""Shared helpers for the mailserver-ui backend."""
 
 from pathlib import Path
 

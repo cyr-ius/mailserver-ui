@@ -3,13 +3,37 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 
+import { passwordPolicyError } from '../../core/password-policy';
+import { PasswordPolicy } from '../../shared/password-policy/password-policy';
 import { AuthService } from '../../core/auth.service';
 import { PatsService } from '../../core/pats.service';
 import { UsersService } from '../../core/users.service';
 import { Pat, PatCreated } from '../../core/pat.models';
 import { Role, User, roleLabel } from '../../core/auth.models';
+import { SortHeader } from '../../shared/sort-header/sort-header';
+import { TableSearch } from '../../shared/table-search/table-search';
+import { TableSort, compareDates, compareText, matchesQuery } from '../../shared/table-sort';
 
-const MIN_PASSWORD_LENGTH = 8;
+type PatColumn = 'name' | 'created' | 'expires' | 'last_used';
+
+/** Whether a token can no longer be used. */
+function patExpired(pat: Pat): boolean {
+  return pat.expires_at !== null && new Date(pat.expires_at) <= new Date();
+}
+
+/** Compare two tokens on a column, ascending. A token that never expires sorts last. */
+function comparePats(column: PatColumn, a: Pat, b: Pat): number {
+  switch (column) {
+    case 'name':
+      return compareText(a.name, b.name);
+    case 'created':
+      return compareDates(a.created_at, b.created_at);
+    case 'expires':
+      return compareDates(a.expires_at, b.expires_at);
+    case 'last_used':
+      return compareDates(a.last_used_at, b.last_used_at);
+  }
+}
 
 /** Lifetimes offered when issuing a token; `null` never expires. */
 const EXPIRY_OPTIONS: readonly { readonly label: string; readonly days: number | null }[] = [
@@ -29,7 +53,7 @@ const ROLE_BADGE: Record<Role, string> = {
 /** Self-service page: account details and password rotation for the current user. */
 @Component({
   selector: 'app-profile',
-  imports: [FormField, DatePipe],
+  imports: [PasswordPolicy, FormField, DatePipe, SortHeader, TableSearch],
   templateUrl: './profile.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -49,7 +73,6 @@ export class Profile {
   protected readonly formError = signal<string | null>(null);
   protected readonly successMessage = signal<string | null>(null);
 
-  protected readonly minLength = MIN_PASSWORD_LENGTH;
   protected readonly roleLabel = roleLabel;
 
   /** The password form is useless for accounts whose credentials live in the IdP. */
@@ -67,6 +90,23 @@ export class Profile {
   protected readonly expiryOptions = EXPIRY_OPTIONS;
 
   protected readonly pats = signal<Pat[]>([]);
+  protected readonly patQuery = signal('');
+  protected readonly patStateFilter = signal<'' | 'valid' | 'expired'>('');
+  protected readonly patSort = new TableSort<PatColumn>({
+    key: 'profile-tokens',
+    columns: ['name', 'created', 'expires', 'last_used'],
+    column: 'created',
+    direction: 'desc',
+  });
+  protected readonly visiblePats = computed(() => {
+    const state = this.patStateFilter();
+    const rows = this.pats().filter(
+      (p) =>
+        (!state || patExpired(p) === (state === 'expired')) &&
+        matchesQuery(this.patQuery(), p.name, p.token_hint),
+    );
+    return this.patSort.apply(rows, comparePats);
+  });
   protected readonly loadingPats = signal(true);
   protected readonly patsError = signal<string | null>(null);
 
@@ -95,7 +135,11 @@ export class Profile {
 
   /** An expired token stays in the list, greyed out, until its owner revokes it. */
   protected isExpired(pat: Pat): boolean {
-    return pat.expires_at !== null && new Date(pat.expires_at) <= new Date();
+    return patExpired(pat);
+  }
+
+  protected onPatStateFilter(event: Event): void {
+    this.patStateFilter.set((event.target as HTMLSelectElement).value as '' | 'valid' | 'expired');
   }
 
   protected onExpiryChange(event: Event): void {
@@ -211,8 +255,9 @@ export class Profile {
     this.successMessage.set(null);
     submit(this.passwordForm, async () => {
       const { current, password, confirm } = this.model();
-      if (password.length < MIN_PASSWORD_LENGTH) {
-        this.formError.set(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+      const policyError = passwordPolicyError(password);
+      if (policyError) {
+        this.formError.set(policyError);
         return;
       }
       if (password !== confirm) {
@@ -239,7 +284,7 @@ export class Profile {
         return detail;
       }
       if (err.status === 422) {
-        return `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
+        return 'The password does not meet the password policy.';
       }
     }
     return 'Unable to update the password. Please try again.';

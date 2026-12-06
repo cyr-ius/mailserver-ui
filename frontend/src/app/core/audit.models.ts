@@ -37,11 +37,19 @@ export interface AuditPage {
 }
 
 /** Filters accepted by GET /api/audit. Empty strings mean "no filter". */
+/** Columns the backend can sort the audit trail on. */
+export const AUDIT_SORT_COLUMNS = ['time', 'actor', 'action', 'target', 'status', 'ip'] as const;
+export type AuditSortColumn = (typeof AUDIT_SORT_COLUMNS)[number];
+
 export interface AuditQuery {
   actor?: string;
   action?: string;
   category?: string;
   status?: string;
+  /** Free text searched in the actor, action, target, detail and address. */
+  q?: string;
+  sort?: AuditSortColumn;
+  order?: 'asc' | 'desc';
   limit?: number;
   offset?: number;
 }

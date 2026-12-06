@@ -23,7 +23,6 @@ theme:
   icon:
     repo: fontawesome/brands/github
   features:
-    - navigation.instant
     - navigation.tracking
     - navigation.tabs
     - navigation.top
@@ -54,3 +53,22 @@ nav:
 
 plugins:
   - search
+  # English pages are `page.md`, their French translation `page.fr.md`.
+  - i18n:
+      docs_structure: suffix
+      languages:
+        - locale: en
+          name: English
+          default: true
+          build: true
+        - locale: fr
+          name: Français
+          build: true
+          site_description: Une interface web pour docker-mailserver
+          nav_translations:
+            Home: Accueil
+            Getting started: Démarrage
+            Configuration: Configuration
+            Features: Fonctionnalités
+            Development: Développement
+            Security: Sécurité

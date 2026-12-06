@@ -193,9 +193,7 @@ export class MailserverService {
 
   /** Return the OpenDKIM domains Rspamd, the active signer, cannot see yet. */
   async getDkimMigrationStatus(): Promise<DkimMigrationStatus> {
-    return firstValueFrom(
-      this.http.get<DkimMigrationStatus>('/api/mailserver/dkim/migration'),
-    );
+    return firstValueFrom(this.http.get<DkimMigrationStatus>('/api/mailserver/dkim/migration'));
   }
 
   /** Migrate OpenDKIM-generated keys into Rspamd's layout; returns the refreshed list. */

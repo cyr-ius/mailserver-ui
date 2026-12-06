@@ -28,7 +28,9 @@ describe('UserMenu', () => {
 
   const el = () => fixture.nativeElement as HTMLElement;
   const trigger = () => el().querySelector('.user-menu-trigger') as HTMLButtonElement;
-  const items = () => Array.from(el().querySelectorAll('.dropdown-item')) as HTMLButtonElement[];
+  // The profile link is an <a>: only buttons carry the theme choices and sign-out.
+  const items = () =>
+    Array.from(el().querySelectorAll('button.dropdown-item')) as HTMLButtonElement[];
   const themeItems = () => items().slice(0, 3);
   const logoutItem = () => items()[3];
 

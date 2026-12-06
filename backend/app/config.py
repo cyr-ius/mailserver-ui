@@ -1,6 +1,7 @@
-"""
-Portalcrane - Application Configuration
-All settings loaded from environment variables
+"""Application configuration.
+
+Every setting is read from the environment (or the ``.env`` file) through
+:class:`Settings`; nothing else in the code reads ``os.environ``.
 """
 
 import logging
@@ -8,22 +9,23 @@ import os
 import secrets
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
-from pydantic import model_validator
-from pydantic_settings import BaseSettings
+from pydantic import Field, SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
 
 # ── Constants ─────────────────────────────────────────────────────────────────
 
-DATA_DIR = os.getenv("DATA_DIR", "/var/lib/mailserver-ui")
-DEFAULT_DATABASE_URL = f"sqlite+aiosqlite:///{DATA_DIR}/mailserver-ui.db"
+DEFAULT_DATA_DIR = Path("/var/lib/mailserver-ui")
+DATABASE_FILENAME = "mailserver-ui.db"
 FRONTEND_DIR = Path("/app/ui").resolve()
 INDEX_HTML = FRONTEND_DIR / "index.html"
 DEFAULT_TIMEOUT: float = 10.0
 MAILSERVER_CONFIG_DIR = "/tmp/docker-mailserver"
 DOCKER_BINARY = "docker"
-SECRET_KEY_FILE = "secret_key"
+SECRET_KEY_FILENAME = "secret_key"
 
 
 def _open_0600(path: str, flags: int) -> int:
@@ -37,16 +39,29 @@ def _open_0600(path: str, flags: int) -> int:
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
 
-    access_token_expire_minutes: int = 8 * 60
+    # ``extra="ignore"``: the .env file is shared with docker compose, which
+    # reads variables of its own (DOCKER_GID…).
+    model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
+
     admin_username: str = "admin"
     app_version: str = "Development"
     audit_retention_days: int = 0
     auth_cookie_name: str = "pc_token"
     database_echo: bool = False
-    database_url: str = DEFAULT_DATABASE_URL
+    # Persistent data (SQLite database, generated secret key).
+    data_dir: Path = DEFAULT_DATA_DIR
+    # Empty: a SQLite file under ``data_dir``.
+    database_url: str = ""
     log_level: str = "INFO"
-    secret_key: str = ""
+    # Empty: generated on first startup and kept in ``secret_key_file``.
+    secret_key: SecretStr | None = None
+    # Unset: ``data_dir/secret_key``.
+    secret_key_file: Path | None = None
     swagger_enabled: bool = False
+    # Session lifetime in minutes.
+    token_expire_minutes: int = 8 * 60
+    # Let the About page look up the latest release on GitHub.
+    update_check_enabled: bool = True
 
     # ── Mailserver docker exec (docker-mailserver) ────────────────────────────
     # All mailserver management (mailboxes, aliases, relays, DKIM, mail log, …)
@@ -84,7 +99,7 @@ class Settings(BaseSettings):
     # Users issue tokens from their profile to call the REST API without a
     # browser session. A token carries the effective role of the account that
     # owns it, and is presented as ``Authorization: Bearer <token>``.
-    pats_enabled: bool = True
+    api_keys_enabled: bool = True
     # Upper bound on the number of live tokens a single account may own.
     pat_max_per_user: int = 10
     # The auth cookie ``Secure`` flag is detected per request from the scheme
@@ -94,7 +109,7 @@ class Settings(BaseSettings):
     oidc_enabled: bool = False
     oidc_issuer: str = ""
     oidc_client_id: str = ""
-    oidc_client_secret: str = ""
+    oidc_client_secret: SecretStr = SecretStr("")
     oidc_redirect_uri: str = ""
     oidc_post_logout_redirect_uri: str = ""
     oidc_response_type: str = "code"
@@ -113,9 +128,10 @@ class Settings(BaseSettings):
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_username: str = ""
-    smtp_password: str = ""
-    smtp_use_tls: bool = True
-    smtp_use_ssl: bool = False
+    smtp_password: SecretStr = SecretStr("")
+    # ``none``, ``starttls`` (STARTTLS, usually port 587) or ``tls`` (implicit
+    # TLS, usually port 465).
+    smtp_security: Literal["none", "starttls", "tls"] = "starttls"
     smtp_from: str = ""
     smtp_recipients: str = ""  # Comma-separated list of notification recipients.
     smtp_notify_auth_events: bool = False
@@ -129,32 +145,86 @@ class Settings(BaseSettings):
     rate_limit_enabled: bool = True
     rate_limit_max_requests: int = 100  # per IP per window, all /api/* routes
     rate_limit_window_seconds: int = 60
-    rate_limit_login_max_attempts: int = 5
-    rate_limit_login_window_seconds: int = 300
-    rate_limit_login_path: str = "/api/auth/login"
+    rate_limit_auth_max_requests: int = 5  # login attempts per IP per auth window
+    rate_limit_auth_window_seconds: int = 300
+    rate_limit_auth_path: str = "/api/auth/login"
+
+    # ── Deprecated names ──────────────────────────────────────────────────────
+    # Still read so that existing deployments keep working; the standard name
+    # wins when both are set. See ``_apply_deprecated_names``.
+    access_token_expire_minutes: int | None = Field(default=None, exclude=True, repr=False)
+    pats_enabled: bool | None = Field(default=None, exclude=True, repr=False)
+    smtp_use_tls: bool | None = Field(default=None, exclude=True, repr=False)
+    smtp_use_ssl: bool | None = Field(default=None, exclude=True, repr=False)
+    rate_limit_login_max_attempts: int | None = Field(default=None, exclude=True, repr=False)
+    rate_limit_login_window_seconds: int | None = Field(default=None, exclude=True, repr=False)
+    rate_limit_login_path: str | None = Field(default=None, exclude=True, repr=False)
 
     # ── Internal helpers ─────────────────────────────────────────────────────────
+
+    @model_validator(mode="after")
+    def _apply_deprecated_names(self) -> Settings:
+        """Carry a deprecated variable over to its standard name, with a warning.
+
+        The standard name wins when both are set.
+        """
+        renames = {
+            "access_token_expire_minutes": "token_expire_minutes",
+            "pats_enabled": "api_keys_enabled",
+            "rate_limit_login_max_attempts": "rate_limit_auth_max_requests",
+            "rate_limit_login_window_seconds": "rate_limit_auth_window_seconds",
+            "rate_limit_login_path": "rate_limit_auth_path",
+        }
+        for old, new in renames.items():
+            value = getattr(self, old)
+            if value is None:
+                continue
+            logger.warning("%s is deprecated; use %s instead.", old.upper(), new.upper())
+            if new not in self.model_fields_set:
+                setattr(self, new, value)
+
+        if self.smtp_use_tls is not None or self.smtp_use_ssl is not None:
+            logger.warning(
+                "SMTP_USE_TLS and SMTP_USE_SSL are deprecated; use SMTP_SECURITY instead."
+            )
+            if "smtp_security" not in self.model_fields_set:
+                if self.smtp_use_ssl:
+                    self.smtp_security = "tls"
+                elif self.smtp_use_tls is False:
+                    self.smtp_security = "none"
+                else:
+                    self.smtp_security = "starttls"
+        return self
+
+    @model_validator(mode="after")
+    def _derive_paths(self) -> Settings:
+        """Derive the database URL and the secret key file from ``data_dir``."""
+        if not self.database_url:
+            self.database_url = f"sqlite+aiosqlite:///{self.data_dir / DATABASE_FILENAME}"
+        if self.secret_key_file is None:
+            self.secret_key_file = self.data_dir / SECRET_KEY_FILENAME
+        return self
 
     @model_validator(mode="after")
     def _ensure_secret_key(self) -> Settings:
         """Generate and persist a random ``secret_key`` when none is provided.
 
         When ``SECRET_KEY`` is not set in the environment, a random key is read
-        from (or written to) ``DATA_DIR/secret_key`` so it stays stable across
+        from (or written to) ``secret_key_file`` so it stays stable across
         restarts. This lets the app boot securely out of the box without a
         hard-coded default, while keeping issued cookies/JWTs valid.
         """
-        if self.secret_key:
+        if self.secret_key is not None and self.secret_key.get_secret_value():
             return self
 
-        key_file = Path(DATA_DIR) / SECRET_KEY_FILE
+        key_file = self.secret_key_file or self.data_dir / SECRET_KEY_FILENAME
         try:
             existing = key_file.read_text(encoding="utf-8").strip()
         except OSError:
             existing = ""
 
         if existing:
-            self.secret_key = existing
+            self.secret_key = SecretStr(existing)
             return self
 
         key = secrets.token_hex(32)
@@ -179,12 +249,15 @@ class Settings(BaseSettings):
                 "key. Sessions will be invalidated on restart — set SECRET_KEY.",
                 key_file,
             )
-        self.secret_key = key
+        self.secret_key = SecretStr(key)
         return self
 
-    class Config:
-        env_file = ".env"
-        case_sensitive = False
+    @property
+    def signing_key(self) -> str:
+        """The plaintext ``secret_key``, for the JWT library only."""
+        if self.secret_key is None:  # unreachable: set by _ensure_secret_key
+            raise RuntimeError("SECRET_KEY is not initialised")
+        return self.secret_key.get_secret_value()
 
 
 @lru_cache

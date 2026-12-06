@@ -7,7 +7,9 @@ import { form, FormField, required, submit } from '@angular/forms/signals';
 import { AuthService } from '../../core/auth.service';
 import { Fail2banService } from '../../core/fail2ban.service';
 import { BannedIp, Fail2banJail } from '../../core/fail2ban.models';
-import { TableSort } from '../../shared/table-sort';
+import { SortHeader } from '../../shared/sort-header/sort-header';
+import { TableSearch } from '../../shared/table-search/table-search';
+import { TableSort, compareText, matchesQuery } from '../../shared/table-sort';
 
 /** Displayed sections. */
 type Tab = 'overview' | 'policy' | 'log';
@@ -85,7 +87,7 @@ function parseLogLine(raw: string): Fail2banLogEntry {
 
 @Component({
   selector: 'app-fail2ban',
-  imports: [DatePipe, FormField],
+  imports: [DatePipe, FormField, SortHeader, TableSearch],
   templateUrl: './fail2ban.html',
   styleUrl: './fail2ban.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -116,6 +118,28 @@ export class Fail2ban {
     this.jails().flatMap((jail) => jail.banned_ips.map((ip) => ({ ip, jail: jail.name }))),
   );
   protected readonly totalBanned = computed(() => this.bannedIps().length);
+  protected readonly bannedQuery = signal('');
+  protected readonly jailFilter = signal('');
+  protected readonly bannedSort = new TableSort<'ip' | 'jail'>({
+    key: 'fail2ban-banned',
+    columns: ['ip', 'jail'],
+    column: 'ip',
+  });
+  protected readonly visibleBanned = computed(() => {
+    const jail = this.jailFilter();
+    const rows = this.bannedIps().filter(
+      (b) => (!jail || b.jail === jail) && matchesQuery(this.bannedQuery(), b.ip),
+    );
+    return this.bannedSort.apply(rows, (column, a, b) =>
+      column === 'ip'
+        ? compareText(a.ip, b.ip)
+        : compareText(a.jail, b.jail) || compareText(a.ip, b.ip),
+    );
+  });
+
+  protected onJailFilter(event: Event): void {
+    this.jailFilter.set((event.target as HTMLSelectElement).value);
+  }
 
   protected readonly banModel = signal({ ip: '' });
   protected readonly banForm = form(this.banModel, (path) => {
@@ -148,7 +172,11 @@ export class Fail2ban {
   protected readonly logError = signal<string | null>(null);
 
   protected readonly logFilter = signal('');
-  protected readonly logSort = new TableSort<LogColumn>();
+  protected readonly logSort = new TableSort<LogColumn>({
+    key: 'fail2ban-log',
+    columns: ['date', 'logger', 'pid', 'level'],
+    column: 'date',
+  });
 
   protected readonly logEntries = computed(() => this.logLines().map(parseLogLine));
 

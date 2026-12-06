@@ -6,7 +6,7 @@
 set -euo pipefail
 
 WORKSPACE="${1:-/workspaces/mailserver-ui}"
-COMPOSE_FILE="${WORKSPACE}/.devcontainer/docker-compose.mailserver.yml"
+COMPOSE_FILE="${WORKSPACE}/.devcontainer/compose.yaml"
 
 # Test domain/account seeded so the UI has something to show on first boot.
 TEST_EMAIL="admin@example.com"

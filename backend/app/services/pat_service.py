@@ -96,22 +96,16 @@ async def create(
     lost by its owner has to be revoked and reissued.
     """
     if user.id is None:
-        raise BadRequestException(
-            "The account must be persisted before issuing a token"
-        )
+        raise BadRequestException("The account must be persisted before issuing a token")
 
     name = name.strip()
     if not name:
         raise BadRequestException("A token name is required")
     if len(await list_for_user(session, user.id)) >= settings.pat_max_per_user:
-        raise ConflictException(
-            f"You cannot own more than {settings.pat_max_per_user} tokens"
-        )
+        raise ConflictException(f"You cannot own more than {settings.pat_max_per_user} tokens")
 
     raw_token = TOKEN_PREFIX + secrets.token_urlsafe(_TOKEN_BYTES)
-    expires_at = (
-        _utcnow() + timedelta(days=expires_in_days) if expires_in_days else None
-    )
+    expires_at = _utcnow() + timedelta(days=expires_in_days) if expires_in_days else None
 
     pat = Pat(
         user_id=user.id,
@@ -123,9 +117,7 @@ async def create(
     session.add(pat)
     await session.commit()
     await session.refresh(pat)
-    logger.info(
-        "Issued PAT %s (id=%s) for user %s", pat.token_hint, pat.id, user.username
-    )
+    logger.info("Issued PAT %s (id=%s) for user %r", pat.token_hint, pat.id, user.username)
     return pat, raw_token
 
 
@@ -182,8 +174,7 @@ async def _touch_last_used(session: AsyncSession, pat: Pat) -> None:
     now = _utcnow()
     if (
         pat.last_used_at is not None
-        and (now - _as_aware(pat.last_used_at)).total_seconds()
-        < _LAST_USED_REFRESH_SECONDS
+        and (now - _as_aware(pat.last_used_at)).total_seconds() < _LAST_USED_REFRESH_SECONDS
     ):
         return
     pat.last_used_at = now

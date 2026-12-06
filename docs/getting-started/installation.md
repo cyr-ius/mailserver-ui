@@ -7,15 +7,17 @@ is provided at the root of the repository. It starts both docker-mailserver and
 the UI, pulling the published image from GHCR — no local build required.
 
 ```bash
-cp backend/.env.example .env   # sensible defaults; nothing is required
+cp backend/.env.example .env   # sensible defaults
+echo "DOCKER_GID=$(stat -c %g /var/run/docker.sock)" >> .env
 docker compose up -d
 ```
 
-The UI is available on <http://localhost:8000>. On first startup, check the
-logs for the generated admin password:
+The UI is available on <http://localhost:8000>. The administrator account
+(`ADMIN_USERNAME`, `admin` by default) is created without a password: set it
+with the administration CLI, which prints it once on your terminal:
 
 ```bash
-docker compose logs mailserver-ui | grep "password"
+docker compose exec mailserver-ui mailserver-ui-cli reset-password admin
 ```
 
 ## Docker run (one-liner)
@@ -30,23 +32,43 @@ docker run -d \
   -e MAILSERVER_CONTAINER=mailserver \
   -v mailserver-ui:/var/lib/mailserver-ui \
   -v /var/run/docker.sock:/var/run/docker.sock:ro \
+  --group-add "$(stat -c %g /var/run/docker.sock)" \
   --restart unless-stopped \
   ghcr.io/cyr-ius/mailserver-ui:latest
 ```
 
-- `-v /var/run/docker.sock:/var/run/docker.sock:ro` is **required** — the UI
-  drives docker-mailserver through `docker exec` (see
-  [Architecture](../architecture.md)).
+- `-v /var/run/docker.sock:/var/run/docker.sock:ro` gives the UI the Docker
+  access it needs to drive docker-mailserver through `docker exec` (see
+  [Architecture](../architecture.md)), but also root-equivalent control of the
+  host. On a host running other containers, prefer the `docker-compose.yml`
+  setup, where the UI only reaches Docker through a filtering socket proxy.
 - `-e MAILSERVER_CONTAINER=mailserver` must match the name (or ID) of your
   docker-mailserver container.
+- `--group-add "$(stat -c %g /var/run/docker.sock)"`: the UI runs as an
+  unprivileged user (UID/GID `10001`), which needs the group owning the Docker
+  socket to use it.
 - `-v mailserver-ui:/var/lib/mailserver-ui` persists the SQLite database
   (users, settings, audit log) across restarts.
 
-The UI is then available on <http://localhost:8000>; check the generated admin
+The UI is then available on <http://localhost:8000>; set the administrator
 password with:
 
 ```bash
-docker logs mailserver-ui | grep "Generated password"
+docker exec -it mailserver-ui mailserver-ui-cli reset-password admin
+```
+
+The same CLI also revokes every personal access token of an account
+(`revoke-tokens <username>`) and applies the database migrations
+(`db-upgrade`).
+
+### Upgrading from a release that ran as root
+
+The image now runs as the unprivileged user `10001:10001`. A data volume
+created by an older release belongs to root: hand it over once before starting
+the new image, otherwise the database cannot be written.
+
+```bash
+docker run --rm -v mailserver-ui:/data alpine chown -R 10001:10001 /data
 ```
 
 ## Running from source

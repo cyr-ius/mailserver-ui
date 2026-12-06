@@ -74,7 +74,11 @@ export class Logs {
   protected readonly error = signal<string | null>(null);
 
   protected readonly filter = signal('');
-  protected readonly sort = new TableSort<LogColumn>();
+  protected readonly sort = new TableSort<LogColumn>({
+    key: 'mail-log',
+    columns: ['date', 'product', 'process', 'pid'],
+    column: 'date',
+  });
 
   protected readonly entries = computed(() => this.lines().map(parseLogLine));
 

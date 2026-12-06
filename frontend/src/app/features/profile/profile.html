@@ -7,311 +7,373 @@
   </div>
 
   @if (loadError(); as msg) {
-  <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
-  } @if (loading()) {
-  <div class="text-center text-body-secondary py-5">
-    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-    Loading…
-  </div>
+    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+  }
+  @if (loading()) {
+    <div class="text-center text-body-secondary py-5">
+      <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+      Loading…
+    </div>
   } @else if (profile(); as me) {
-  <div class="row g-4">
-    <div class="col-12 col-lg-5">
-      <div class="card shadow-sm h-100">
-        <div class="card-body">
-          <h2 class="h6 card-title mb-3">Account</h2>
-          <dl class="row mb-0 small">
-            <dt class="col-5 text-body-secondary fw-normal">Username</dt>
-            <dd class="col-7 fw-medium text-truncate">{{ me.username }}</dd>
+    <div class="row g-4">
+      <div class="col-12 col-lg-5">
+        <div class="card shadow-sm h-100">
+          <div class="card-body">
+            <h2 class="h6 card-title mb-3">Account</h2>
+            <dl class="row mb-0 small">
+              <dt class="col-5 text-body-secondary fw-normal">Username</dt>
+              <dd class="col-7 fw-medium text-truncate">{{ me.username }}</dd>
 
-            <dt class="col-5 text-body-secondary fw-normal">Display name</dt>
-            <dd class="col-7 text-truncate">{{ me.display_name || '—' }}</dd>
+              <dt class="col-5 text-body-secondary fw-normal">Display name</dt>
+              <dd class="col-7 text-truncate">{{ me.display_name || '—' }}</dd>
 
-            <dt class="col-5 text-body-secondary fw-normal">Role</dt>
-            <dd class="col-7">
-              <span class="badge" [class]="roleBadge(me.effective_role)">
-                {{ roleLabel(me.effective_role) }}
-              </span>
-              @if (me.effective_role !== me.role) {
-              <div class="form-text mt-1">granted by a group</div>
-              }
-            </dd>
-
-            <dt class="col-5 text-body-secondary fw-normal">Provider</dt>
-            <dd class="col-7">
-              <span class="badge text-bg-light text-uppercase">{{ me.provider }}</span>
-            </dd>
-
-            <dt class="col-5 text-body-secondary fw-normal">Created</dt>
-            <dd class="col-7">{{ me.created_at | date: 'short' }}</dd>
-
-            <dt class="col-5 text-body-secondary fw-normal">Last login</dt>
-            <dd class="col-7 mb-0">
-              {{ me.last_login_at ? (me.last_login_at | date: 'short') : 'Never' }}
-            </dd>
-          </dl>
-        </div>
-      </div>
-    </div>
-
-    <div class="col-12 col-lg-7">
-      <div class="card shadow-sm h-100">
-        <div class="card-body">
-          <h2 class="h6 card-title mb-3">
-            <i class="bi bi-key me-1" aria-hidden="true"></i>
-            Change password
-          </h2>
-
-          @if (successMessage(); as msg) {
-          <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
-          } @if (!isLocalAccount()) {
-          <div class="alert alert-info py-2 mb-0" role="alert">
-            <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>
-            Your password is managed by the identity provider and cannot be changed here.
-          </div>
-          } @else {
-          <form class="row g-3" (submit)="onSubmit(); $event.preventDefault()" novalidate>
-            <div class="col-12">
-              <label for="currentPassword" class="form-label small mb-1">Current password *</label>
-              <input
-                id="currentPassword"
-                type="password"
-                autocomplete="current-password"
-                class="form-control form-control-sm"
-                [formField]="passwordForm.current"
-              />
-            </div>
-            <div class="col-12 col-md-6">
-              <label for="newPassword" class="form-label small mb-1">New password *</label>
-              <input
-                id="newPassword"
-                type="password"
-                autocomplete="new-password"
-                class="form-control form-control-sm"
-                [formField]="passwordForm.password"
-              />
-              <div class="form-text">Minimum {{ minLength }} characters.</div>
-            </div>
-            <div class="col-12 col-md-6">
-              <label for="confirmPassword" class="form-label small mb-1"
-                >Confirm new password *</label
-              >
-              <input
-                id="confirmPassword"
-                type="password"
-                autocomplete="new-password"
-                class="form-control form-control-sm"
-                [formField]="passwordForm.confirm"
-              />
-            </div>
-
-            @if (formError(); as msg) {
-            <div class="col-12">
-              <div class="text-danger small">{{ msg }}</div>
-            </div>
-            }
-
-            <div class="col-12 d-flex justify-content-end">
-              <button
-                type="submit"
-                class="btn btn-sm btn-primary"
-                [disabled]="saving() || passwordForm().invalid()"
-              >
-                @if (saving()) {
-                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-                } Update password
-              </button>
-            </div>
-          </form>
-          }
-        </div>
-      </div>
-    </div>
-
-    <!-- Access tokens are hidden entirely when disabled server-side: the backend
-         rejects them, so offering to mint one would lead nowhere. -->
-    @if (patsEnabled()) {
-    <div class="col-12">
-      <div class="card shadow-sm">
-        <div class="card-body">
-          <div class="d-flex align-items-start justify-content-between mb-3">
-            <div>
-              <h2 class="h6 card-title mb-1">
-                <i class="bi bi-key-fill me-1" aria-hidden="true"></i>
-                Personal access tokens
-              </h2>
-              <p class="form-text mb-0">
-                Call the REST API from a script with an
-                <code>Authorization: Bearer &lt;token&gt;</code> header. A token carries your own
-                permissions ({{ roleLabel(me.effective_role) }}).
-              </p>
-            </div>
-            @if (!showPatForm()) {
-            <button type="button" class="btn btn-sm btn-primary" (click)="startCreatePat()">
-              <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
-              New token
-            </button>
-            }
-          </div>
-
-          @if (patsError(); as msg) {
-          <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
-          } @if (newPat(); as created) {
-          <div class="alert alert-success" role="alert">
-            <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
-              <div class="fw-semibold">
-                <i class="bi bi-check-circle me-1" aria-hidden="true"></i>
-                Token "{{ created.name }}" created
-              </div>
-              <button
-                type="button"
-                class="btn btn-sm btn-outline-secondary"
-                (click)="dismissNewPat()"
-              >
-                Dismiss
-              </button>
-            </div>
-            <div class="small mb-2">
-              Copy it now: the token is shown only once and cannot be recovered.
-            </div>
-
-            <div class="d-flex align-items-start gap-2">
-              <div class="flex-grow-1 overflow-hidden">
-                <code class="d-block text-break user-select-all">{{ created.token }}</code>
-              </div>
-              <button
-                type="button"
-                class="btn btn-sm btn-outline-success flex-shrink-0"
-                (click)="copySecret()"
-                [disabled]="copiedSecret()"
-              >
-                <i
-                  class="bi me-1"
-                  [class.bi-clipboard]="!copiedSecret()"
-                  [class.bi-clipboard-check]="copiedSecret()"
-                  aria-hidden="true"
-                ></i>
-                {{ copiedSecret() ? 'Copied' : 'Copy' }}
-              </button>
-            </div>
-          </div>
-          } @if (showPatForm()) {
-          <form
-            class="row g-2 align-items-end mb-3"
-            (submit)="createPat(); $event.preventDefault()"
-            novalidate
-          >
-            <div class="col-12 col-md-5">
-              <label for="patName" class="form-label small mb-1">Name *</label>
-              <input
-                id="patName"
-                type="text"
-                autocomplete="off"
-                placeholder="Backup script"
-                class="form-control form-control-sm"
-                [formField]="patForm.name"
-              />
-            </div>
-            <div class="col-12 col-md-3">
-              <label for="patExpiry" class="form-label small mb-1">Expiration</label>
-              <select
-                id="patExpiry"
-                class="form-select form-select-sm"
-                (change)="onExpiryChange($event)"
-              >
-                @for (option of expiryOptions; track option.label) {
-                <option [value]="option.days ?? ''">{{ option.label }}</option>
+              <dt class="col-5 text-body-secondary fw-normal">Role</dt>
+              <dd class="col-7">
+                <span class="badge" [class]="roleBadge(me.effective_role)">
+                  {{ roleLabel(me.effective_role) }}
+                </span>
+                @if (me.effective_role !== me.role) {
+                  <div class="form-text mt-1">granted by a group</div>
                 }
-              </select>
-            </div>
-            <div class="col-12 col-md-4 d-flex gap-2">
-              <button
-                type="submit"
-                class="btn btn-sm btn-primary"
-                [disabled]="creatingPat() || patForm().invalid()"
-              >
-                @if (creatingPat()) {
-                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-                } Create token
-              </button>
-              <button
-                type="button"
-                class="btn btn-sm btn-outline-secondary"
-                (click)="cancelCreatePat()"
-              >
-                Cancel
-              </button>
-            </div>
-            @if (patFormError(); as msg) {
-            <div class="col-12">
-              <div class="text-danger small">{{ msg }}</div>
-            </div>
-            }
-          </form>
-          } @if (loadingPats()) {
-          <div class="text-center text-body-secondary py-3">
-            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-            Loading tokens…
+              </dd>
+
+              <dt class="col-5 text-body-secondary fw-normal">Provider</dt>
+              <dd class="col-7">
+                <span class="badge text-bg-light text-uppercase">{{ me.provider }}</span>
+              </dd>
+
+              <dt class="col-5 text-body-secondary fw-normal">Created</dt>
+              <dd class="col-7">{{ me.created_at | date: 'short' }}</dd>
+
+              <dt class="col-5 text-body-secondary fw-normal">Last login</dt>
+              <dd class="col-7 mb-0">
+                {{ me.last_login_at ? (me.last_login_at | date: 'short') : 'Never' }}
+              </dd>
+            </dl>
           </div>
-          } @else if (pats().length === 0) {
-          <p class="text-body-secondary small mb-0">
-            You have no access token yet. Create one to call the API without signing in.
-          </p>
-          } @else {
-          <div class="table-responsive">
-            <table class="table table-sm align-middle mb-0">
-              <thead>
-                <tr class="small text-body-secondary">
-                  <th scope="col">Name</th>
-                  <th scope="col">Token</th>
-                  <th scope="col">Created</th>
-                  <th scope="col">Expires</th>
-                  <th scope="col">Last used</th>
-                  <th scope="col" class="text-end">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (pat of pats(); track pat.id) {
-                <tr [class.opacity-50]="isExpired(pat)">
-                  <td class="fw-medium text-truncate">{{ pat.name }}</td>
-                  <td>
-                    <code class="small">{{ pat.token_hint }}</code>
-                  </td>
-                  <td class="small">{{ pat.created_at | date: 'short' }}</td>
-                  <td class="small">
-                    @if (pat.expires_at) { @if (isExpired(pat)) {
-                    <span class="badge text-bg-danger">Expired</span>
-                    } @else { {{ pat.expires_at | date: 'short' }} } } @else {
-                    <span class="text-body-secondary">Never</span>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-7">
+        <div class="card shadow-sm h-100">
+          <div class="card-body">
+            <h2 class="h6 card-title mb-3">
+              <i class="bi bi-key me-1" aria-hidden="true"></i>
+              Change password
+            </h2>
+
+            @if (successMessage(); as msg) {
+              <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
+            }
+            @if (!isLocalAccount()) {
+              <div class="alert alert-info py-2 mb-0" role="alert">
+                <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>
+                Your password is managed by the identity provider and cannot be changed here.
+              </div>
+            } @else {
+              <form class="row g-3" (submit)="onSubmit(); $event.preventDefault()" novalidate>
+                <div class="col-12">
+                  <label for="currentPassword" class="form-label small mb-1"
+                    >Current password *</label
+                  >
+                  <input
+                    id="currentPassword"
+                    type="password"
+                    autocomplete="current-password"
+                    class="form-control form-control-sm"
+                    [formField]="passwordForm.current"
+                  />
+                </div>
+                <div class="col-12 col-md-6">
+                  <label for="newPassword" class="form-label small mb-1">New password *</label>
+                  <input
+                    id="newPassword"
+                    type="password"
+                    autocomplete="new-password"
+                    class="form-control form-control-sm"
+                    [attr.aria-describedby]="'newPasswordPolicy'"
+                    [formField]="passwordForm.password"
+                  />
+                  <app-password-policy
+                    [id]="'newPasswordPolicy'"
+                    [password]="model().password"
+                    [confirm]="model().confirm"
+                  />
+                </div>
+                <div class="col-12 col-md-6">
+                  <label for="confirmPassword" class="form-label small mb-1"
+                    >Confirm new password *</label
+                  >
+                  <input
+                    id="confirmPassword"
+                    type="password"
+                    autocomplete="new-password"
+                    class="form-control form-control-sm"
+                    [formField]="passwordForm.confirm"
+                  />
+                </div>
+
+                @if (formError(); as msg) {
+                  <div class="col-12">
+                    <div class="text-danger small">{{ msg }}</div>
+                  </div>
+                }
+
+                <div class="col-12 d-flex justify-content-end">
+                  <button
+                    type="submit"
+                    class="btn btn-sm btn-primary"
+                    [disabled]="saving() || passwordForm().invalid()"
+                  >
+                    @if (saving()) {
+                      <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
                     }
-                  </td>
-                  <td class="small">
-                    {{ pat.last_used_at ? (pat.last_used_at | date: 'short') : 'Never' }}
-                  </td>
-                  <td class="text-end">
+                    Update password
+                  </button>
+                </div>
+              </form>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Access tokens are hidden entirely when disabled server-side: the backend
+         rejects them, so offering to mint one would lead nowhere. -->
+      @if (patsEnabled()) {
+        <div class="col-12">
+          <div class="card shadow-sm">
+            <div class="card-body">
+              <div class="d-flex align-items-start justify-content-between mb-3">
+                <div>
+                  <h2 class="h6 card-title mb-1">
+                    <i class="bi bi-key-fill me-1" aria-hidden="true"></i>
+                    Personal access tokens
+                  </h2>
+                  <p class="form-text mb-0">
+                    Call the REST API from a script with an
+                    <code>Authorization: Bearer &lt;token&gt;</code> header. A token carries your
+                    own permissions ({{ roleLabel(me.effective_role) }}).
+                  </p>
+                </div>
+                @if (!showPatForm()) {
+                  <button type="button" class="btn btn-sm btn-primary" (click)="startCreatePat()">
+                    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
+                    New token
+                  </button>
+                }
+              </div>
+
+              @if (patsError(); as msg) {
+                <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+              }
+              @if (newPat(); as created) {
+                <div class="alert alert-success" role="alert">
+                  <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                    <div class="fw-semibold">
+                      <i class="bi bi-check-circle me-1" aria-hidden="true"></i>
+                      Token "{{ created.name }}" created
+                    </div>
                     <button
                       type="button"
-                      class="btn btn-sm btn-outline-danger"
-                      [disabled]="revokingPatId() === pat.id"
-                      (click)="revokePat(pat)"
-                      [attr.aria-label]="'Revoke ' + pat.name"
+                      class="btn btn-sm btn-outline-secondary"
+                      (click)="dismissNewPat()"
                     >
-                      @if (revokingPatId() === pat.id) {
-                      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                      } @else {
-                      <i class="bi bi-trash" aria-hidden="true"></i>
-                      }
+                      Dismiss
                     </button>
-                  </td>
-                </tr>
-                }
-              </tbody>
-            </table>
+                  </div>
+                  <div class="small mb-2">
+                    Copy it now: the token is shown only once and cannot be recovered.
+                  </div>
+
+                  <div class="d-flex align-items-start gap-2">
+                    <div class="flex-grow-1 overflow-hidden">
+                      <code class="d-block text-break user-select-all">{{ created.token }}</code>
+                    </div>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-success flex-shrink-0"
+                      (click)="copySecret()"
+                      [disabled]="copiedSecret()"
+                    >
+                      <i
+                        class="bi me-1"
+                        [class.bi-clipboard]="!copiedSecret()"
+                        [class.bi-clipboard-check]="copiedSecret()"
+                        aria-hidden="true"
+                      ></i>
+                      {{ copiedSecret() ? 'Copied' : 'Copy' }}
+                    </button>
+                  </div>
+                </div>
+              }
+              @if (showPatForm()) {
+                <form
+                  class="row g-2 align-items-end mb-3"
+                  (submit)="createPat(); $event.preventDefault()"
+                  novalidate
+                >
+                  <div class="col-12 col-md-5">
+                    <label for="patName" class="form-label small mb-1">Name *</label>
+                    <input
+                      id="patName"
+                      type="text"
+                      autocomplete="off"
+                      placeholder="Backup script"
+                      class="form-control form-control-sm"
+                      [formField]="patForm.name"
+                    />
+                  </div>
+                  <div class="col-12 col-md-3">
+                    <label for="patExpiry" class="form-label small mb-1">Expiration</label>
+                    <select
+                      id="patExpiry"
+                      class="form-select form-select-sm"
+                      (change)="onExpiryChange($event)"
+                    >
+                      @for (option of expiryOptions; track option.label) {
+                        <option [value]="option.days ?? ''">{{ option.label }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="col-12 col-md-4 d-flex gap-2">
+                    <button
+                      type="submit"
+                      class="btn btn-sm btn-primary"
+                      [disabled]="creatingPat() || patForm().invalid()"
+                    >
+                      @if (creatingPat()) {
+                        <span
+                          class="spinner-border spinner-border-sm me-1"
+                          aria-hidden="true"
+                        ></span>
+                      }
+                      Create token
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-secondary"
+                      (click)="cancelCreatePat()"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                  @if (patFormError(); as msg) {
+                    <div class="col-12">
+                      <div class="text-danger small">{{ msg }}</div>
+                    </div>
+                  }
+                </form>
+              }
+              @if (loadingPats()) {
+                <div class="text-center text-body-secondary py-3">
+                  <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                  Loading tokens…
+                </div>
+              } @else if (pats().length === 0) {
+                <p class="text-body-secondary small mb-0">
+                  You have no access token yet. Create one to call the API without signing in.
+                </p>
+              } @else {
+                <app-table-search
+                  class="mb-2"
+                  label="Search tokens"
+                  [(query)]="patQuery"
+                  [shown]="visiblePats().length"
+                  [total]="pats().length"
+                >
+                  <select
+                    class="form-select form-select-sm w-auto"
+                    aria-label="Filter by state"
+                    [value]="patStateFilter()"
+                    (change)="onPatStateFilter($event)"
+                  >
+                    <option value="">All tokens</option>
+                    <option value="valid">Valid</option>
+                    <option value="expired">Expired</option>
+                  </select>
+                </app-table-search>
+                <div class="table-responsive">
+                  <table class="table table-sm align-middle mb-0">
+                    <thead>
+                      <tr class="small text-body-secondary">
+                        <th scope="col" [attr.aria-sort]="patSort.aria('name')">
+                          <app-sort-header [sort]="patSort" column="name">Name</app-sort-header>
+                        </th>
+                        <th scope="col">Token</th>
+                        <th scope="col" [attr.aria-sort]="patSort.aria('created')">
+                          <app-sort-header [sort]="patSort" column="created"
+                            >Created</app-sort-header
+                          >
+                        </th>
+                        <th scope="col" [attr.aria-sort]="patSort.aria('expires')">
+                          <app-sort-header [sort]="patSort" column="expires"
+                            >Expires</app-sort-header
+                          >
+                        </th>
+                        <th scope="col" [attr.aria-sort]="patSort.aria('last_used')">
+                          <app-sort-header [sort]="patSort" column="last_used"
+                            >Last used</app-sort-header
+                          >
+                        </th>
+                        <th scope="col" class="text-end">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (pat of visiblePats(); track pat.id) {
+                        <tr [class.opacity-50]="isExpired(pat)">
+                          <td class="fw-medium text-truncate">{{ pat.name }}</td>
+                          <td>
+                            <code class="small">{{ pat.token_hint }}</code>
+                          </td>
+                          <td class="small">{{ pat.created_at | date: 'short' }}</td>
+                          <td class="small">
+                            @if (pat.expires_at) {
+                              @if (isExpired(pat)) {
+                                <span class="badge text-bg-danger">Expired</span>
+                              } @else {
+                                {{ pat.expires_at | date: 'short' }}
+                              }
+                            } @else {
+                              <span class="text-body-secondary">Never</span>
+                            }
+                          </td>
+                          <td class="small">
+                            {{ pat.last_used_at ? (pat.last_used_at | date: 'short') : 'Never' }}
+                          </td>
+                          <td class="text-end">
+                            <button
+                              type="button"
+                              class="btn btn-sm btn-outline-danger"
+                              [disabled]="revokingPatId() === pat.id"
+                              (click)="revokePat(pat)"
+                              [attr.aria-label]="'Revoke ' + pat.name"
+                            >
+                              @if (revokingPatId() === pat.id) {
+                                <span
+                                  class="spinner-border spinner-border-sm"
+                                  aria-hidden="true"
+                                ></span>
+                              } @else {
+                                <i class="bi bi-trash" aria-hidden="true"></i>
+                              }
+                            </button>
+                          </td>
+                        </tr>
+                      } @empty {
+                        <tr>
+                          <td colspan="6" class="text-center text-body-secondary small py-3">
+                            No token matches.
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            </div>
           </div>
-          }
         </div>
-      </div>
+      }
     </div>
-    }
-  </div>
   }
 </main>

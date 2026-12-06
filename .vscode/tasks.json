@@ -24,7 +24,7 @@
     },
     {
       "type": "shell",
-      "command": "python3 -m venv .venv-docs 2>/dev/null; .venv-docs/bin/pip install -q -r docs/requirements.txt && .venv-docs/bin/mkdocs serve -a 0.0.0.0:8001",
+      "command": "uv run --extra docs mkdocs serve -a 0.0.0.0:8001",
       "options": {
         "cwd": "${workspaceFolder}"
       },

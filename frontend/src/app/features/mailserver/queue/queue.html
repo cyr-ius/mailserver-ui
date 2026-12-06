@@ -21,8 +21,9 @@
         [disabled]="flushing() || queue().length === 0"
       >
         @if (flushing()) {
-        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-        } Flush
+          <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+        }
+        Flush
       </button>
       <button
         type="button"
@@ -41,64 +42,100 @@
   </p>
 
   @if (success(); as msg) {
-  <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
-  } @if (error(); as msg) {
-  <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
-  } @if (countEntries().length > 0) {
-  <div class="mb-3">
-    @for (entry of countEntries(); track entry[0]) {
-    <span class="badge text-bg-light me-1">{{ entry[0] }}: {{ entry[1] }}</span>
-    }
-  </div>
-  } @if (loading()) {
-  <div class="text-center text-body-secondary py-5">
-    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-    Loading the queue…
-  </div>
+    <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
+  }
+  @if (error(); as msg) {
+    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+  }
+  @if (countEntries().length > 0) {
+    <div class="mb-3">
+      @for (entry of countEntries(); track entry[0]) {
+        <span class="badge text-bg-light me-1">{{ entry[0] }}: {{ entry[1] }}</span>
+      }
+    </div>
+  }
+  @if (loading()) {
+    <div class="text-center text-body-secondary py-5">
+      <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+      Loading the queue…
+    </div>
   } @else if (queue().length === 0) {
-  <div class="text-center text-body-secondary py-4">The mail queue is empty.</div>
+    <div class="text-center text-body-secondary py-4">The mail queue is empty.</div>
   } @else {
-  <div class="table-responsive">
-    <table class="table align-middle">
-      <thead>
-        <tr>
-          <th scope="col">Queue ID</th>
-          <th scope="col">Sender</th>
-          <th scope="col">Recipients</th>
-          <th scope="col">Arrived</th>
-          <th scope="col">Reason</th>
-          <th scope="col" class="text-end">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (message of queue(); track message.queue_id) {
-        <tr>
-          <td class="font-monospace">
-            {{ message.queue_id }}
-            <span class="badge text-bg-light ms-1">{{ message.queue_name }}</span>
-          </td>
-          <td class="font-monospace">{{ message.sender }}</td>
-          <td class="font-monospace">{{ message.recipients.join(', ') }}</td>
-          <td>{{ message.arrival_time }}</td>
-          <td class="text-body-secondary small">{{ message.delay_reason }}</td>
-          <td class="text-end">
-            <button
-              type="button"
-              class="btn btn-sm btn-outline-danger"
-              (click)="onDelete(message)"
-              [disabled]="deletingQueueId() === message.queue_id"
-            >
-              @if (deletingQueueId() === message.queue_id) {
-              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-              } @else {
-              <i class="bi bi-trash" aria-hidden="true"></i>
-              }
-            </button>
-          </td>
-        </tr>
+    <app-table-search
+      class="mb-2"
+      label="Search the queue"
+      [(query)]="query"
+      [shown]="visibleQueue().length"
+      [total]="queue().length"
+    >
+      <select
+        class="form-select form-select-sm w-auto"
+        aria-label="Filter by queue"
+        [value]="queueFilter()"
+        (change)="onQueueFilter($event)"
+      >
+        <option value="">All queues</option>
+        @for (name of queueNames(); track name) {
+          <option [value]="name">{{ name }}</option>
         }
-      </tbody>
-    </table>
-  </div>
+      </select>
+    </app-table-search>
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th scope="col" [attr.aria-sort]="sort.aria('queue_id')">
+              <app-sort-header [sort]="sort" column="queue_id">Queue ID</app-sort-header>
+            </th>
+            <th scope="col" [attr.aria-sort]="sort.aria('sender')">
+              <app-sort-header [sort]="sort" column="sender">Sender</app-sort-header>
+            </th>
+            <th scope="col" [attr.aria-sort]="sort.aria('recipients')">
+              <app-sort-header [sort]="sort" column="recipients">Recipients</app-sort-header>
+            </th>
+            <th scope="col" [attr.aria-sort]="sort.aria('arrived')">
+              <app-sort-header [sort]="sort" column="arrived">Arrived</app-sort-header>
+            </th>
+            <th scope="col" [attr.aria-sort]="sort.aria('reason')">
+              <app-sort-header [sort]="sort" column="reason">Reason</app-sort-header>
+            </th>
+            <th scope="col" class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (message of visibleQueue(); track message.queue_id) {
+            <tr>
+              <td class="font-monospace">
+                {{ message.queue_id }}
+                <span class="badge text-bg-light ms-1">{{ message.queue_name }}</span>
+              </td>
+              <td class="font-monospace">{{ message.sender }}</td>
+              <td class="font-monospace">{{ message.recipients.join(', ') }}</td>
+              <td>{{ message.arrival_time }}</td>
+              <td class="text-body-secondary small">{{ message.delay_reason }}</td>
+              <td class="text-end">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger"
+                  (click)="onDelete(message)"
+                  [disabled]="deletingQueueId() === message.queue_id"
+                >
+                  @if (deletingQueueId() === message.queue_id) {
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                  } @else {
+                    <i class="bi bi-trash" aria-hidden="true"></i>
+                  }
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="text-center text-body-secondary py-4">No message matches.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
   }
 </main>

@@ -13,7 +13,7 @@
   </p>
 
   @if (error(); as msg) {
-  <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
   }
 
   <div class="card shadow-sm mb-4">
@@ -47,57 +47,59 @@
   </div>
 
   @if (loading()) {
-  <div class="text-center text-body-secondary py-5">
-    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-    Loading DNS records…
-  </div>
-  } @else if (records().length === 0) {
-  <div class="text-center text-body-secondary py-4">
-    No hosted domain yet. Create a mailbox to get its records.
-  </div>
-  } @else { @for (entry of records(); track entry.domain) {
-  <div class="card shadow-sm mb-3">
-    <div class="card-body">
-      <h2 class="h6 mb-3">{{ entry.domain }}</h2>
-      <div class="table-responsive">
-        <table class="table align-middle mb-0">
-          <thead>
-            <tr>
-              <th scope="col">Name</th>
-              <th scope="col" style="width: 1%">Type</th>
-              <th scope="col">Value</th>
-              <th scope="col" class="text-end" style="width: 1%"></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (record of entry.records; track record.name + record.type + record.value) {
-            <tr>
-              <td class="font-monospace">{{ record.name }}</td>
-              <td>
-                <span class="badge text-bg-light">{{ record.type }}</span>
-                @if (!record.suggested) {
-                <span class="badge text-bg-success ms-1">DKIM</span>
-                }
-              </td>
-              <td>
-                <code class="record-value">{{ record.value }}</code>
-              </td>
-              <td class="text-end">
-                <button
-                  type="button"
-                  class="btn btn-sm btn-outline-secondary"
-                  (click)="copy(record.value)"
-                  title="Copy value"
-                >
-                  <i class="bi bi-clipboard" aria-hidden="true"></i>
-                </button>
-              </td>
-            </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+    <div class="text-center text-body-secondary py-5">
+      <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+      Loading DNS records…
     </div>
-  </div>
-  } }
+  } @else if (records().length === 0) {
+    <div class="text-center text-body-secondary py-4">
+      No hosted domain yet. Create a mailbox to get its records.
+    </div>
+  } @else {
+    @for (entry of records(); track entry.domain) {
+      <div class="card shadow-sm mb-3">
+        <div class="card-body">
+          <h2 class="h6 mb-3">{{ entry.domain }}</h2>
+          <div class="table-responsive">
+            <table class="table align-middle mb-0">
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col" style="width: 1%">Type</th>
+                  <th scope="col">Value</th>
+                  <th scope="col" class="text-end" style="width: 1%"></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (record of entry.records; track record.name + record.type + record.value) {
+                  <tr>
+                    <td class="font-monospace">{{ record.name }}</td>
+                    <td>
+                      <span class="badge text-bg-light">{{ record.type }}</span>
+                      @if (!record.suggested) {
+                        <span class="badge text-bg-success ms-1">DKIM</span>
+                      }
+                    </td>
+                    <td>
+                      <code class="record-value">{{ record.value }}</code>
+                    </td>
+                    <td class="text-end">
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-secondary"
+                        (click)="copy(record.value)"
+                        title="Copy value"
+                      >
+                        <i class="bi bi-clipboard" aria-hidden="true"></i>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    }
+  }
 </main>

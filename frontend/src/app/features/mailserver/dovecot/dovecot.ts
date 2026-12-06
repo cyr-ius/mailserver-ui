@@ -1,14 +1,17 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 
 import { MailserverService } from '../../../core/mailserver.service';
 import { DovecotMaster } from '../../../core/mailserver.models';
 import { mailserverErrorMessage } from '../mailserver.utils';
+import { SortHeader } from '../../../shared/sort-header/sort-header';
+import { TableSearch } from '../../../shared/table-search/table-search';
+import { TableSort, compareText, matchesQuery } from '../../../shared/table-sort';
 
 /** Dovecot master accounts and the raw dovecot.cf override. */
 @Component({
   selector: 'app-mailserver-dovecot',
-  imports: [FormField],
+  imports: [FormField, SortHeader, TableSearch],
   templateUrl: './dovecot.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -16,6 +19,19 @@ export class Dovecot {
   private readonly mailserver = inject(MailserverService);
 
   protected readonly masters = signal<DovecotMaster[]>([]);
+  protected readonly masterQuery = signal('');
+  protected readonly masterSort = new TableSort<'name'>({
+    key: 'dovecot-masters',
+    columns: ['name'],
+    column: 'name',
+  });
+  /** A master account has a name only: there is nothing to filter on but the search. */
+  protected readonly visibleMasters = computed(() =>
+    this.masterSort.apply(
+      this.masters().filter((m) => matchesQuery(this.masterQuery(), m.name)),
+      (_, a, b) => compareText(a.name, b.name),
+    ),
+  );
   protected readonly config = signal('');
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);

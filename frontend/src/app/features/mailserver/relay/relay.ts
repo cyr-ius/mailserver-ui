@@ -1,14 +1,33 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 
 import { MailserverService } from '../../../core/mailserver.service';
 import { RelayExclusion, RelayHost } from '../../../core/mailserver.models';
 import { mailserverErrorMessage } from '../mailserver.utils';
+import { SortHeader } from '../../../shared/sort-header/sort-header';
+import { TableSearch } from '../../../shared/table-search/table-search';
+import { TableSort, compareText, matchesQuery } from '../../../shared/table-sort';
+
+type RelayColumn = 'sender' | 'relay' | 'auth';
+
+/** Compare two relays on a column, ascending. Relays without credentials sort first. */
+function compareRelays(column: RelayColumn, a: RelayHost, b: RelayHost): number {
+  switch (column) {
+    case 'sender':
+      return compareText(a.sender, b.sender);
+    case 'relay':
+      return compareText(a.host, b.host) || a.port - b.port;
+    case 'auth':
+      return (
+        Number(a.has_credentials) - Number(b.has_credentials) || compareText(a.username, b.username)
+      );
+  }
+}
 
 /** Outgoing mail routed through an external smarthost, per sender domain. */
 @Component({
   selector: 'app-mailserver-relay',
-  imports: [FormField],
+  imports: [FormField, SortHeader, TableSearch],
   templateUrl: './relay.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -16,6 +35,22 @@ export class Relay {
   private readonly mailserver = inject(MailserverService);
 
   protected readonly relays = signal<RelayHost[]>([]);
+  protected readonly relayQuery = signal('');
+  protected readonly authFilter = signal<'' | 'auth' | 'none'>('');
+  protected readonly relaySort = new TableSort<RelayColumn>({
+    key: 'smtp-relays',
+    columns: ['sender', 'relay', 'auth'],
+    column: 'sender',
+  });
+  protected readonly visibleRelays = computed(() => {
+    const auth = this.authFilter();
+    const rows = this.relays().filter(
+      (r) =>
+        (!auth || r.has_credentials === (auth === 'auth')) &&
+        matchesQuery(this.relayQuery(), r.sender, `${r.host}:${r.port}`, r.username),
+    );
+    return this.relaySort.apply(rows, compareRelays);
+  });
   protected readonly exclusions = signal<RelayExclusion[]>([]);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -156,5 +191,9 @@ export class Relay {
     } finally {
       this.deletingExclusion.set(null);
     }
+  }
+
+  protected onAuthFilter(event: Event): void {
+    this.authFilter.set((event.target as HTMLSelectElement).value as '' | 'auth' | 'none');
   }
 }

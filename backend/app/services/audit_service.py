@@ -14,12 +14,10 @@ is worse and leaves the client with a wrong answer.
 import logging
 from datetime import UTC, datetime, timedelta
 
-from fastapi import Request
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from ..client_ip import get_client_ip
 from ..models.audit_models import AuditCategory, AuditLog, AuditStatus
 from ..services import mail_service, settings_service
 
@@ -38,12 +36,13 @@ async def record(
     target: str = "",
     status: AuditStatus = "success",
     detail: str = "",
-    request: Request | None = None,
+    ip: str | None = None,
 ) -> None:
     """Append one entry to the audit trail and notify the mail connector.
 
     ``detail`` is free-form context (what changed, why it was rejected). It must
-    never carry a secret: record the fact, not the value.
+    never carry a secret: record the fact, not the value. ``ip`` is the client
+    address, resolved by the caller (the service knows nothing of HTTP).
     """
     entry = AuditLog(
         actor=actor or "anonymous",
@@ -52,7 +51,7 @@ async def record(
         target=target,
         status=status,
         detail=detail[:2000],
-        ip=get_client_ip(request) or "" if request is not None else "",
+        ip=ip or "",
     )
     try:
         session.add(entry)
@@ -75,6 +74,27 @@ async def record(
 # ── Queries ──────────────────────────────────────────────────────────────────
 
 
+# Columns the audit list can be sorted on, by the name the API exposes. A fixed
+# map keeps the client from ordering on an arbitrary column.
+SORT_COLUMNS = {
+    "time": AuditLog.created_at,
+    "actor": AuditLog.actor,
+    "action": AuditLog.action,
+    "target": AuditLog.target,
+    "status": AuditLog.status,
+    "ip": AuditLog.ip,
+}
+
+# Fields the free-text search looks into.
+_SEARCH_COLUMNS = (AuditLog.actor, AuditLog.action, AuditLog.target, AuditLog.detail, AuditLog.ip)
+
+
+def _like_pattern(text: str) -> str:
+    """Return a LIKE pattern matching ``text`` anywhere, its wildcards taken literally."""
+    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
 async def list_entries(
     session: AsyncSession,
     *,
@@ -82,11 +102,24 @@ async def list_entries(
     action: str = "",
     category: str = "",
     status: str = "",
+    search: str = "",
+    sort: str = "time",
+    descending: bool = True,
     limit: int = 50,
     offset: int = 0,
 ) -> tuple[list[AuditLog], int]:
-    """Return a page of entries, newest first, plus the total matching the filters."""
+    """Return a page of entries, plus the total matching the filters.
+
+    ``search`` matches the actor, action, target, detail or address, case
+    ignored. ``sort`` names a key of :data:`SORT_COLUMNS`; an unknown name sorts
+    by time. Entries are newest first by default, and ties keep that order.
+    """
     filters = []
+    if search.strip():
+        pattern = _like_pattern(search.strip())
+        filters.append(
+            or_(*(col(column).ilike(pattern, escape="\\") for column in _SEARCH_COLUMNS))
+        )
     if actor:
         filters.append(col(AuditLog.actor) == actor)
     if action:
@@ -102,11 +135,16 @@ async def list_entries(
         total_statement = total_statement.where(condition)
         page_statement = page_statement.where(condition)
 
+    sort_column = col(SORT_COLUMNS.get(sort, AuditLog.created_at))
+    sort_order = sort_column.desc() if descending else sort_column.asc()
+
     total_result = await session.exec(total_statement)
     total = total_result.one()
     entries_result = await session.exec(
         page_statement.order_by(
-            col(AuditLog.created_at).desc(), col(AuditLog.id).desc()
+            sort_order,
+            col(AuditLog.created_at).desc(),
+            col(AuditLog.id).desc(),
         )
         .offset(max(offset, 0))
         .limit(min(max(limit, 1), MAX_PAGE_SIZE))
@@ -120,15 +158,11 @@ async def purge(session: AsyncSession, retention_days: int) -> int:
     if retention_days <= 0:
         return 0
     cutoff = datetime.now(UTC) - timedelta(days=retention_days)
-    result = await session.exec(
-        select(AuditLog).where(col(AuditLog.created_at) < cutoff)
-    )
+    result = await session.exec(select(AuditLog).where(col(AuditLog.created_at) < cutoff))
     stale = result.all()
     for entry in stale:
         await session.delete(entry)
     await session.commit()
     if stale:
-        logger.info(
-            "Purged %d audit entries older than %d days", len(stale), retention_days
-        )
+        logger.info("Purged %d audit entries older than %d days", len(stale), retention_days)
     return len(stale)

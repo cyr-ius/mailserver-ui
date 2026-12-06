@@ -17,10 +17,10 @@
       aria-hidden="true"
     ></i>
     @if (count() > 0) {
-    <span class="badge rounded-pill bg-danger position-absolute pending-actions-badge">
-      {{ count() > 99 ? '99+' : count() }}
-      <span class="visually-hidden">pending actions</span>
-    </span>
+      <span class="badge rounded-pill bg-danger position-absolute pending-actions-badge">
+        {{ count() > 99 ? '99+' : count() }}
+        <span class="visually-hidden">pending actions</span>
+      </span>
     }
   </button>
 
@@ -28,62 +28,64 @@
     <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
       <h6 class="dropdown-header p-0 m-0">Pending actions</h6>
       @if (count() > 0) {
-      <button
-        type="button"
-        class="btn btn-link btn-sm p-0"
-        [disabled]="restarting()"
-        (click)="onDismissAll()"
-      >
-        Clear all
-      </button>
+        <button
+          type="button"
+          class="btn btn-link btn-sm p-0"
+          [disabled]="restarting()"
+          (click)="onDismissAll()"
+        >
+          Clear all
+        </button>
       }
     </div>
 
     @if (count() === 0) {
-    <div class="px-3 py-3 text-body-secondary small">
-      No pending action. Everything is up to date.
-    </div>
+      <div class="px-3 py-3 text-body-secondary small">
+        No pending action. Everything is up to date.
+      </div>
     } @else {
-    <ul class="list-unstyled m-0 pending-actions-list">
-      @for (item of items(); track item.key) {
-      <li class="px-3 py-2 border-bottom pending-actions-item">
-        <div class="d-flex align-items-start gap-2">
-          <i class="bi bi-arrow-repeat text-warning mt-1" aria-hidden="true"></i>
-          <div class="flex-fill">
-            <div class="fw-semibold small">{{ item.title }}</div>
-            <div class="text-body-secondary small">{{ item.updated_at | date: 'short' }}</div>
-          </div>
-          <button
-            type="button"
-            class="btn btn-sm p-0 text-body-secondary"
-            aria-label="Dismiss"
-            title="Dismiss"
-            [disabled]="restarting()"
-            (click)="onDismiss(item.key)"
-          >
-            <i class="bi bi-x-lg" aria-hidden="true"></i>
-          </button>
-        </div>
-      </li>
-      }
-    </ul>
-    <div class="px-3 py-2 border-top">
-      @if (restartError(); as err) {
-      <div class="text-danger small mb-2">{{ err }}</div>
-      }
-      <button
-        type="button"
-        class="btn btn-sm btn-warning w-100"
-        [disabled]="restarting()"
-        (click)="onRestart()"
-      >
-        @if (restarting()) {
-        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-        Restarting… } @else {
-        <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>
-        Restart mailserver now }
-      </button>
-    </div>
+      <ul class="list-unstyled m-0 pending-actions-list">
+        @for (item of items(); track item.key) {
+          <li class="px-3 py-2 border-bottom pending-actions-item">
+            <div class="d-flex align-items-start gap-2">
+              <i class="bi bi-arrow-repeat text-warning mt-1" aria-hidden="true"></i>
+              <div class="flex-fill">
+                <div class="fw-semibold small">{{ item.title }}</div>
+                <div class="text-body-secondary small">{{ item.updated_at | date: 'short' }}</div>
+              </div>
+              <button
+                type="button"
+                class="btn btn-sm p-0 text-body-secondary"
+                aria-label="Dismiss"
+                title="Dismiss"
+                [disabled]="restarting()"
+                (click)="onDismiss(item.key)"
+              >
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+      <div class="px-3 py-2 border-top">
+        @if (restartError(); as err) {
+          <div class="text-danger small mb-2">{{ err }}</div>
+        }
+        <button
+          type="button"
+          class="btn btn-sm btn-warning w-100"
+          [disabled]="restarting()"
+          (click)="onRestart()"
+        >
+          @if (restarting()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+            Restarting…
+          } @else {
+            <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>
+            Restart mailserver now
+          }
+        </button>
+      </div>
     }
   </div>
 </div>

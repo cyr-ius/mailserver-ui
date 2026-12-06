@@ -1,0 +1,37 @@
+/* Covers the shell and the session dialog: nothing behind it can work. */
+.backend-unavailable {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: var(--app-canvas);
+}
+
+.backend-unavailable-card {
+  max-width: 28rem;
+  width: 100%;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-lg);
+  box-shadow: var(--app-shadow-lg);
+}
+
+.backend-unavailable-icon {
+  font-size: 3rem;
+}
+
+.backend-unavailable-spin {
+  display: inline-block;
+  animation: backend-unavailable-spin 0.8s linear infinite;
+}
+
+@keyframes backend-unavailable-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backend-unavailable-spin {
+    animation: none;
+  }
+}

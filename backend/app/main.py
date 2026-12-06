@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from .config import settings
-from .database import create_db_and_tables, engine
+from .database import engine, migrate_database
 from .exceptions import BaseAPIException
 from .routers import (
     audit,
@@ -28,7 +28,7 @@ from .routers import (
     users,
 )
 from .routers import settings as settings_router
-from .security import RateLimitMiddleware, SecurityHeadersMiddleware
+from .security import CsrfMiddleware, RateLimitMiddleware, SecurityHeadersMiddleware
 from .services import audit_service, user_service
 from .utils import resolve_safe_path
 
@@ -42,7 +42,7 @@ logging.basicConfig(
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Initialise the database, seed the default admin and trim the audit trail."""
-    await create_db_and_tables()
+    await migrate_database()
     async with AsyncSession(engine, expire_on_commit=False) as session:
         await user_service.ensure_default_admin(session)
         await audit_service.purge(session, settings.audit_retention_days)
@@ -62,9 +62,7 @@ app = FastAPI(
 
 # ── Exception handlers ────────────────────────────────────────────────────────
 @app.exception_handler(BaseAPIException)
-async def api_exception_handler(
-    request: Request, exc: BaseAPIException
-) -> JSONResponse:
+async def api_exception_handler(request: Request, exc: BaseAPIException) -> JSONResponse:
     """Turn typed application exceptions into consistent JSON error responses."""
     return JSONResponse(
         status_code=exc.status_code,
@@ -75,15 +73,20 @@ async def api_exception_handler(
 
 # ── Middleware ───────────────────────────────────────────────────────────────
 app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(
+    CsrfMiddleware,
+    session_cookie=settings.auth_cookie_name,
+    login_path=settings.rate_limit_auth_path,
+)
 if settings.rate_limit_enabled:
     # Added last → outermost: throttled requests are rejected before any work.
     app.add_middleware(
         RateLimitMiddleware,
         max_requests=settings.rate_limit_max_requests,
         window_seconds=settings.rate_limit_window_seconds,
-        login_max_attempts=settings.rate_limit_login_max_attempts,
-        login_window_seconds=settings.rate_limit_login_window_seconds,
-        login_path=settings.rate_limit_login_path,
+        login_max_attempts=settings.rate_limit_auth_max_requests,
+        login_window_seconds=settings.rate_limit_auth_window_seconds,
+        login_path=settings.rate_limit_auth_path,
     )
 
 # ── API routers ───────────────────────────────────────────────────────────────
@@ -104,6 +107,7 @@ app.mount("/api/static", StaticFiles(directory=static_dir), name="static")
 
 @app.get("/api/docs", include_in_schema=False)
 async def swagger_ui() -> HTMLResponse:
+    """Serve Swagger UI from local assets, or 404 when Swagger is disabled."""
     if not settings.swagger_enabled:
         raise HTTPException(status_code=404, detail="Not Found")
     return get_swagger_ui_html(
@@ -117,6 +121,7 @@ async def swagger_ui() -> HTMLResponse:
 
 @app.get("/api/health")
 async def health() -> dict[str, str]:
+    """Report that the backend is up, without authentication."""
     return {"status": "healthy", "app": app.title, "version": app.version}
 
 
@@ -133,8 +138,8 @@ async def serve_spa(full_path: str) -> FileResponse:
     """
 
     # Resolve once at module load — avoids repeated filesystem calls per request.
-    project_root = Path(__file__).resolve().parents[2]
-    frontend_dist = (project_root / "frontend").resolve()
+    project_root = Path(__file__).resolve().parent
+    frontend_dist = (project_root / "webui").resolve()
     frontend_index = frontend_dist / "index.html"
 
     if not frontend_index.is_file():

@@ -15,9 +15,10 @@
   </p>
 
   @if (success(); as msg) {
-  <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
-  } @if (error(); as msg) {
-  <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
+  }
+  @if (error(); as msg) {
+    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
   }
 
   <div class="btn-group btn-group-sm mb-3" role="group" aria-label="Sieve scope">
@@ -42,35 +43,36 @@
   </div>
 
   @if (loading()) {
-  <div class="text-center text-body-secondary py-5">
-    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-    Loading the Sieve script…
-  </div>
+    <div class="text-center text-body-secondary py-5">
+      <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+      Loading the Sieve script…
+    </div>
   } @else {
-  <div class="card shadow-sm">
-    <div class="card-body">
-      <textarea
-        class="form-control font-monospace"
-        rows="14"
-        spellcheck="false"
-        aria-label="Global Sieve script"
-        placeholder='require ["fileinto"];&#10;if header :contains "X-Spam-Flag" "YES" {&#10;  fileinto "Junk";&#10;}'
-        [value]="content()"
-        (input)="onContent($event)"
-      ></textarea>
-      <div class="d-flex justify-content-end mt-3">
-        <button
-          type="button"
-          class="btn btn-sm btn-primary"
-          (click)="onSave()"
-          [disabled]="saving()"
-        >
-          @if (saving()) {
-          <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-          } Save script
-        </button>
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <textarea
+          class="form-control font-monospace"
+          rows="14"
+          spellcheck="false"
+          aria-label="Global Sieve script"
+          placeholder='require ["fileinto"];&#10;if header :contains "X-Spam-Flag" "YES" {&#10;  fileinto "Junk";&#10;}'
+          [value]="content()"
+          (input)="onContent($event)"
+        ></textarea>
+        <div class="d-flex justify-content-end mt-3">
+          <button
+            type="button"
+            class="btn btn-sm btn-primary"
+            (click)="onSave()"
+            [disabled]="saving()"
+          >
+            @if (saving()) {
+              <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+            }
+            Save script
+          </button>
+        </div>
       </div>
     </div>
-  </div>
   }
 </main>
