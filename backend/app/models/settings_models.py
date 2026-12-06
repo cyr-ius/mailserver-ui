@@ -11,6 +11,10 @@ from datetime import UTC, datetime
 
 from sqlmodel import Field, SQLModel
 
+# Upper bounds of the editable fields (the request schemas enforce them).
+_URL_MAX = 2048
+_NAME_MAX = 255
+
 # Fixed primary key of the OIDC settings singleton row.
 OIDC_SETTINGS_ID = 1
 
@@ -31,7 +35,8 @@ class OidcSettingsBase(SQLModel):
     client_id: str = ""
     redirect_uri: str = ""
     post_logout_redirect_uri: str = ""
-    response_type: str = "code"
+    # No ``response_type``: the flow is always the authorization code flow with
+    # PKCE, and is not configurable.
     scope: str = "openid profile email groups"
 
     # Disable local username/password login and force SSO.
@@ -76,4 +81,13 @@ class OidcSettingsUpdate(OidcSettingsBase):
     ``None``/empty to keep the stored secret unchanged.
     """
 
-    client_secret: str | None = None
+    issuer: str = Field(default="", max_length=_URL_MAX)
+    client_id: str = Field(default="", max_length=_NAME_MAX)
+    redirect_uri: str = Field(default="", max_length=_URL_MAX)
+    post_logout_redirect_uri: str = Field(default="", max_length=_URL_MAX)
+    scope: str = Field(default="openid profile email groups", max_length=1024)
+    admin_group_claim: str = Field(default="", max_length=_NAME_MAX)
+    admin_group: str = Field(default="", max_length=_NAME_MAX)
+    manager_group_claim: str = Field(default="", max_length=_NAME_MAX)
+    manager_group: str = Field(default="", max_length=_NAME_MAX)
+    client_secret: str | None = Field(default=None, max_length=4096)

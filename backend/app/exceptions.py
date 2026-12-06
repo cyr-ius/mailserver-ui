@@ -6,7 +6,12 @@ in ``main.py``) turns them into JSON responses, keeping status codes and error
 shapes consistent and never leaking internals to the client.
 """
 
-from fastapi import status
+import logging
+
+from fastapi import Request, status
+from fastapi.responses import JSONResponse
+
+logger = logging.getLogger(__name__)
 
 
 class BaseAPIException(Exception):  # noqa: N818
@@ -74,3 +79,26 @@ class BadGatewayException(BaseAPIException):
     def __init__(self, detail: str = "Upstream service unavailable") -> None:
         """Build a 502 error with the given detail."""
         super().__init__(status.HTTP_502_BAD_GATEWAY, detail)
+
+
+# ── Handlers (registered in main.py) ─────────────────────────────────────────
+
+
+async def api_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Turn a typed application exception into its JSON error response."""
+    if not isinstance(exc, BaseAPIException):  # registered for this class only
+        raise exc
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.detail},
+        headers=exc.headers,
+    )
+
+
+async def unexpected_error_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Log an unexpected error with its trace and return a neutral message.
+
+    Neither the exception message nor the trace reaches the client.
+    """
+    logger.error("Unhandled error on %s %s", request.method, request.url.path, exc_info=exc)
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})

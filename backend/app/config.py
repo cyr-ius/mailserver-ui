@@ -7,6 +7,7 @@ Every setting is read from the environment (or the ``.env`` file) through
 import logging
 import os
 import secrets
+import time
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -20,17 +21,35 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_DATA_DIR = Path("/var/lib/mailserver-ui")
 DATABASE_FILENAME = "mailserver-ui.db"
-FRONTEND_DIR = Path("/app/ui").resolve()
-INDEX_HTML = FRONTEND_DIR / "index.html"
 DEFAULT_TIMEOUT: float = 10.0
 MAILSERVER_CONFIG_DIR = "/tmp/docker-mailserver"
 DOCKER_BINARY = "docker"
 SECRET_KEY_FILENAME = "secret_key"
+# How long a worker waits for the key another worker is writing.
+_SECRET_KEY_WAIT_S = 5.0
 
 
 def _open_0600(path: str, flags: int) -> int:
     """``open`` opener that creates files with 0600 permissions (owner-only)."""
     return os.open(path, flags, 0o600)
+
+
+def _read_key(path: Path) -> str:
+    """Return the key stored in ``path``, or an empty string when there is none."""
+    try:
+        return path.read_text(encoding="utf-8").strip()
+    except FileNotFoundError:
+        return ""
+
+
+def _wait_for_key(path: Path) -> str:
+    """Return the key another worker is writing to ``path``, once it is there."""
+    deadline = time.monotonic() + _SECRET_KEY_WAIT_S
+    while not (key := _read_key(path)):
+        if time.monotonic() > deadline:
+            raise RuntimeError(f"{path} exists but holds no key: delete it or set SECRET_KEY")
+        time.sleep(0.05)
+    return key
 
 
 # ── Settings ─────────────────────────────────────────────────────────────────
@@ -45,7 +64,10 @@ class Settings(BaseSettings):
 
     admin_username: str = "admin"
     app_version: str = "Development"
+    # Audit entries older than this many days are purged at startup (0: never).
     audit_retention_days: int = 0
+    # Only the most recent entries are kept at startup (0: no limit).
+    audit_max_events: int = 0
     auth_cookie_name: str = "pc_token"
     database_echo: bool = False
     # Persistent data (SQLite database, generated secret key).
@@ -112,7 +134,6 @@ class Settings(BaseSettings):
     oidc_client_secret: SecretStr = SecretStr("")
     oidc_redirect_uri: str = ""
     oidc_post_logout_redirect_uri: str = ""
-    oidc_response_type: str = "code"
     oidc_scope: str = "openid profile email groups"
     oidc_only: bool = False
     oidc_admin_group_claim: str = ""
@@ -159,6 +180,8 @@ class Settings(BaseSettings):
     rate_limit_login_max_attempts: int | None = Field(default=None, exclude=True, repr=False)
     rate_limit_login_window_seconds: int | None = Field(default=None, exclude=True, repr=False)
     rate_limit_login_path: str | None = Field(default=None, exclude=True, repr=False)
+    # Ignored: the flow is always the authorization code flow with PKCE.
+    oidc_response_type: str | None = Field(default=None, exclude=True, repr=False)
 
     # ── Internal helpers ─────────────────────────────────────────────────────────
 
@@ -182,6 +205,12 @@ class Settings(BaseSettings):
             logger.warning("%s is deprecated; use %s instead.", old.upper(), new.upper())
             if new not in self.model_fields_set:
                 setattr(self, new, value)
+
+        if self.oidc_response_type is not None:
+            logger.warning(
+                "OIDC_RESPONSE_TYPE is ignored: the flow is always the authorization code "
+                "flow with PKCE."
+            )
 
         if self.smtp_use_tls is not None or self.smtp_use_ssl is not None:
             logger.warning(
@@ -207,48 +236,44 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _ensure_secret_key(self) -> Settings:
-        """Generate and persist a random ``secret_key`` when none is provided.
+        """Read ``secret_key`` from ``secret_key_file``, generating it on first startup.
 
-        When ``SECRET_KEY`` is not set in the environment, a random key is read
-        from (or written to) ``secret_key_file`` so it stays stable across
-        restarts. This lets the app boot securely out of the box without a
-        hard-coded default, while keeping issued cookies/JWTs valid.
+        Every worker must sign with the same key. The first one creates the file
+        exclusively (``O_EXCL``, mode ``0600``); the others read it, waiting for
+        the key while it is being written. When the file can be neither read nor
+        created, startup stops: a key private to one worker would reject the
+        sessions issued by the others.
         """
         if self.secret_key is not None and self.secret_key.get_secret_value():
             return self
 
         key_file = self.secret_key_file or self.data_dir / SECRET_KEY_FILENAME
-        try:
-            existing = key_file.read_text(encoding="utf-8").strip()
-        except OSError:
-            existing = ""
-
-        if existing:
-            self.secret_key = SecretStr(existing)
-            return self
-
-        key = secrets.token_hex(32)
-        try:
-            key_file.parent.mkdir(parents=True, exist_ok=True)
-            # Create exclusively so concurrent workers don't clobber each other's
-            # key on first boot: whoever loses the race reads the winner's key.
-            with open(key_file, "x", encoding="utf-8", opener=_open_0600) as fh:
-                fh.write(key)
-            logger.warning(
-                "SECRET_KEY not set; generated a random one and persisted it to %s. "
-                "Set SECRET_KEY explicitly to control it.",
-                key_file,
-            )
-        except FileExistsError:
-            key = key_file.read_text(encoding="utf-8").strip()
-        except OSError:
-            # Read-only data dir: fall back to an ephemeral key so the app still
-            # boots. Sessions will not survive a restart until SECRET_KEY is set.
-            logger.warning(
-                "SECRET_KEY not set and %s is not writable; using an ephemeral "
-                "key. Sessions will be invalidated on restart — set SECRET_KEY.",
-                key_file,
-            )
+        key = _read_key(key_file)
+        if not key:
+            key = secrets.token_hex(32)
+            try:
+                key_file.parent.mkdir(parents=True, exist_ok=True)
+            except OSError as exc:
+                raise RuntimeError(
+                    f"SECRET_KEY is not set and {key_file.parent} cannot be created: "
+                    "set SECRET_KEY or make DATA_DIR writable"
+                ) from exc
+            try:
+                with open(key_file, "x", encoding="utf-8", opener=_open_0600) as fh:
+                    fh.write(key)
+                logger.warning(
+                    "SECRET_KEY not set; generated a random one and persisted it to %s. "
+                    "Set SECRET_KEY explicitly to control it.",
+                    key_file,
+                )
+            except FileExistsError:
+                # Another worker won the race: use the key it writes.
+                key = _wait_for_key(key_file)
+            except OSError as exc:
+                raise RuntimeError(
+                    f"SECRET_KEY is not set and {key_file} cannot be written: "
+                    "set SECRET_KEY or make DATA_DIR writable"
+                ) from exc
         self.secret_key = SecretStr(key)
         return self
 

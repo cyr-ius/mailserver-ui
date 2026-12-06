@@ -8,15 +8,15 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException
 from fastapi.openapi.docs import get_swagger_ui_html
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from .config import settings
 from .database import engine, migrate_database
-from .exceptions import BaseAPIException
+from .exceptions import BaseAPIException, api_exception_handler, unexpected_error_handler
 from .routers import (
     audit,
     auth,
@@ -45,7 +45,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await migrate_database()
     async with AsyncSession(engine, expire_on_commit=False) as session:
         await user_service.ensure_default_admin(session)
-        await audit_service.purge(session, settings.audit_retention_days)
+        await audit_service.purge(session, settings.audit_retention_days, settings.audit_max_events)
     yield
 
 
@@ -61,14 +61,8 @@ app = FastAPI(
 
 
 # ── Exception handlers ────────────────────────────────────────────────────────
-@app.exception_handler(BaseAPIException)
-async def api_exception_handler(request: Request, exc: BaseAPIException) -> JSONResponse:
-    """Turn typed application exceptions into consistent JSON error responses."""
-    return JSONResponse(
-        status_code=exc.status_code,
-        content={"detail": exc.detail},
-        headers=exc.headers,
-    )
+app.add_exception_handler(BaseAPIException, api_exception_handler)
+app.add_exception_handler(Exception, unexpected_error_handler)
 
 
 # ── Middleware ───────────────────────────────────────────────────────────────

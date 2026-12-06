@@ -116,6 +116,10 @@ with the administration CLI, which prints it once on your terminal:
 docker compose exec mailserver-ui mailserver-ui-cli reset-password admin
 ```
 
+At the first sign-in, the application asks for a new password: a password
+printed on a terminal, or set by an administrator, is replaced by its owner
+before anything else.
+
 ### Docker run (one-liner)
 
 If you already have a running `docker-mailserver` container (here named
@@ -262,6 +266,7 @@ Seeded on first boot, then edited from the UI (Settings → Mail connector).
 | Variable               | Default | Description                                                       |
 | ---------------------- | ------- | ----------------------------------------------------------------- |
 | `AUDIT_RETENTION_DAYS` | `0`     | Purge entries older than this on startup. `0` keeps them forever. |
+| `AUDIT_MAX_EVENTS`     | `0`     | Keep only the most recent entries on startup. `0` keeps them all. |
 
 ### Reverse proxy & rate limiting
 
@@ -312,7 +317,6 @@ group mappings directly in the interface.
 | `OIDC_CLIENT_SECRET`            | _(empty)_                     |
 | `OIDC_REDIRECT_URI`             | _(empty)_                     |
 | `OIDC_POST_LOGOUT_REDIRECT_URI` | _(empty)_                     |
-| `OIDC_RESPONSE_TYPE`            | `code`                        |
 | `OIDC_SCOPE`                    | `openid profile email groups` |
 | `OIDC_ONLY`                     | `false`                       |
 | `OIDC_ADMIN_GROUP_CLAIM`        | _(empty)_                     |

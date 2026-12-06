@@ -20,6 +20,10 @@ with the administration CLI, which prints it once on your terminal:
 docker compose exec mailserver-ui mailserver-ui-cli reset-password admin
 ```
 
+At the first sign-in, the application asks for a new password: a password
+printed on a terminal, or set by an administrator, is replaced by its owner
+before anything else.
+
 ## Docker run (one-liner)
 
 If you already have a running `docker-mailserver` container (here named

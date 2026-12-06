@@ -29,6 +29,7 @@ function compareRelays(column: RelayColumn, a: RelayHost, b: RelayHost): number 
   selector: 'app-mailserver-relay',
   imports: [FormField, SortHeader, TableSearch],
   templateUrl: './relay.html',
+  styleUrl: './relay.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Relay {

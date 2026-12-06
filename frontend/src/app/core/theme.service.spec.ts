@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { ThemeService } from './theme.service';
@@ -104,5 +106,28 @@ describe('ThemeService', () => {
     localStorage.setItem('mailserver-ui-theme', 'sepia');
 
     expect(createService().themeMode()).toBe('auto');
+  });
+
+  it('follows the theme of the signed-in account and saves changes on it', () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const service = TestBed.inject(ThemeService);
+    const httpMock = TestBed.inject(HttpTestingController);
+
+    service.useAccountTheme('dark');
+    TestBed.tick();
+    expect(appliedTheme()).toBe('dark');
+
+    service.setThemeMode('light');
+    const request = httpMock.expectOne('/api/users/me/theme');
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({ theme: 'light' });
+    request.flush({});
+
+    // Signed out: the choice stays in this browser only.
+    service.useAccountTheme(null);
+    service.setThemeMode('dark');
+    httpMock.verify();
   });
 });

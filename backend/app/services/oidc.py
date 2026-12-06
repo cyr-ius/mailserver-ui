@@ -4,15 +4,28 @@ The configuration is passed in from the caller (loaded from the database via
 :mod:`app.services.settings_service`). Discovery metadata is fetched from the
 issuer's ``.well-known`` document and cached per issuer for an hour; the cache is
 reset explicitly when the issuer changes. The flow is stateless on the server:
-the ``state``/``nonce`` pair is carried in a short-lived signed cookie and
-verified on callback (see the auth router).
+the ``state``, the ``nonce`` and the PKCE ``code_verifier`` are carried in a
+short-lived signed cookie and checked on callback (see the auth router).
+
+The ID token is checked in full: its signature against the provider's JWKS
+(asymmetric algorithms only), and its ``iss``, ``aud``, ``exp`` and ``nonce``
+claims. The issuer advertised by the discovery document must be the configured
+one.
+
+Outgoing calls honour ``HTTP_PROXY``, ``HTTPS_PROXY`` and ``NO_PROXY``, have a
+timeout and read at most :data:`_MAX_RESPONSE_BYTES`.
 """
 
+import base64
+import hashlib
+import json
 import logging
+import secrets
 import time
 from typing import Any
 
 import httpx
+import jwt
 
 from ..auth import Role, SessionUser, highest_role
 from ..config import DEFAULT_TIMEOUT
@@ -28,6 +41,45 @@ class OIDCError(Exception):
 # Discovery documents keyed by issuer URL, with the fetch timestamp.
 _discovery_cache: dict[str, tuple[float, dict[str, Any]]] = {}
 _DISCOVERY_TTL_S = 3600.0
+# Largest provider response read; discovery, token and userinfo answers are small.
+_MAX_RESPONSE_BYTES = 1024 * 1024
+# Clock skew tolerated on the ID token expiry.
+_ID_TOKEN_LEEWAY_S = 60
+# Signature algorithms accepted for an ID token: asymmetric only, never "none"
+# nor an HMAC that a forged token could choose.
+_ID_TOKEN_ALGORITHMS = frozenset(
+    {"RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512", "EdDSA"}
+)
+
+
+def new_pkce_pair() -> tuple[str, str]:
+    """Return a PKCE ``(code_verifier, code_challenge)`` pair, method ``S256``."""
+    verifier = secrets.token_urlsafe(64)
+    digest = hashlib.sha256(verifier.encode("ascii")).digest()
+    challenge = base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+    return verifier, challenge
+
+
+async def _request_json(method: str, url: str, **kwargs: Any) -> dict[str, Any]:
+    """Send a request to the provider and return its JSON object, size-bounded."""
+    async with (
+        httpx.AsyncClient(timeout=DEFAULT_TIMEOUT) as client,
+        client.stream(method, url, **kwargs) as resp,
+    ):
+        if resp.status_code != httpx.codes.OK:
+            raise OIDCError(f"{method} {url} failed: HTTP {resp.status_code}")
+        body = bytearray()
+        async for chunk in resp.aiter_bytes():
+            body.extend(chunk)
+            if len(body) > _MAX_RESPONSE_BYTES:
+                raise OIDCError(f"{method} {url}: response too large")
+    try:
+        document = json.loads(body)
+    except ValueError as exc:
+        raise OIDCError(f"{method} {url}: invalid JSON") from exc
+    if not isinstance(document, dict):
+        raise OIDCError(f"{method} {url}: unexpected response")
+    return document
 
 
 def reset_discovery_cache() -> None:
@@ -43,34 +95,36 @@ async def _discover(config: OidcSettings) -> dict[str, Any]:
     if cached and now - cached[0] < _DISCOVERY_TTL_S:
         return cached[1]
 
-    url = issuer + "/.well-known/openid-configuration"
-    async with httpx.AsyncClient(timeout=DEFAULT_TIMEOUT) as client:
-        resp = await client.get(url)
-    if resp.status_code != httpx.codes.OK:
-        raise OIDCError(f"Discovery failed: HTTP {resp.status_code}")
-    document: dict[str, Any] = resp.json()
+    document = await _request_json("GET", issuer + "/.well-known/openid-configuration")
+    advertised = document.get("issuer")
+    if not isinstance(advertised, str) or advertised.rstrip("/") != issuer:
+        raise OIDCError("The discovery document advertises another issuer")
     _discovery_cache[issuer] = (now, document)
     return document
 
 
-async def authorization_url(config: OidcSettings, state: str, nonce: str) -> str:
-    """Build the provider authorization URL to redirect the browser to."""
+async def authorization_url(
+    config: OidcSettings, state: str, nonce: str, code_challenge: str
+) -> str:
+    """Build the provider authorization URL (code flow with PKCE)."""
     meta = await _discover(config)
     endpoint = meta["authorization_endpoint"]
     params = {
         "client_id": config.client_id,
-        "response_type": config.response_type,
+        "response_type": "code",
         "scope": config.scope,
         "redirect_uri": config.redirect_uri,
         "state": state,
         "nonce": nonce,
+        "code_challenge": code_challenge,
+        "code_challenge_method": "S256",
     }
     query = httpx.QueryParams(params)
     return f"{endpoint}?{query}"
 
 
-async def exchange_code(config: OidcSettings, code: str) -> dict[str, Any]:
-    """Exchange an authorization code for the token response.
+async def exchange_code(config: OidcSettings, code: str, code_verifier: str) -> dict[str, Any]:
+    """Exchange an authorization code, proven by its PKCE verifier, for tokens.
 
     Authenticates via HTTP Basic (``client_secret_basic``) rather than putting
     the secret in the request body, matching the default client authentication
@@ -81,31 +135,86 @@ async def exchange_code(config: OidcSettings, code: str) -> dict[str, Any]:
         "grant_type": "authorization_code",
         "code": code,
         "redirect_uri": config.redirect_uri,
+        "code_verifier": code_verifier,
     }
-    async with httpx.AsyncClient(timeout=DEFAULT_TIMEOUT) as client:
-        resp = await client.post(
+    try:
+        return await _request_json(
+            "POST",
             meta["token_endpoint"],
             data=data,
             auth=(config.client_id, config.client_secret),
         )
-    if resp.status_code != httpx.codes.OK:
-        logger.warning("OIDC token exchange failed: HTTP %s", resp.status_code)
-        raise OIDCError("Token exchange failed")
-    tokens: dict[str, Any] = resp.json()
-    return tokens
+    except OIDCError:
+        logger.warning("OIDC token exchange failed")
+        raise
 
 
-async def fetch_userinfo(config: OidcSettings, access_token: str) -> dict[str, Any]:
-    """Fetch the userinfo claims using the access token."""
+async def _signing_key(meta: dict[str, Any], raw: str) -> tuple[Any, str]:
+    """Return the provider key that signed ``raw`` and its algorithm."""
+    try:
+        header = jwt.get_unverified_header(raw)
+    except jwt.InvalidTokenError as exc:
+        raise OIDCError(f"Invalid ID token: {exc}") from exc
+    algorithm = header.get("alg")
+    if algorithm not in _ID_TOKEN_ALGORITHMS:
+        raise OIDCError(f"Unsupported ID token algorithm: {algorithm!r}")
+    jwks_uri = meta.get("jwks_uri")
+    if not isinstance(jwks_uri, str) or not jwks_uri:
+        raise OIDCError("Provider exposes no jwks_uri")
+    try:
+        keys = jwt.PyJWKSet.from_dict(await _request_json("GET", jwks_uri)).keys
+    except jwt.PyJWTError as exc:
+        raise OIDCError(f"Invalid provider key set: {exc}") from exc
+    kid = header.get("kid")
+    matching = [key for key in keys if kid is None or key.key_id == kid]
+    if len(matching) != 1:
+        raise OIDCError("No single provider key matches the ID token")
+    return matching[0].key, str(algorithm)
+
+
+async def validate_id_token(
+    config: OidcSettings, tokens: dict[str, Any], nonce: str
+) -> dict[str, Any]:
+    """Return the claims of the ID token, once its signature and claims are verified.
+
+    The signature must come from a key of the provider's JWKS; ``iss``, ``aud``,
+    ``exp`` and ``nonce`` must match.
+    """
+    raw = tokens.get("id_token")
+    if not isinstance(raw, str):
+        raise OIDCError("The token response holds no ID token")
+    meta = await _discover(config)
+    key, algorithm = await _signing_key(meta, raw)
+    try:
+        claims: dict[str, Any] = jwt.decode(
+            raw,
+            key,
+            algorithms=[algorithm],
+            options={"require": ["iss", "sub", "aud", "exp", "nonce"]},
+            audience=config.client_id,
+            # The configured issuer, with or without its trailing slash: the
+            # discovery document already had to advertise that very issuer.
+            issuer=(config.issuer.rstrip("/"), config.issuer.rstrip("/") + "/"),
+            leeway=_ID_TOKEN_LEEWAY_S,
+        )
+    except jwt.InvalidTokenError as exc:
+        raise OIDCError(f"Invalid ID token: {exc}") from exc
+    if not secrets.compare_digest(str(claims["nonce"]), nonce):
+        raise OIDCError("ID token nonce mismatch")
+    return claims
+
+
+async def fetch_userinfo(config: OidcSettings, access_token: str, subject: str) -> dict[str, Any]:
+    """Fetch the userinfo claims, which must describe ``subject`` (the ID token's ``sub``)."""
     meta = await _discover(config)
     endpoint = meta.get("userinfo_endpoint")
     if not endpoint:
         raise OIDCError("Provider exposes no userinfo endpoint")
-    async with httpx.AsyncClient(timeout=DEFAULT_TIMEOUT) as client:
-        resp = await client.get(endpoint, headers={"Authorization": f"Bearer {access_token}"})
-    if resp.status_code != httpx.codes.OK:
-        raise OIDCError("Userinfo request failed")
-    claims: dict[str, Any] = resp.json()
+    claims = await _request_json(
+        "GET", endpoint, headers={"Authorization": f"Bearer {access_token}"}
+    )
+    if claims.get("sub") != subject:
+        raise OIDCError("The userinfo subject differs from the ID token subject")
     return claims
 
 

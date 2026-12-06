@@ -9,6 +9,7 @@ import { mailserverErrorMessage } from '../mailserver.utils';
 @Component({
   selector: 'app-mailserver-environment',
   templateUrl: './environment.html',
+  styleUrl: './environment.css',
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

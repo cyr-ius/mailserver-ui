@@ -53,6 +53,7 @@ const SCOPES: readonly ScopeDescriptor[] = [
 @Component({
   selector: 'app-mailserver-ldap',
   templateUrl: './ldap.html',
+  styleUrl: './ldap.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Ldap {

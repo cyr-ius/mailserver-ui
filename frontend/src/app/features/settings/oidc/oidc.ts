@@ -14,7 +14,6 @@ interface OidcForm {
   client_secret: string;
   redirect_uri: string;
   post_logout_redirect_uri: string;
-  response_type: string;
   scope: string;
   oidc_only: boolean;
   admin_group_claim: string;
@@ -31,7 +30,6 @@ const EMPTY_OIDC: OidcForm = {
   client_secret: '',
   redirect_uri: '',
   post_logout_redirect_uri: '',
-  response_type: 'code',
   scope: 'openid profile email groups',
   oidc_only: false,
   admin_group_claim: '',
@@ -113,7 +111,6 @@ export class Oidc {
       client_secret: '',
       redirect_uri: cfg.redirect_uri,
       post_logout_redirect_uri: cfg.post_logout_redirect_uri,
-      response_type: cfg.response_type,
       scope: cfg.scope,
       oidc_only: cfg.oidc_only,
       admin_group_claim: cfg.admin_group_claim,

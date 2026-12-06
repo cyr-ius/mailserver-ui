@@ -71,7 +71,11 @@ class MailSettingsUpdate(MailSettingsBase):
     ``None``/empty to keep the stored one unchanged.
     """
 
-    password: str | None = None
+    host: str = Field(default="", max_length=255)
+    username: str = Field(default="", max_length=255)
+    from_address: str = Field(default="", max_length=320)
+    recipients: str = Field(default="", max_length=4096)
+    password: str | None = Field(default=None, max_length=1024)
 
 
 class MailTestRequest(SQLModel):

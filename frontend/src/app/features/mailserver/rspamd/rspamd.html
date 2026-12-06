@@ -50,7 +50,7 @@
                 </tr>
               </thead>
               <tbody>
-                @for (command of commands(); track $index) {
+                @for (command of commands(); track command.rowId) {
                   <tr>
                     <td>
                       <select

@@ -40,7 +40,7 @@
                 </tr>
               </thead>
               <tbody>
-                @for (override of overrides(); track $index) {
+                @for (override of overrides(); track override.rowId) {
                   <tr>
                     <td>
                       <input
@@ -118,7 +118,7 @@
                 </tr>
               </thead>
               <tbody>
-                @for (override of masterOverrides(); track $index) {
+                @for (override of masterOverrides(); track override.rowId) {
                   <tr>
                     <td>
                       <input

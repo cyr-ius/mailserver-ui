@@ -13,6 +13,8 @@ const ADMIN: SessionUser = {
   display_name: 'Admin',
   role: 'admin',
   provider: 'local',
+  must_change_password: false,
+  theme: 'auto',
 };
 
 /** Stubs the session so the authenticated shell (sidebar + header) renders. */

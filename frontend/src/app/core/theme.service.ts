@@ -1,4 +1,6 @@
+import { HttpClient } from '@angular/common/http';
 import { DOCUMENT, DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 
 /** The preference expressed by the user. */
 export type ThemeMode = 'light' | 'dark' | 'auto';
@@ -39,13 +41,17 @@ function isThemeMode(value: string | null): value is ThemeMode {
 /**
  * Light/dark theme management.
  *
- * The preference is persisted in `localStorage` and applied through the
- * `data-bs-theme` attribute on `<html>`, read by Bootstrap and the `--app-*` tokens.
+ * The preference belongs to the account: once signed in, the theme stored by the
+ * API wins and every change is saved there, so it follows the user on every
+ * device. `localStorage` keeps the last theme for the login page. It is applied
+ * through the `data-bs-theme` attribute on `<html>`, read by Bootstrap and the
+ * `--app-*` tokens.
  */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly http = inject(HttpClient);
   private readonly window = this.document.defaultView;
 
   // `matchMedia` is missing from some render-less environments (SSR, jsdom):
@@ -56,6 +62,8 @@ export class ThemeService {
   private readonly mode = signal<ThemeMode>(this.readStoredMode());
 
   private transitionTimer: ReturnType<typeof setTimeout> | undefined;
+  /** True while a session is open: changes are then saved on the account. */
+  private signedIn = false;
 
   /** The selected mode (`light`, `dark` or `auto`). */
   readonly themeMode = this.mode.asReadonly();
@@ -84,10 +92,24 @@ export class ThemeService {
     });
   }
 
-  /** Select a mode and persist it. */
+  /** Select a mode and persist it, on the account when signed in. */
   setThemeMode(mode: ThemeMode): void {
     this.mode.set(mode);
     this.persistMode(mode);
+    if (this.signedIn) {
+      firstValueFrom(this.http.patch('/api/users/me/theme', { theme: mode })).catch(() => {
+        // Kept for this browser only; the account keeps its previous theme.
+      });
+    }
+  }
+
+  /** Apply the theme of the account that signed in; `null` when signed out. */
+  useAccountTheme(mode: ThemeMode | null): void {
+    this.signedIn = mode !== null;
+    if (mode !== null && isThemeMode(mode)) {
+      this.mode.set(mode);
+      this.persistMode(mode);
+    }
   }
 
   /** Switch between light and dark, starting from the currently visible theme. */

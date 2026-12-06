@@ -21,6 +21,10 @@ avec la CLI d'administration, qui l'affiche une seule fois dans votre terminal :
 docker compose exec mailserver-ui mailserver-ui-cli reset-password admin
 ```
 
+À la première connexion, l'application demande un nouveau mot de passe : un mot
+de passe affiché dans un terminal, ou défini par un administrateur, est remplacé
+par son propriétaire avant toute autre action.
+
 ## Docker run (une seule commande)
 
 Si un conteneur `docker-mailserver` tourne déjà (ici nommé `mailserver`), vous

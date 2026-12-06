@@ -153,16 +153,32 @@ async def list_entries(
     return list(entries), int(total)
 
 
-async def purge(session: AsyncSession, retention_days: int) -> int:
-    """Delete entries older than ``retention_days``. ``0`` keeps them forever."""
-    if retention_days <= 0:
-        return 0
-    cutoff = datetime.now(UTC) - timedelta(days=retention_days)
-    result = await session.exec(select(AuditLog).where(col(AuditLog.created_at) < cutoff))
-    stale = result.all()
+async def purge(session: AsyncSession, retention_days: int, max_events: int = 0) -> int:
+    """Delete the entries older than ``retention_days`` and those beyond ``max_events``.
+
+    ``0`` disables either limit. The most recent entries are the ones kept.
+    """
+    stale: list[AuditLog] = []
+    if retention_days > 0:
+        cutoff = datetime.now(UTC) - timedelta(days=retention_days)
+        result = await session.exec(select(AuditLog).where(col(AuditLog.created_at) < cutoff))
+        stale.extend(result.all())
+    if max_events > 0:
+        result = await session.exec(
+            select(AuditLog)
+            .order_by(col(AuditLog.created_at).desc(), col(AuditLog.id).desc())
+            .offset(max_events)
+        )
+        expired = {entry.id for entry in stale}
+        stale.extend(entry for entry in result.all() if entry.id not in expired)
     for entry in stale:
         await session.delete(entry)
     await session.commit()
     if stale:
-        logger.info("Purged %d audit entries older than %d days", len(stale), retention_days)
+        logger.info(
+            "Purged %d audit entries (retention %d days, at most %d entries)",
+            len(stale),
+            retention_days,
+            max_events,
+        )
     return len(stale)

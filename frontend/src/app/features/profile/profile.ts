@@ -55,12 +55,15 @@ const ROLE_BADGE: Record<Role, string> = {
   selector: 'app-profile',
   imports: [PasswordPolicy, FormField, DatePipe, SortHeader, TableSearch],
   templateUrl: './profile.html',
+  styleUrl: './profile.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Profile {
   private readonly usersService = inject(UsersService);
   private readonly patsService = inject(PatsService);
   private readonly auth = inject(AuthService);
+  /** Set after a password reset done by someone else. */
+  protected readonly mustChangePassword = this.auth.mustChangePassword;
 
   /** Tokens are hidden when the backend rejects them (PATS_ENABLED=false). */
   protected readonly patsEnabled = this.auth.patsEnabled;
@@ -267,6 +270,8 @@ export class Profile {
       this.saving.set(true);
       try {
         await this.usersService.changeOwnPassword(current, password);
+        // Clears the forced change, which unlocks the rest of the application.
+        await this.auth.refreshSession();
         this.successMessage.set('Your password has been updated.');
         this.model.set({ current: '', password: '', confirm: '' });
       } catch (err) {

@@ -149,7 +149,6 @@ def _seed_from_env() -> OidcSettings:
         client_secret=settings.oidc_client_secret.get_secret_value(),
         redirect_uri=settings.oidc_redirect_uri,
         post_logout_redirect_uri=settings.oidc_post_logout_redirect_uri,
-        response_type=settings.oidc_response_type,
         scope=settings.oidc_scope,
         oidc_only=settings.oidc_only,
         admin_group_claim=settings.oidc_admin_group_claim,

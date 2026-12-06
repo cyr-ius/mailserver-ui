@@ -8,7 +8,7 @@ for the annotated list).
 
 | Variable               | Default                   | Description                                                                                                                                                        |
 | ---------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `SECRET_KEY`           | _(auto-generated)_        | Signs session cookies. If unset, a random key is generated and persisted to `DATA_DIR/secret_key` on first boot. Set it explicitly when running multiple replicas. |
+| `SECRET_KEY`           | _(auto-generated)_        | Signs session cookies. If unset, a random key is generated and persisted to `DATA_DIR/secret_key` on first boot. Startup stops when the key can be neither read nor written there. Set it explicitly when running multiple replicas. |
 | `ADMIN_USERNAME`       | `admin`                   | Default admin account seeded on first boot.                                                                                                                        |
 | `DATA_DIR`             | `/var/lib/mailserver-ui`  | Persistent directory for the SQLite database.                                                                                                                      |
 | `SECRET_KEY_FILE`      | `DATA_DIR/secret_key`     | File holding the generated `SECRET_KEY` (created `0600`, once, even with several workers).                                                                         |
@@ -17,6 +17,7 @@ for the annotated list).
 | `LOG_LEVEL`            | `INFO`                    | `DEBUG` \| `INFO` \| `WARNING` \| `ERROR`                                                                                                                          |
 | `SWAGGER_ENABLED`      | `false`                   | Expose the Swagger UI at `/api/docs`.                                                                                                                              |
 | `UPDATE_CHECK_ENABLED` | `true`                    | Let the About page look up the latest release on GitHub.                                                                                                           |
+| `APP_VERSION`          | _(set by the image)_      | Version shown by the API and the About page. Set at build time; do not override. |
 
 ## Mailserver (`docker exec`)
 
@@ -26,6 +27,7 @@ Mailserver management is always on: all it needs is a reachable Docker socket.
 | ---------------------------- | ------------ | ------------------------------------------------- |
 | `MAILSERVER_CONTAINER`       | `mailserver` | Name (or ID) of the docker-mailserver container.  |
 | `MAILSERVER_COMMAND_TIMEOUT` | `30`         | Timeout (s) of a single `docker exec` command.    |
+| `MAILSERVER_RESTART_TIMEOUT` | `120`        | Timeout (s) of a `docker restart` of the mailserver. |
 | `MAILSERVER_LOG_LINES`       | `200`        | Trailing mail log lines returned by the log view. |
 | `MAILSERVER_STATS_HOURS`     | `24`         | Time window covered by the dashboard statistics.  |
 | `MAILSERVER_STATS_LOG_LINES` | `20000`      | Log lines scanned to build those statistics.      |
@@ -95,6 +97,7 @@ Seeded on first boot, then edited from the UI (Settings → Mail connector).
 | Variable               | Default | Description                                                       |
 | ---------------------- | ------- | ----------------------------------------------------------------- |
 | `AUDIT_RETENTION_DAYS` | `0`     | Purge entries older than this on startup. `0` keeps them forever. |
+| `AUDIT_MAX_EVENTS`     | `0`     | Keep only the most recent entries on startup. `0` keeps them all. |
 
 ## Reverse proxy & rate limiting
 
@@ -137,6 +140,14 @@ afterwards the database is authoritative and changing those variables has no
 effect. Configure the issuer URL, client ID/secret, redirect URI, scopes and
 group mappings directly in the interface.
 
+The flow is always the **authorization code flow with PKCE** (`S256`); the
+`state` is checked, and the ID token must be signed by a key of the provider's
+JWKS and carry the expected `nonce`, issuer and audience. An OIDC account is bound to
+the `iss` and `sub` claims of its ID token, never to its username or email: an
+account created by an older release is bound at its next sign-in. A username
+already bound to another identity, or held by a local account, is refused.
+`OIDC_RESPONSE_TYPE` is no longer read (a warning is logged when it is set).
+
 | Variable                        | Default                       |
 | ------------------------------- | ----------------------------- |
 | `OIDC_ENABLED`                  | `false`                       |
@@ -145,7 +156,6 @@ group mappings directly in the interface.
 | `OIDC_CLIENT_SECRET`            | _(empty)_                     |
 | `OIDC_REDIRECT_URI`             | _(empty)_                     |
 | `OIDC_POST_LOGOUT_REDIRECT_URI` | _(empty)_                     |
-| `OIDC_RESPONSE_TYPE`            | `code`                        |
 | `OIDC_SCOPE`                    | `openid profile email groups` |
 | `OIDC_ONLY`                     | `false`                       |
 | `OIDC_ADMIN_GROUP_CLAIM`        | _(empty)_                     |

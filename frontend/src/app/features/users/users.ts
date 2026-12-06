@@ -71,6 +71,7 @@ const ROLE_BADGE: Record<Role, string> = {
   selector: 'app-users',
   imports: [PasswordPolicy, FormField, DatePipe, UserMultiSelect, SortHeader, TableSearch],
   templateUrl: './users.html',
+  styleUrl: './users.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Users {

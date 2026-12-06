@@ -8,6 +8,7 @@ import { mailserverErrorMessage } from '../mailserver.utils';
 @Component({
   selector: 'app-mailserver-sieve',
   templateUrl: './sieve.html',
+  styleUrl: './sieve.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Sieve {

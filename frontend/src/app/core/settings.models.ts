@@ -48,7 +48,6 @@ export interface OidcSettings {
   client_id: string;
   redirect_uri: string;
   post_logout_redirect_uri: string;
-  response_type: string;
   scope: string;
   oidc_only: boolean;
   admin_group_claim: string;
@@ -70,7 +69,6 @@ export interface OidcSettingsUpdate {
   client_id: string;
   redirect_uri: string;
   post_logout_redirect_uri: string;
-  response_type: string;
   scope: string;
   oidc_only: boolean;
   admin_group_claim: string;

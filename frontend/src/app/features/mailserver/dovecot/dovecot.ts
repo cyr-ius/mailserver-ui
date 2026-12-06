@@ -13,6 +13,7 @@ import { TableSort, compareText, matchesQuery } from '../../../shared/table-sort
   selector: 'app-mailserver-dovecot',
   imports: [FormField, SortHeader, TableSearch],
   templateUrl: './dovecot.html',
+  styleUrl: './dovecot.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Dovecot {

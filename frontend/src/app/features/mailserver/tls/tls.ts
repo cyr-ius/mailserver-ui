@@ -8,6 +8,7 @@ import { mailserverErrorMessage } from '../mailserver.utils';
 @Component({
   selector: 'app-mailserver-tls',
   templateUrl: './tls.html',
+  styleUrl: './tls.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Tls {

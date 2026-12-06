@@ -8,7 +8,7 @@ pour la liste commentée).
 
 | Variable               | Défaut                      | Description                                                                                                                                                                         |
 | ---------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SECRET_KEY`           | _(générée)_                 | Signe les cookies de session. Absente, une clé aléatoire est générée au premier démarrage et conservée dans `DATA_DIR/secret_key`. Définissez-la si vous lancez plusieurs réplicas. |
+| `SECRET_KEY`           | _(générée)_                 | Signe les cookies de session. Absente, une clé aléatoire est générée au premier démarrage et conservée dans `DATA_DIR/secret_key`. Le démarrage s'arrête si la clé ne peut être ni lue ni écrite. Définissez-la si vous lancez plusieurs réplicas. |
 | `ADMIN_USERNAME`       | `admin`                     | Compte administrateur créé au premier démarrage.                                                                                                                                    |
 | `DATA_DIR`             | `/var/lib/mailserver-ui`    | Répertoire persistant de la base SQLite.                                                                                                                                            |
 | `SECRET_KEY_FILE`      | `DATA_DIR/secret_key`       | Fichier de la `SECRET_KEY` générée (créé en `0600`, une seule fois, même avec plusieurs workers).                                                                                   |
@@ -17,6 +17,7 @@ pour la liste commentée).
 | `LOG_LEVEL`            | `INFO`                      | `DEBUG` \| `INFO` \| `WARNING` \| `ERROR`                                                                                                                                           |
 | `SWAGGER_ENABLED`      | `false`                     | Expose Swagger UI sur `/api/docs`.                                                                                                                                                  |
 | `UPDATE_CHECK_ENABLED` | `true`                      | Permet à la page À propos de chercher la dernière version sur GitHub.                                                                                                               |
+| `APP_VERSION`          | _(fixée par l'image)_       | Version affichée par l'API et la page À propos. Fixée à la construction de l'image ; ne pas la modifier. |
 
 ## Serveur de mail (`docker exec`)
 
@@ -27,6 +28,7 @@ Docker joignable.
 | ---------------------------- | ------------ | ------------------------------------------------------------ |
 | `MAILSERVER_CONTAINER`       | `mailserver` | Nom (ou ID) du conteneur docker-mailserver.                  |
 | `MAILSERVER_COMMAND_TIMEOUT` | `30`         | Délai maximal (s) d'une commande `docker exec`.              |
+| `MAILSERVER_RESTART_TIMEOUT` | `120`        | Délai maximal (s) d'un `docker restart` du serveur de mail. |
 | `MAILSERVER_LOG_LINES`       | `200`        | Dernières lignes du journal de mail renvoyées à l'interface. |
 | `MAILSERVER_STATS_HOURS`     | `24`         | Fenêtre de temps des statistiques du tableau de bord.        |
 | `MAILSERVER_STATS_LOG_LINES` | `20000`      | Lignes de journal lues pour établir ces statistiques.        |
@@ -99,6 +101,7 @@ Connecteur mail).
 | Variable               | Défaut | Description                                                                  |
 | ---------------------- | ------ | ---------------------------------------------------------------------------- |
 | `AUDIT_RETENTION_DAYS` | `0`    | Supprime au démarrage les entrées plus anciennes. `0` les conserve toujours. |
+| `AUDIT_MAX_EVENTS`     | `0`    | Ne garde au démarrage que les entrées les plus récentes. `0` les garde toutes. |
 
 ## Reverse proxy et limitation de débit
 
@@ -142,6 +145,15 @@ ensuite la base fait foi et modifier ces variables n'a aucun effet. L'URL de
 l'émetteur, l'identifiant et le secret client, l'URI de redirection, les scopes
 et l'attribution des groupes se règlent directement dans l'interface.
 
+Le flux est toujours le **flux authorization code avec PKCE** (`S256`) ; le
+`state` est vérifié, et l'ID token doit être signé par une clé du JWKS du
+fournisseur et porter le `nonce`, l'émetteur et l'audience attendus. Un compte OIDC est lié aux
+claims `iss` et `sub` de son ID token, jamais à son nom d'utilisateur ni à son
+email : un compte créé par une version antérieure est lié à sa prochaine
+connexion. Un nom déjà lié à une autre identité, ou porté par un compte local,
+est refusé. `OIDC_RESPONSE_TYPE` n'est plus lue (un avertissement est journalisé
+si elle est définie).
+
 | Variable                        | Défaut                        |
 | ------------------------------- | ----------------------------- |
 | `OIDC_ENABLED`                  | `false`                       |
@@ -150,7 +162,6 @@ et l'attribution des groupes se règlent directement dans l'interface.
 | `OIDC_CLIENT_SECRET`            | _(vide)_                      |
 | `OIDC_REDIRECT_URI`             | _(vide)_                      |
 | `OIDC_POST_LOGOUT_REDIRECT_URI` | _(vide)_                      |
-| `OIDC_RESPONSE_TYPE`            | `code`                        |
 | `OIDC_SCOPE`                    | `openid profile email groups` |
 | `OIDC_ONLY`                     | `false`                       |
 | `OIDC_ADMIN_GROUP_CLAIM`        | _(vide)_                      |

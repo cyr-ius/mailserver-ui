@@ -6,6 +6,7 @@ import {
   RspamdCommandKind,
   RspamdOverrideFile,
 } from '../../../core/mailserver.models';
+import { Keyed, withRowId, withRowIds, withoutRowId } from '../../../shared/row-id';
 import { mailserverErrorMessage } from '../mailserver.utils';
 
 /** Which arguments a directive takes, and how to label them in the table. */
@@ -75,13 +76,14 @@ function emptyCommand(kind: RspamdCommandKind): RspamdCommand {
 @Component({
   selector: 'app-mailserver-rspamd',
   templateUrl: './rspamd.html',
+  styleUrl: './rspamd.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Rspamd {
   private readonly mailserver = inject(MailserverService);
 
   protected readonly kinds = KINDS;
-  protected readonly commands = signal<RspamdCommand[]>([]);
+  protected readonly commands = signal<Keyed<RspamdCommand>[]>([]);
   protected readonly overrideFiles = signal<RspamdOverrideFile[]>([]);
   protected readonly rspamdEnabled = signal(true);
   protected readonly loading = signal(false);
@@ -106,7 +108,7 @@ export class Rspamd {
     this.error.set(null);
     try {
       const overrides = await this.mailserver.getRspamdOverrides();
-      this.commands.set(overrides.commands);
+      this.commands.set(withRowIds(overrides.commands));
       this.overrideFiles.set(overrides.override_files);
       this.rspamdEnabled.set(overrides.rspamd_enabled);
     } catch (err) {
@@ -122,7 +124,7 @@ export class Rspamd {
   }
 
   protected addCommand(): void {
-    this.commands.update(list => [...list, emptyCommand('set-option-for-module')]);
+    this.commands.update(list => [...list, withRowId(emptyCommand('set-option-for-module'))]);
   }
 
   protected removeCommand(index: number): void {
@@ -132,7 +134,9 @@ export class Rspamd {
   /** Change a row's directive, clearing the arguments the new one does not take. */
   protected onKind(index: number, event: Event): void {
     const kind = (event.target as HTMLSelectElement).value as RspamdCommandKind;
-    this.commands.update(list => list.map((c, i) => (i === index ? emptyCommand(kind) : c)));
+    this.commands.update(list =>
+      list.map((c, i) => (i === index ? { ...emptyCommand(kind), rowId: c.rowId } : c))
+    );
   }
 
   protected onField(index: number, field: 'target' | 'option' | 'value', event: Event): void {
@@ -170,7 +174,7 @@ export class Rspamd {
     this.success.set(null);
 
     const cleaned = this.commands().map(command => ({
-      ...command,
+      ...withoutRowId(command),
       target: command.target.trim(),
       option: command.option.trim(),
       value: command.value.trim(),
@@ -186,7 +190,7 @@ export class Rspamd {
     this.saving.set(true);
     try {
       const overrides = await this.mailserver.setRspamdOverrides(cleaned);
-      this.commands.set(overrides.commands);
+      this.commands.set(withRowIds(overrides.commands));
       this.overrideFiles.set(overrides.override_files);
       this.success.set('Rspamd commands saved. Restart the mailserver to apply them.');
     } catch (err) {

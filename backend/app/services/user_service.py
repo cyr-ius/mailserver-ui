@@ -15,6 +15,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from ..auth import (
     Role,
     SessionUser,
+    ThemeMode,
     hash_password,
     highest_role,
     normalize_role,
@@ -31,6 +32,8 @@ from ..models.user_models import User, UserPublic
 from ..services import group_service, pat_service
 
 logger = logging.getLogger(__name__)
+
+_THEMES: dict[str, ThemeMode] = {"light": "light", "dark": "dark", "auto": "auto"}
 
 
 # ── Role resolution ──────────────────────────────────────────────────────────
@@ -54,12 +57,24 @@ async def to_session_user(session: AsyncSession, user: User) -> SessionUser:
         display_name=user.display_name or user.username,
         role=await resolve_role(session, user),
         provider="oidc" if user.provider == "oidc" else "local",
+        must_change_password=user.must_change_password,
+        theme=_THEMES.get(user.theme, "auto"),
     )
 
 
 def _to_public(user: User, effective_role: Role) -> UserPublic:
     """Convert a user row into its API schema, without the password hash."""
-    data = user.model_dump(exclude={"password_hash", "updated_at", "role"})
+    data = user.model_dump(
+        exclude={
+            "password_hash",
+            "updated_at",
+            "role",
+            "oidc_issuer",
+            "oidc_subject",
+            "must_change_password",
+            "theme",
+        }
+    )
     return UserPublic(**data, role=normalize_role(user.role), effective_role=effective_role)
 
 
@@ -122,27 +137,47 @@ async def authenticate_local(
     return await to_session_user(session, user)
 
 
-async def upsert_oidc_user(session: AsyncSession, principal: SessionUser) -> SessionUser:
-    """Create or refresh the local record mirroring an OIDC principal.
+async def get_by_oidc_identity(session: AsyncSession, issuer: str, subject: str) -> User | None:
+    """Return the account bound to the OIDC identity ``(issuer, subject)``, or None."""
+    result = await session.exec(
+        select(User).where(User.oidc_issuer == issuer, User.oidc_subject == subject)
+    )
+    return result.first()
+
+
+async def upsert_oidc_user(
+    session: AsyncSession, principal: SessionUser, *, issuer: str, subject: str
+) -> SessionUser:
+    """Create or refresh the local record mirroring an OIDC identity.
+
+    The account is found by the ``(issuer, subject)`` pair of the ID token, never
+    by the username or the email, which the provider lets users change. The
+    username of the first sign-in stays the account name.
+
+    An OIDC account created before identities were recorded has no pair yet: the
+    first sign-in under its username binds it. A username already bound to
+    another identity, or held by a *local* account (the seeded administrator
+    being the obvious target), is refused: the provider must not hand an
+    existing account to someone else.
 
     ``principal.role`` is the role derived from the provider's group claims; it
-    overwrites the account role on every sign-in. The returned principal carries
-    the effective role, so a guest promoted through a local group keeps the
-    privileges the administrator granted them.
-
-    An identity provider is free to assert any username, including one that
-    already belongs to a *local* account — the seeded administrator being the
-    obvious target. Converting that account would hand its privileges to whoever
-    controls the provider, so the sign-in is refused instead: the two namespaces
-    stay separate, and an administrator who wants the account on SSO deletes the
-    local one first.
+    overwrites the account role on every sign-in, unless that would leave no
+    active administrator. The returned principal carries the effective role, so
+    a guest promoted through a local group keeps the privileges the
+    administrator granted them.
     """
-    user = await get_by_username(session, principal.username)
-    if user is not None and user.provider != "oidc":
-        raise ConflictException(
-            f"A local account named {principal.username} already exists; "
-            "an OIDC identity cannot take it over"
-        )
+    user = await get_by_oidc_identity(session, issuer, subject)
+    if user is None:
+        user = await get_by_username(session, principal.username)
+        if user is not None and user.provider != "oidc":
+            raise ConflictException(
+                f"A local account named {principal.username} already exists; "
+                "an OIDC identity cannot take it over"
+            )
+        if user is not None and user.oidc_subject is not None:
+            raise ConflictException(
+                f"The account {principal.username} belongs to another OIDC identity"
+            )
     if user is None:
         user = User(
             username=principal.username,
@@ -153,15 +188,33 @@ async def upsert_oidc_user(session: AsyncSession, principal: SessionUser) -> Ses
         )
     else:
         if not user.is_active:
-            raise ForbiddenException(f"The account {principal.username} is deactivated")
+            raise ForbiddenException(f"The account {user.username} is deactivated")
         user.display_name = principal.display_name
-        user.role = principal.role
+        await _sync_oidc_role(session, user, principal.role)
+    user.oidc_issuer = issuer
+    user.oidc_subject = subject
     user.last_login_at = _now()
     user.updated_at = _now()
     session.add(user)
     await session.commit()
     await session.refresh(user)
     return await to_session_user(session, user)
+
+
+async def _sync_oidc_role(session: AsyncSession, user: User, role: Role) -> None:
+    """Give ``user`` the role of its group claims, unless it removes the last administrator."""
+    previous = user.role
+    if previous == role:
+        return
+    before = await group_service.count_active_admins(session)
+    user.role = role
+    session.add(user)
+    if before > 0 and await group_service.count_active_admins(session) == 0:
+        user.role = previous
+        logger.warning(
+            "OIDC sign-in of %r would remove the last active administrator: role kept",
+            user.username,
+        )
 
 
 # ── Mutations ────────────────────────────────────────────────────────────────
@@ -236,7 +289,12 @@ async def set_active(session: AsyncSession, user: User, is_active: bool) -> User
 
 
 async def delete_user(session: AsyncSession, user: User) -> None:
-    """Delete a user along with every group membership and token it holds."""
+    """Delete a user along with every group membership and token it holds.
+
+    Deleting the last active administrator is refused.
+    """
+    if await is_last_admin(session, user):
+        raise ConflictException("The last active administrator account cannot be deleted")
     if user.id is not None:
         await group_service.remove_user_memberships(session, user.id)
         await pat_service.delete_for_user(session, user.id)
@@ -266,17 +324,34 @@ async def change_own_password(
         raise BadRequestException("The current password is incorrect")
     if current_password == new_password:
         raise BadRequestException("The new password must differ from the current one")
-    return await set_password(session, user, new_password)
+    return await set_password(session, user, new_password, must_change=False)
 
 
-async def set_password(session: AsyncSession, user: User, new_password: str) -> User:
-    """Set a new bcrypt password hash for a local user."""
+async def set_password(
+    session: AsyncSession, user: User, new_password: str, *, must_change: bool
+) -> User:
+    """Set a new bcrypt password hash for a local user.
+
+    ``must_change``: the password was chosen by someone else (CLI, administrator),
+    so the owner has to replace it before using the application.
+    """
     user.password_hash = hash_password(new_password)
+    user.must_change_password = must_change
     user.updated_at = _now()
     session.add(user)
     await session.commit()
     await session.refresh(user)
     logger.info("Password changed for user %r", user.username)
+    return user
+
+
+async def set_theme(session: AsyncSession, user: User, theme: ThemeMode) -> User:
+    """Store the theme preference of an account."""
+    user.theme = theme
+    user.updated_at = _now()
+    session.add(user)
+    await session.commit()
+    await session.refresh(user)
     return user
 
 

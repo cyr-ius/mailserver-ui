@@ -41,8 +41,8 @@ FROM python:3.15-slim AS runtime
 LABEL maintainer="cyr-ius <https://github.com/cyr-ius>"
 LABEL org.opencontainers.image.title="Docker Mailserver UI"
 LABEL org.opencontainers.image.description="Webinterface for Docker Mailserver "
-LABEL org.opencontainers.image.source="https://github.com/cyr-ius/docker-mailserver-ui"
-LABEL org.opencontainers.image.url="https://github.com/cyr-ius/docker-mailserver-ui"
+LABEL org.opencontainers.image.source="https://github.com/cyr-ius/mailserver-ui"
+LABEL org.opencontainers.image.url="https://github.com/cyr-ius/mailserver-ui"
 LABEL org.opencontainers.image.licenses="MIT"
 
 RUN apt-get update && \

@@ -43,6 +43,7 @@ function compareMailboxes(column: MailboxColumn, a: Mailbox, b: Mailbox): number
   selector: 'app-mailboxes',
   imports: [PasswordPolicy, FormField, SortHeader, TableSearch],
   templateUrl: './mailboxes.html',
+  styleUrl: './mailboxes.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Mailboxes {

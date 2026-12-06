@@ -10,6 +10,7 @@ import { mailserverErrorMessage, parseTargets } from '../mailserver.utils';
   selector: 'app-mailserver-aliases',
   imports: [FormField],
   templateUrl: './aliases.html',
+  styleUrl: './aliases.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Aliases {

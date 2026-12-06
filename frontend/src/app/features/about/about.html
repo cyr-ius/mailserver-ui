@@ -29,9 +29,23 @@
           for integrations.
         </p>
         <div class="actions">
-          <a class="btn btn-sm btn-outline-primary" href="/api/docs" target="_blank" rel="noopener"
-            >API docs</a
+          <a
+            class="btn btn-sm btn-primary"
+            [href]="docsUrl"
+            target="_blank"
+            rel="noopener"
+            data-testid="about-docs-link"
+            ><i class="bi bi-book me-1" aria-hidden="true"></i>Documentation</a
           >
+          @if (swaggerEnabled()) {
+            <a
+              class="btn btn-sm btn-outline-primary"
+              href="/api/docs"
+              target="_blank"
+              rel="noopener"
+              >API docs (Swagger)</a
+            >
+          }
           <a
             class="btn btn-sm btn-outline-primary"
             href="/api/health"

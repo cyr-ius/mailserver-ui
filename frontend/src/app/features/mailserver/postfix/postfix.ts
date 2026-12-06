@@ -2,19 +2,21 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 
 import { MailserverService } from '../../../core/mailserver.service';
 import { PostfixMasterOverride, PostfixOverride } from '../../../core/mailserver.models';
+import { Keyed, withRowId, withRowIds } from '../../../shared/row-id';
 import { mailserverErrorMessage } from '../mailserver.utils';
 
 /** Extra parameters appended to Postfix main.cf and master.cf. */
 @Component({
   selector: 'app-mailserver-postfix',
   templateUrl: './postfix.html',
+  styleUrl: './postfix.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Postfix {
   private readonly mailserver = inject(MailserverService);
 
-  protected readonly overrides = signal<PostfixOverride[]>([]);
-  protected readonly masterOverrides = signal<PostfixMasterOverride[]>([]);
+  protected readonly overrides = signal<Keyed<PostfixOverride>[]>([]);
+  protected readonly masterOverrides = signal<Keyed<PostfixMasterOverride>[]>([]);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly success = signal<string | null>(null);
@@ -35,8 +37,8 @@ export class Postfix {
         this.mailserver.getPostfixOverrides(),
         this.mailserver.getPostfixMasterOverrides(),
       ]);
-      this.overrides.set(main);
-      this.masterOverrides.set(master);
+      this.overrides.set(withRowIds(main));
+      this.masterOverrides.set(withRowIds(master));
     } catch {
       this.error.set('Unable to load the Postfix overrides.');
     } finally {
@@ -45,7 +47,7 @@ export class Postfix {
   }
 
   protected addOverride(): void {
-    this.overrides.update(list => [...list, { key: '', value: '' }]);
+    this.overrides.update(list => [...list, withRowId({ key: '', value: '' })]);
   }
 
   protected removeOverride(index: number): void {
@@ -75,7 +77,7 @@ export class Postfix {
     }
     this.saving.set(true);
     try {
-      this.overrides.set(await this.mailserver.setPostfixOverrides(cleaned));
+      this.overrides.set(withRowIds(await this.mailserver.setPostfixOverrides(cleaned)));
       this.success.set('Postfix overrides saved. Restart the mailserver to apply them.');
     } catch (err) {
       this.error.set(mailserverErrorMessage(err));
@@ -85,7 +87,7 @@ export class Postfix {
   }
 
   protected addMasterOverride(): void {
-    this.masterOverrides.update(list => [...list, { key: '', value: '' }]);
+    this.masterOverrides.update(list => [...list, withRowId({ key: '', value: '' })]);
   }
 
   protected removeMasterOverride(index: number): void {
@@ -117,7 +119,9 @@ export class Postfix {
     }
     this.savingMaster.set(true);
     try {
-      this.masterOverrides.set(await this.mailserver.setPostfixMasterOverrides(cleaned));
+      this.masterOverrides.set(
+        withRowIds(await this.mailserver.setPostfixMasterOverrides(cleaned))
+      );
       this.success.set('Postfix master overrides saved. Restart the mailserver to apply them.');
     } catch (err) {
       this.error.set(mailserverErrorMessage(err));

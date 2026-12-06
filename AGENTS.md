@@ -63,7 +63,13 @@ that breaks one must not weaken its test: fix the change.
 | State-changing requests with the session cookie, and the login, require the CSRF header.           | `tests/test_security.py`        |
 | Rate limits, login block included, are shared by every worker and per client address.              | `tests/test_security.py`        |
 | Secrets (`SECRET_KEY`, OIDC client secret, SMTP password) never show in a repr or a log.           | `tests/test_config.py`          |
-| A generated `SECRET_KEY` is written once, `0600`, and shared by the workers.                       | `tests/test_config.py`          |
+| A generated `SECRET_KEY` is written once, `0600`, and shared by the workers; startup stops if it cannot be stored. | `tests/test_config.py` |
+| OIDC sign-in sends a PKCE `S256` challenge and accepts an ID token only signed by a provider key, with its nonce, issuer, audience and expiry. | `tests/test_oidc.py` |
+| An OIDC account is bound to its (issuer, `sub`) pair: another identity or a local account's name is refused. | `tests/test_user_service.py` |
+| An OIDC sign-in never removes the role of the last active administrator.                           | `tests/test_user_service.py`    |
+| A group change never removes the last active administrator.                                        | `tests/test_group_service.py`   |
+| A password set by someone else (CLI, administrator) must be changed before any other API call.     | `tests/test_depends.py`         |
+| An unexpected error returns a neutral message; its trace stays in the server log.                  | `tests/test_exceptions.py`      |
 | Every new password meets the policy (12 characters, four character classes).                       | `tests/test_password_policy.py` |
 | The initial administrator password is never generated at startup nor logged; only the CLI sets it. | `tests/test_cli.py`             |
 | Services do not depend on FastAPI.                                                                 | `tests/test_audit_service.py`   |

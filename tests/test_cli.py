@@ -57,6 +57,8 @@ async def test_initial_admin_has_no_password_until_the_cli_sets_one(
     password = capsys.readouterr().out.split("New password for admin: ")[1].split()[0]
     admin, audit = await _admin(cli_database)
     assert admin.password_hash and verify_password(password, admin.password_hash)
+    # Printed on a terminal: the owner replaces it at the first sign-in.
+    assert admin.must_change_password
     assert [(e.actor, e.action) for e in audit] == [("cli", "user.password.reset")]
     assert password not in caplog.text
 

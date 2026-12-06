@@ -51,3 +51,12 @@ async def test_list_entries_searches_literally_and_sorts_on_a_known_column(
 
     ordered, _ = await audit_service.list_entries(session, sort="actor", descending=False)
     assert [entry.actor for entry in ordered] == ["alice", "bob", "carol"]
+
+
+async def test_purge_keeps_only_the_most_recent_entries(session: AsyncSession) -> None:
+    for actor in ("oldest", "middle", "newest"):
+        await audit_service.record(session, category="user", action="user.update", actor=actor)
+
+    assert await audit_service.purge(session, retention_days=0, max_events=2) == 1
+    kept = (await session.exec(select(AuditLog.actor))).all()
+    assert sorted(kept) == ["middle", "newest"]

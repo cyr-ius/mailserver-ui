@@ -10,7 +10,7 @@
       (click)="refresh()"
       [disabled]="loading()"
     >
-      <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>
+      <i class="bi bi-arrow-clockwise me-1" [class.spin]="loading()" aria-hidden="true"></i>
       Refresh
     </button>
   </div>

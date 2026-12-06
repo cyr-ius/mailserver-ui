@@ -85,12 +85,32 @@ async def current_user_optional(
     return await user_service.to_session_user(session, account)
 
 
+#: What an account whose password must be replaced can still reach.
+_PASSWORD_CHANGE_ROUTES = {
+    ("GET", "/api/auth/me"),
+    ("POST", "/api/auth/logout"),
+    ("GET", "/api/users/me"),
+    ("PATCH", "/api/users/me/password"),
+    ("PATCH", "/api/users/me/theme"),
+}
+
+
 def require_user(
+    request: Request,
     user: Annotated[SessionUser | None, Depends(current_user_optional)],
 ) -> SessionUser:
-    """Dependency enforcing an authenticated session."""
+    """Dependency enforcing an authenticated session.
+
+    An account whose password was set by someone else (CLI, administrator) is
+    refused everything but its own password change until it is done.
+    """
     if user is None:
         raise UnauthorizedException()
+    if (
+        user.must_change_password
+        and (request.method, request.url.path) not in _PASSWORD_CHANGE_ROUTES
+    ):
+        raise ForbiddenException("The password must be changed first")
     return user
 
 

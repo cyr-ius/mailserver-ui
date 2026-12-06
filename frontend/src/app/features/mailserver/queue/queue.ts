@@ -30,6 +30,7 @@ function compareMessages(column: QueueColumn, a: QueueMessage, b: QueueMessage):
   selector: 'app-mailserver-queue',
   imports: [SortHeader, TableSearch],
   templateUrl: './queue.html',
+  styleUrl: './queue.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Queue {

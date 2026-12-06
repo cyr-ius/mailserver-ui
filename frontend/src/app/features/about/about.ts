@@ -37,6 +37,9 @@ export class About implements OnInit {
 
   /** False when UPDATE_CHECK_ENABLED=false: the page never queries GitHub. */
   protected readonly updateCheckEnabled = inject(AuthService).updateCheckEnabled;
+  /** The Swagger link is shown only when SWAGGER_ENABLED=true. */
+  protected readonly swaggerEnabled = inject(AuthService).swaggerEnabled;
+  protected readonly docsUrl = 'https://cyr-ius.github.io/mailserver-ui/';
 
   protected readonly appVersion = signal('Development');
   protected readonly checkingUpdate = signal(false);

@@ -14,6 +14,7 @@ from ..models.pat_models import Pat, PatCreate, PatCreated, PatPublic
 from ..models.user_models import (
     PasswordChangeRequest,
     SelfPasswordChangeRequest,
+    ThemeUpdate,
     User,
     UserCreate,
     UserPublic,
@@ -108,6 +109,14 @@ async def change_own_password(
     return await user_service.to_public(session, updated)
 
 
+@router.patch("/me/theme", response_model=UserPublic)
+async def set_own_theme(payload: ThemeUpdate, session: SessionDep, user: UserDep) -> UserPublic:
+    """Store the caller's theme, applied on every device they sign in from."""
+    account = await _own_account(session, user)
+    account = await user_service.set_theme(session, account, payload.theme)
+    return await user_service.to_public(session, account)
+
+
 # ── Personal access tokens ───────────────────────────────────────────────────
 # Bearer credentials the caller issues to itself to drive the REST API from a
 # script. A token inherits the effective role of its owner; it grants nothing
@@ -196,8 +205,6 @@ async def delete_user(
         raise NotFoundException("User", user_id)
     if user.username == admin.username:
         raise ConflictException("You cannot delete your own account")
-    if await user_service.is_last_admin(session, user):
-        raise ConflictException("The last active administrator account cannot be deleted")
     username = user.username
     await user_service.delete_user(session, user)
     await audit_service.record(
@@ -256,14 +263,17 @@ async def change_password(
     """Set a new password for a local user (admin only).
 
     OIDC accounts are managed by the identity provider and cannot be changed
-    here.
+    here. The owner of the account must replace the password at the next
+    sign-in: only they should know it.
     """
     user = await user_service.get_user(session, user_id)
     if user is None:
         raise NotFoundException("User", user_id)
     if user.provider != "local":
         raise ConflictException("Password is managed by the identity provider for OIDC users")
-    updated = await user_service.set_password(session, user, payload.new_password)
+    updated = await user_service.set_password(
+        session, user, payload.new_password, must_change=user.username != admin.username
+    )
     await audit_service.record(
         session,
         ip=get_client_ip(request),

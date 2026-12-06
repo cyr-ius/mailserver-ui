@@ -42,7 +42,8 @@ async def _reset_password(session: AsyncSession, username: str) -> str:
     if user.provider != "local":
         raise CommandError(f"{username} is an OIDC account: its password lives in the provider")
     password = generate_password()
-    await user_service.set_password(session, user, password)
+    # Printed on a terminal: the owner must replace it at the first sign-in.
+    await user_service.set_password(session, user, password, must_change=True)
     await audit_service.record(
         session,
         category="user",

@@ -16,6 +16,7 @@ type ScopeFilter = '' | 'domain' | 'address';
   selector: 'app-mailserver-restrictions',
   imports: [FormField, SortHeader, TableSearch],
   templateUrl: './restrictions.html',
+  styleUrl: './restrictions.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Restrictions {

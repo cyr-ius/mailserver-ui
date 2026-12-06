@@ -51,6 +51,7 @@ const SCOPES: readonly ScopeDescriptor[] = [
 @Component({
   selector: 'app-mailserver-spam',
   templateUrl: './spam.html',
+  styleUrl: './spam.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Spam {

@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
 import { AuthConfig, LoginRequest, SessionUser, roleGrants } from './auth.models';
+import { ThemeService } from './theme.service';
 
 /**
  * Central authentication state. Sessions are cookie-based (HttpOnly), so this
@@ -11,6 +12,7 @@ import { AuthConfig, LoginRequest, SessionUser, roleGrants } from './auth.models
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private readonly theme = inject(ThemeService);
 
   private readonly _user = signal<SessionUser | null>(null);
   private readonly _config = signal<AuthConfig | null>(null);
@@ -27,10 +29,14 @@ export class AuthService {
   readonly patsEnabled = computed(() => this._config()?.pats_enabled ?? false);
   /** False when UPDATE_CHECK_ENABLED=false: the About page must not query GitHub. */
   readonly updateCheckEnabled = computed(() => this._config()?.update_check_enabled ?? false);
+  /** False when SWAGGER_ENABLED=false: the About page hides the Swagger link. */
+  readonly swaggerEnabled = computed(() => this._config()?.swagger_enabled ?? false);
   /** Administrators reach every section of the application. */
   readonly isAdmin = computed(() => roleGrants(this._user()?.role, 'admin'));
   /** Mailbox managers reach the Mailbox section; administrators do too. */
   readonly canManageMailboxes = computed(() => roleGrants(this._user()?.role, 'mailbox_manager'));
+  /** True while the account must replace a password chosen by someone else. */
+  readonly mustChangePassword = computed(() => this._user()?.must_change_password ?? false);
 
   /** Load the public auth configuration (which methods are enabled). */
   async loadConfig(): Promise<AuthConfig> {
@@ -43,10 +49,10 @@ export class AuthService {
   async refreshSession(): Promise<SessionUser | null> {
     try {
       const user = await firstValueFrom(this.http.get<SessionUser>('/api/auth/me'));
-      this._user.set(user);
+      this.setUser(user);
       return user;
     } catch {
-      this._user.set(null);
+      this.setUser(null);
       return null;
     } finally {
       this._loaded.set(true);
@@ -56,7 +62,7 @@ export class AuthService {
   /** Authenticate with local credentials. Throws on failure. */
   async login(credentials: LoginRequest): Promise<SessionUser> {
     const user = await firstValueFrom(this.http.post<SessionUser>('/api/auth/login', credentials));
-    this._user.set(user);
+    this.setUser(user);
     return user;
   }
 
@@ -70,7 +76,13 @@ export class AuthService {
     try {
       await firstValueFrom(this.http.post('/api/auth/logout', {}));
     } finally {
-      this._user.set(null);
+      this.setUser(null);
     }
+  }
+
+  /** Mirror the session, and apply the theme of the account when there is one. */
+  private setUser(user: SessionUser | null): void {
+    this._user.set(user);
+    this.theme.useAccountTheme(user?.theme ?? null);
   }
 }

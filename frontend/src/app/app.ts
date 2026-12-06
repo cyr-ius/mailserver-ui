@@ -13,9 +13,9 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth.service';
 import { MailserverService } from './core/mailserver.service';
 import { BackendUnavailable } from './shared/backend-unavailable/backend-unavailable';
-import { PendingActionsBell } from './shared/pending-actions-bell/pending-actions-bell';
-import { SessionExpiredModal } from './shared/session-expired-modal/session-expired-modal';
-import { UserMenu } from './shared/user-menu/user-menu';
+import { PendingActionsBell } from './layout/pending-actions-bell/pending-actions-bell';
+import { SessionExpiredModal } from './layout/session-expired-modal/session-expired-modal';
+import { UserMenu } from './layout/user-menu/user-menu';
 
 const SIDEBAR_STORAGE_KEY = 'mailserver-ui-sidebar-collapsed';
 

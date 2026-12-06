@@ -55,6 +55,8 @@ class AuthConfig(BaseModel):
     pats_enabled: bool
     # When false, the About page does not look up the latest release.
     update_check_enabled: bool
+    # When false, the About page hides the Swagger link.
+    swagger_enabled: bool
 
 
 # ── Cookie helpers ───────────────────────────────────────────────────────────
@@ -90,6 +92,7 @@ async def auth_config(session: SessionDep) -> AuthConfig:
         oidc_enabled=cfg.enabled,
         pats_enabled=settings.api_keys_enabled,
         update_check_enabled=settings.update_check_enabled,
+        swagger_enabled=settings.swagger_enabled,
     )
 
 
@@ -161,11 +164,12 @@ async def logout(
 # ── OIDC authorization-code flow ─────────────────────────────────────────────
 
 
-def _encode_state(state: str, nonce: str) -> str:
-    """Sign the OIDC state and nonce into a short-lived token."""
+def _encode_state(state: str, nonce: str, code_verifier: str) -> str:
+    """Sign the OIDC state, nonce and PKCE verifier into a short-lived token."""
     payload = {
         "state": state,
         "nonce": nonce,
+        "code_verifier": code_verifier,
         "exp": int(time.time()) + _OIDC_STATE_TTL_S,
     }
     token: str = jwt.encode(payload, settings.signing_key, algorithm=_STATE_ALGORITHM)
@@ -188,15 +192,16 @@ def _decode_state(token: str) -> dict[str, str] | None:
 
 @router.get("/oidc/login")
 async def oidc_login(request: Request, session: SessionDep) -> RedirectResponse:
-    """Start the OIDC flow: stash state/nonce in a cookie and redirect."""
+    """Start the OIDC flow: stash state, nonce and PKCE verifier in a cookie and redirect."""
     cfg = await settings_service.get_oidc_settings(session)
     if not cfg.enabled:
         raise NotFoundException("OIDC endpoint", "login")
 
     state = secrets.token_urlsafe(24)
     nonce = secrets.token_urlsafe(24)
+    code_verifier, code_challenge = oidc.new_pkce_pair()
     try:
-        url = await oidc.authorization_url(cfg, state, nonce)
+        url = await oidc.authorization_url(cfg, state, nonce, code_challenge)
     except oidc.OIDCError as exc:
         logger.error("OIDC authorization URL build failed: %s", exc)
         raise BadGatewayException("OIDC provider unavailable") from exc
@@ -204,7 +209,7 @@ async def oidc_login(request: Request, session: SessionDep) -> RedirectResponse:
     response = RedirectResponse(url, status_code=status.HTTP_302_FOUND)
     response.set_cookie(
         key=_OIDC_STATE_COOKIE,
-        value=_encode_state(state, nonce),
+        value=_encode_state(state, nonce, code_verifier),
         max_age=_OIDC_STATE_TTL_S,
         httponly=True,
         secure=is_secure_request(request),
@@ -222,7 +227,12 @@ async def oidc_callback(
     state: str | None = None,
     error: str | None = None,
 ) -> RedirectResponse:
-    """Handle the provider redirect: verify state, exchange code, start session."""
+    """Handle the provider redirect and start a session.
+
+    The ``state`` must match the cookie, the code is exchanged with its PKCE
+    verifier, and the ID token must carry the ``nonce`` of the cookie. The
+    account is the one of the ``(iss, sub)`` pair of the ID token.
+    """
     cfg = await settings_service.get_oidc_settings(session)
     if not cfg.enabled:
         raise NotFoundException("OIDC endpoint", "callback")
@@ -237,12 +247,14 @@ async def oidc_callback(
         return RedirectResponse("/login?error=state", status_code=status.HTTP_302_FOUND)
 
     try:
-        tokens = await oidc.exchange_code(cfg, code)
-        claims = await oidc.fetch_userinfo(cfg, tokens["access_token"])
+        tokens = await oidc.exchange_code(cfg, code, stored.get("code_verifier", ""))
+        id_claims = await oidc.validate_id_token(cfg, tokens, stored.get("nonce", ""))
+        userinfo = await oidc.fetch_userinfo(cfg, tokens["access_token"], id_claims["sub"])
     except (oidc.OIDCError, KeyError) as exc:
         logger.error("OIDC token/userinfo failure: %s", exc)
         return RedirectResponse("/login?error=oidc", status_code=status.HTTP_302_FOUND)
 
+    claims = {**userinfo, **id_claims}
     principal = oidc.map_claims_to_user(cfg, claims)
     if principal is None:
         return RedirectResponse("/login?error=forbidden", status_code=status.HTTP_302_FOUND)
@@ -251,7 +263,9 @@ async def oidc_callback(
     # up any role granted by the local groups it belongs to. Refuses to take over
     # a local account of the same name, and to sign in a deactivated one.
     try:
-        user = await user_service.upsert_oidc_user(session, principal)
+        user = await user_service.upsert_oidc_user(
+            session, principal, issuer=str(id_claims["iss"]), subject=str(id_claims["sub"])
+        )
     except (ConflictException, ForbiddenException) as exc:
         logger.warning("OIDC login refused for %r: %s", principal.username, exc.detail)
         await audit_service.record(

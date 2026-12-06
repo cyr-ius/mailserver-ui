@@ -1,3 +1,5 @@
+import type { ThemeMode } from './theme.service';
+
 /** Application roles, ordered from least to most privileged. */
 export const ROLES = ['guest', 'mailbox_manager', 'admin'] as const;
 export type Role = (typeof ROLES)[number];
@@ -27,6 +29,10 @@ export interface SessionUser {
   display_name: string;
   role: Role;
   provider: AuthProvider;
+  /** Set after a password reset done by someone else: the API refuses the rest until changed. */
+  must_change_password: boolean;
+  /** Theme of the account, applied on every device. */
+  theme: ThemeMode;
 }
 
 export interface AuthConfig {
@@ -36,6 +42,8 @@ export interface AuthConfig {
   pats_enabled: boolean;
   /** When false (UPDATE_CHECK_ENABLED=false) the About page does not query GitHub. */
   update_check_enabled: boolean;
+  /** When false (SWAGGER_ENABLED=false) the About page hides the Swagger link. */
+  swagger_enabled: boolean;
 }
 
 export interface LoginRequest {

@@ -29,6 +29,8 @@ _BCRYPT_MAX_BYTES = 72
 
 Role = Literal["guest", "mailbox_manager", "admin"]
 AuthProvider = Literal["local", "oidc"]
+#: Theme preference of an account, applied by the frontend on every device.
+ThemeMode = Literal["light", "dark", "auto"]
 
 #: Roles ordered from least to most privileged; a role implies every role before it.
 ROLE_PRECEDENCE: tuple[Role, ...] = get_args(Role)
@@ -70,6 +72,10 @@ class SessionUser(BaseModel):
     display_name: str
     role: Role
     provider: AuthProvider
+    # Read from the account on every request, never from the cookie: the API
+    # refuses everything but the password change while it is set.
+    must_change_password: bool = False
+    theme: ThemeMode = "auto"
 
 
 # ── Password hashing ─────────────────────────────────────────────────────────
