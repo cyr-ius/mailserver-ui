@@ -160,6 +160,20 @@ async def test_forced_password_change_blocks_everything_but_the_change(
     assert (await client.get("/api/users")).status_code == 200
 
 
+async def test_list_route_paginates_only_when_asked(
+    client: httpx.AsyncClient, make_user: MakeUser
+) -> None:
+    login_as(client, await make_user("admin", "admin"))
+    for name in ("bob", "carol", "dave"):
+        await make_user(name)
+
+    everything = await client.get("/api/users")
+    assert len(everything.json()) == 4 and everything.headers["x-total-count"] == "4"
+    page = await client.get("/api/users", params={"limit": 2, "offset": 1})
+    assert [u["username"] for u in page.json()] == ["bob", "carol"]
+    assert page.headers["x-total-count"] == "4"
+
+
 def test_route_inventory_is_not_empty() -> None:
     """Guards the parametrised tests above against silently testing nothing."""
     assert PROTECTED and ADMIN_ONLY and MANAGER_ONLY and SESSION_ONLY

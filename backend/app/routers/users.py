@@ -8,7 +8,13 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import SessionUser
 from ..client_ip import get_client_ip
-from ..depends import get_session, require_admin, require_session_login, require_user
+from ..depends import (
+    PageDep,
+    get_session,
+    require_admin,
+    require_session_login,
+    require_user,
+)
 from ..exceptions import ConflictException, NotFoundException
 from ..models.pat_models import Pat, PatCreate, PatCreated, PatPublic
 from ..models.user_models import (
@@ -37,9 +43,11 @@ InteractiveDep = Annotated[SessionUser, Depends(require_session_login)]
 async def list_users(
     session: SessionDep,
     _admin: AdminDep,
+    page: PageDep,
 ) -> list[UserPublic]:
-    """List all local and OIDC users (admin only)."""
-    return await user_service.to_public_many(session, await user_service.list_users(session))
+    """List the local and OIDC users (admin only, paginated)."""
+    users = page.apply(await user_service.list_users(session))
+    return await user_service.to_public_many(session, users)
 
 
 @router.post("", response_model=UserPublic, status_code=status.HTTP_201_CREATED)
@@ -124,10 +132,10 @@ async def set_own_theme(payload: ThemeUpdate, session: SessionDep, user: UserDep
 
 
 @router.get("/me/pats", response_model=list[PatPublic])
-async def list_own_pats(session: SessionDep, user: UserDep) -> list[Pat]:
-    """List the tokens owned by the caller. Secrets are never returned."""
+async def list_own_pats(session: SessionDep, user: UserDep, page: PageDep) -> list[Pat]:
+    """List the tokens owned by the caller (paginated). Secrets are never returned."""
     account = await _own_account(session, user)
-    return await pat_service.list_for_user(session, account.id or 0)
+    return page.apply(await pat_service.list_for_user(session, account.id or 0))
 
 
 @router.post("/me/pats", response_model=PatCreated, status_code=status.HTTP_201_CREATED)

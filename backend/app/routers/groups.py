@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import SessionUser
-from ..depends import get_session, require_admin
+from ..depends import PageDep, get_session, require_admin
 from ..exceptions import NotFoundException
 from ..models.group_models import GroupPublic, GroupWithMembers, GroupWrite
 from ..models.user_models import UserPublic
@@ -32,9 +32,10 @@ class AddUsersPayload(BaseModel):
 async def list_groups(
     session: SessionDep,
     _admin: AdminDep,
+    page: PageDep,
 ) -> list[GroupWithMembers]:
-    """List all groups with member count (admin only)."""
-    groups = await group_service.list_groups(session)
+    """List the groups with their member count (admin only, paginated)."""
+    groups = page.apply(await group_service.list_groups(session))
     result = []
     for group in groups:
         member_ids = await group_service.get_group_member_ids(session, group.id)
@@ -100,12 +101,13 @@ async def get_group_members(
     group_id: int,
     session: SessionDep,
     _admin: AdminDep,
+    page: PageDep,
 ) -> list[UserPublic]:
-    """Get all members of a group (admin only)."""
+    """Get the members of a group (admin only, paginated)."""
     group = await group_service.get_group(session, group_id)
     if group is None:
         raise NotFoundException("Group", group_id)
-    members = await group_service.get_group_members(session, group_id)
+    members = page.apply(await group_service.get_group_members(session, group_id))
     return await user_service.to_public_many(session, members)
 
 

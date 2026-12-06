@@ -15,6 +15,9 @@
   passwords (admin only), personal access tokens issued from the profile page. The
   last active administrator can neither be deleted nor deactivated, and an OIDC
   identity can never take over a local account of the same name.
+- **REST API** — every list route accepts optional `limit` (at most 1000) and
+  `offset` query parameters; without `limit` the whole list is returned. The size
+  of the full list is sent in the `X-Total-Count` header.
 - **Audit log** — every sign-in, sign-out, account change, settings change and
   token operation is appended to an immutable trail, browsable under
   Settings → Audit log with filters on the actor, the category and the outcome.

@@ -10,10 +10,10 @@ enforces roles identically whichever credential was used.
 """
 
 import logging
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Sequence
 from typing import Annotated
 
-from fastapi import Depends, Request, Security
+from fastapi import Depends, Query, Request, Response, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -147,3 +147,38 @@ def require_admin(
     if not role_grants(user.role, "admin"):
         raise ForbiddenException("Administrator privileges required")
     return user
+
+
+# ── Pagination ───────────────────────────────────────────────────────────────
+
+#: Largest page a list route returns when ``limit`` is given.
+MAX_PAGE_SIZE = 1000
+
+
+class Page:
+    """Optional ``limit``/``offset`` pagination of a list route.
+
+    Without ``limit`` the whole list is returned, as before pagination existed:
+    the web interface and existing scripts keep working. The size of the full
+    list is always sent in the ``X-Total-Count`` header.
+    """
+
+    def __init__(
+        self,
+        response: Response,
+        limit: Annotated[int | None, Query(ge=1, le=MAX_PAGE_SIZE)] = None,
+        offset: Annotated[int, Query(ge=0)] = 0,
+    ) -> None:
+        """Read the pagination query parameters of the request."""
+        self.response = response
+        self.limit = limit
+        self.offset = offset
+
+    def apply[T](self, items: Sequence[T]) -> list[T]:
+        """Return the requested page of ``items`` and report their total."""
+        self.response.headers["X-Total-Count"] = str(len(items))
+        end = None if self.limit is None else self.offset + self.limit
+        return list(items[self.offset : end])
+
+
+PageDep = Annotated[Page, Depends()]

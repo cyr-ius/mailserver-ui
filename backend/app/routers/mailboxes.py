@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, status
 from fastapi.concurrency import run_in_threadpool
 
 from ..auth import SessionUser
-from ..depends import require_mailbox_manager
+from ..depends import PageDep, require_mailbox_manager
 from ..models.mailbox_models import (
     Alias,
     AliasCreate,
@@ -39,9 +39,9 @@ ManagerDep = Annotated[SessionUser, Depends(require_mailbox_manager)]
 
 
 @router.get("", response_model=list[Mailbox])
-async def list_mailboxes(_manager: ManagerDep) -> list[Mailbox]:
-    """List all mail accounts (mailbox manager)."""
-    return mailbox_service.list_mailboxes()
+async def list_mailboxes(_manager: ManagerDep, page: PageDep) -> list[Mailbox]:
+    """List the mail accounts (mailbox manager, paginated)."""
+    return page.apply(mailbox_service.list_mailboxes())
 
 
 @router.get("/features", response_model=MailboxFeatures)
@@ -102,9 +102,9 @@ async def delete_mailbox(email: str, _manager: ManagerDep) -> None:
 
 
 @router.get("/{email}/aliases", response_model=list[Alias])
-async def list_aliases(email: str, _manager: ManagerDep) -> list[Alias]:
-    """List the aliases forwarding to a mail account (mailbox manager)."""
-    return mailbox_service.list_aliases_for(email)
+async def list_aliases(email: str, _manager: ManagerDep, page: PageDep) -> list[Alias]:
+    """List the aliases forwarding to a mail account (mailbox manager, paginated)."""
+    return page.apply(mailbox_service.list_aliases_for(email))
 
 
 @router.post("/{email}/aliases", response_model=Alias, status_code=status.HTTP_201_CREATED)

@@ -14,7 +14,7 @@ from fastapi.concurrency import run_in_threadpool
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import SessionUser
-from ..depends import get_session, require_admin
+from ..depends import PageDep, get_session, require_admin
 from ..models.fail2ban_models import (
     BannedIp,
     BanRequest,
@@ -43,9 +43,9 @@ async def get_status(_admin: AdminDep) -> Fail2banStatus:
 
 
 @router.get("/banned", response_model=list[BannedIp])
-async def list_banned(_admin: AdminDep) -> list[BannedIp]:
-    """List every currently banned IP with its jail (admin only)."""
-    return await run_in_threadpool(fail2ban_service.list_banned_ips)
+async def list_banned(_admin: AdminDep, page: PageDep) -> list[BannedIp]:
+    """List the currently banned IPs with their jail (admin only, paginated)."""
+    return page.apply(await run_in_threadpool(fail2ban_service.list_banned_ips))
 
 
 @router.post("/ban", response_model=Fail2banActionResult, status_code=status.HTTP_200_OK)
