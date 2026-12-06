@@ -2,7 +2,8 @@
 
 Every write goes through :func:`record`, which persists the entry, hands it to
 the mail connector for notification and, when :func:`configure_syslog` set an
-address, sends it to syslog as one JSON line. The trail is never updated: the only way an
+address, queues it for syslog as one JSON line: a thread of its own sends it, so
+a slow or unreachable receiver never blocks a request. The trail is never updated: the only way an
 entry leaves the table is :func:`purge`, applied on startup when a retention
 window is configured.
 
@@ -14,10 +15,11 @@ is worse and leaves the client with a wrong answer.
 
 import json
 import logging
+import queue
 import socket
 import ssl
 from datetime import UTC, datetime, timedelta
-from logging.handlers import SysLogHandler
+from logging.handlers import QueueHandler, QueueListener, SysLogHandler
 from pathlib import Path
 from socket import socket as Socket
 from urllib.parse import urlsplit
@@ -41,8 +43,26 @@ _syslog.propagate = False
 _syslog.setLevel(logging.INFO)
 
 
-#: Seconds a syslog connection may block the caller (connect, handshake, send).
+#: Seconds a syslog connection may block the sending thread (connect, handshake, send).
 SYSLOG_TIMEOUT = 5.0
+#: Entries waiting for the syslog thread. Beyond, an entry is dropped from the
+#: export only (it stays in the database): memory stays bounded while the
+#: receiver is down.
+SYSLOG_QUEUE_SIZE = 10_000
+
+# The thread that sends the queued entries, while an address is configured.
+_listener: QueueListener | None = None
+
+
+class _DroppingQueueHandler(QueueHandler):
+    """Queue a record without waiting; a full queue drops it with a warning."""
+
+    def enqueue(self, record: logging.LogRecord) -> None:
+        """Put ``record`` on the queue, or drop it when the queue is full."""
+        try:
+            self.queue.put_nowait(record)
+        except queue.Full:
+            logger.warning("Syslog queue full: audit entry not exported (kept in the database)")
 
 
 class TLSSysLogHandler(SysLogHandler):
@@ -114,6 +134,7 @@ def _syslog_handler(address: str, ca_file: Path | None = None) -> SysLogHandler:
         address=(url.hostname, url.port or 514),
         facility=SysLogHandler.LOG_AUTHPRIV,
         socktype=kind,
+        timeout=SYSLOG_TIMEOUT,
     )
 
 
@@ -124,10 +145,18 @@ def configure_syslog(address: str, ca_file: Path | None = None) -> None:
     receiver, when the system store does not. An unreachable or invalid address,
     or a certificate that fails verification, is logged and leaves the trail in
     the database only: exporting the trail must not stop the application.
+
+    Stopping sends the entries still queued first. This call connects, so it
+    blocks: call it at startup or shutdown, off the event loop.
     """
-    for handler in list(_syslog.handlers):
-        _syslog.removeHandler(handler)
-        handler.close()
+    global _listener
+    for queued in list(_syslog.handlers):
+        _syslog.removeHandler(queued)
+    if _listener is not None:
+        _listener.stop()
+        for handler in _listener.handlers:
+            handler.close()
+        _listener = None
     if not address:
         return
     try:
@@ -136,12 +165,15 @@ def configure_syslog(address: str, ca_file: Path | None = None) -> None:
         logger.error("Audit entries are not sent to syslog: %s", exc)
         return
     handler.setFormatter(logging.Formatter("mailserver-ui-audit: %(message)s"))
-    _syslog.addHandler(handler)
+    entries: queue.Queue[logging.LogRecord] = queue.Queue(SYSLOG_QUEUE_SIZE)
+    _listener = QueueListener(entries, handler)
+    _listener.start()
+    _syslog.addHandler(_DroppingQueueHandler(entries))
     logger.info("Audit entries are also sent to syslog at %s", address)
 
 
 def _send_to_syslog(entry: AuditLog) -> None:
-    """Send ``entry`` to syslog as one JSON object, a failure as a warning."""
+    """Queue ``entry`` for syslog as one JSON object, a failure as a warning."""
     if not _syslog.handlers:
         return
     # JSON escapes the line breaks a user-supplied value could carry, so one

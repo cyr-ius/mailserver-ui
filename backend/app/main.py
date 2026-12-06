@@ -3,6 +3,7 @@ Docker Mailserver UI - FastAPI Backend
 Copyright (C) 2021-2024  Cyr-ius (github.com/cyr-ius)
 """
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -48,11 +49,18 @@ logging.basicConfig(
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Initialise the database, seed the default admin and trim the audit trail."""
     await migrate_database()
-    audit_service.configure_syslog(settings.audit_syslog_address, settings.audit_syslog_ca_file)
+    # Connecting to syslog blocks (TCP, TLS handshake): off the event loop.
+    await asyncio.to_thread(
+        audit_service.configure_syslog,
+        settings.audit_syslog_address,
+        settings.audit_syslog_ca_file,
+    )
     async with AsyncSession(engine, expire_on_commit=False) as session:
         await user_service.ensure_default_admin(session)
         await audit_service.purge(session, settings.audit_retention_days, settings.audit_max_events)
     yield
+    # Send the entries still queued for syslog before the process exits.
+    await asyncio.to_thread(audit_service.configure_syslog, "")
 
 
 app = FastAPI(

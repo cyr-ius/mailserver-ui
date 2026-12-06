@@ -4,6 +4,7 @@ import ast
 import datetime
 import ipaddress
 import json
+import logging
 import socket
 import ssl
 import threading
@@ -61,6 +62,30 @@ async def test_an_entry_reaches_syslog_as_one_json_line(
         "failure",
         "198.51.100.7",
     )
+
+
+async def test_a_stalled_receiver_does_not_block_the_audited_action(
+    session: AsyncSession, syslog_server: socket.socket, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The entry is queued: a receiver that hangs delays the export, not the request."""
+    assert audit_service._listener is not None
+    handler = audit_service._listener.handlers[0]
+    release, sent = threading.Event(), threading.Event()
+    emit = handler.emit
+
+    def stalled_emit(record: logging.LogRecord) -> None:
+        release.wait(5)
+        emit(record)
+        sent.set()
+
+    monkeypatch.setattr(handler, "emit", stalled_emit)
+
+    await audit_service.record(session, category="auth", action="auth.login", actor="bob")
+    assert not sent.is_set()
+
+    release.set()
+    payload = syslog_server.recv(65535).decode().split(": ", 1)[1].rstrip("\x00")
+    assert json.loads(payload)["actor"] == "bob"
 
 
 def _certificate(
