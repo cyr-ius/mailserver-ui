@@ -32,7 +32,7 @@
     [placeholder]="selectedUsers().length ? '' : (placeholder() ?? ('layout.searchUsers' | t))"
     [value]="query()"
     [disabled]="disabled()"
-    (input)="onQueryInput($any($event.target).value)"
+    (input)="onQueryInput(eventValue($event))"
     (focus)="openDropdown()"
     (keydown)="onKeydown($event)"
   />

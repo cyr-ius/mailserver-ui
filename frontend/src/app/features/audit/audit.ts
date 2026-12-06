@@ -17,6 +17,7 @@ import {
   AuditSortColumn,
   categoryLabel,
 } from '../../core/audit.models';
+import { eventValue } from '../../shared/event-value';
 import { SortHeader } from '../../shared/sort-header/sort-header';
 import { TableSort } from '../../shared/table-sort';
 import { LocalDatePipe, TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -41,6 +42,7 @@ export class Audit {
   protected readonly loadError = signal<Message | null>(null);
 
   // Filters. Each is applied server-side; an empty value means "no filter".
+  protected readonly eventValue = eventValue;
   protected readonly search = signal('');
   protected readonly actor = signal('');
   protected readonly category = signal('');

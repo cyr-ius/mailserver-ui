@@ -1,0 +1,183 @@
+<aside id="app-sidebar" class="sidebar" [class.collapsed]="collapsed()">
+  <div class="sidebar-top d-flex align-items-center py-3">
+    <a
+      class="sidebar-brand d-flex align-items-center gap-2 text-decoration-none text-reset"
+      routerLink="/"
+    >
+      <i class="bi bi-envelope-paper-fill text-primary" aria-hidden="true"></i>
+      <span class="sidebar-label fw-semibold">Mailserver UI</span>
+    </a>
+    <button
+      type="button"
+      class="btn btn-sm btn-outline-secondary sidebar-close d-md-none"
+      [attr.aria-label]="'layout.closeNavigation' | t"
+      (click)="collapseToggled.emit()"
+    >
+      <i class="bi bi-x-lg" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <div class="sidebar-body px-2 py-3">
+    <!-- Top level: the dashboard is open to every signed-in user. -->
+    <div class="sidebar-section mb-3">
+      <a
+        class="sidebar-link rounded"
+        routerLink="/dashboard"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        <i class="bi bi-speedometer2" aria-hidden="true"></i>
+        <span class="sidebar-label">{{ 'nav.dashboard' | t }}</span>
+      </a>
+    </div>
+
+    @if (canManageMailboxes()) {
+      <div class="sidebar-section mb-3">
+        <button
+          type="button"
+          class="btn btn-toggle align-items-center rounded w-100"
+          [attr.aria-label]="'nav.mailbox' | t"
+          (click)="toggleSection('mailbox')"
+          [attr.aria-expanded]="sections().mailbox"
+        >
+          <i class="bi bi-inbox" aria-hidden="true"></i>
+          <span class="sidebar-label">{{ 'nav.mailbox' | t }}</span>
+          <i class="bi bi-chevron-down sidebar-chevron ms-auto" aria-hidden="true"></i>
+        </button>
+        <div class="sidebar-submenu" [class.show]="sections().mailbox">
+          <a
+            class="nav-link"
+            routerLink="/mailboxes"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+          >
+            {{ 'nav.mailboxes' | t }}
+          </a>
+          <!-- The queue endpoints are admin-only, so a mailbox manager never sees the link. -->
+          @if (isAdmin()) {
+            <a
+              class="nav-link"
+              routerLink="/mailserver/queue"
+              routerLinkActive="active"
+              [routerLinkActiveOptions]="{ exact: true }"
+            >
+              {{ 'nav.mailQueue' | t }}
+            </a>
+          }
+        </div>
+      </div>
+    }
+    @if (isAdmin()) {
+      <div class="sidebar-section mb-3">
+        <button
+          type="button"
+          class="btn btn-toggle align-items-center rounded w-100"
+          [attr.aria-label]="'nav.mailserver' | t"
+          (click)="toggleSection('mailserver')"
+          [attr.aria-expanded]="sections().mailserver"
+        >
+          <i class="bi bi-hdd-network" aria-hidden="true"></i>
+          <span class="sidebar-label">{{ 'nav.mailserver' | t }}</span>
+          <i class="bi bi-chevron-down sidebar-chevron ms-auto" aria-hidden="true"></i>
+        </button>
+        <div class="sidebar-submenu" [class.show]="sections().mailserver">
+          @for (item of mailserverLinksBeforeLdap; track item.path) {
+            <a
+              class="nav-link"
+              [routerLink]="item.path"
+              routerLinkActive="active"
+              [routerLinkActiveOptions]="{ exact: true }"
+            >
+              {{ item.key ? (item.key | t) : item.text }}
+            </a>
+          }
+          <!-- The LDAP maps are only read under ACCOUNT_PROVISIONER=LDAP. -->
+          @if (usesLdap()) {
+            <a
+              class="nav-link"
+              routerLink="/mailserver/ldap"
+              routerLinkActive="active"
+              [routerLinkActiveOptions]="{ exact: true }"
+            >
+              {{ 'nav.ldapMaps' | t }}
+            </a>
+          }
+          @for (item of mailserverLinksAfterLdap; track item.path) {
+            <a
+              class="nav-link"
+              [routerLink]="item.path"
+              routerLinkActive="active"
+              [routerLinkActiveOptions]="{ exact: true }"
+            >
+              {{ item.key ? (item.key | t) : item.text }}
+            </a>
+          }
+        </div>
+      </div>
+    }
+    @if (isAdmin()) {
+      <div class="sidebar-section mb-3">
+        <button
+          type="button"
+          class="btn btn-toggle align-items-center rounded w-100"
+          aria-label="Fail2ban"
+          (click)="toggleSection('fail2ban')"
+          [attr.aria-expanded]="sections().fail2ban"
+        >
+          <i class="bi bi-shield-lock" aria-hidden="true"></i>
+          <span class="sidebar-label">Fail2ban</span>
+          <i class="bi bi-chevron-down sidebar-chevron ms-auto" aria-hidden="true"></i>
+        </button>
+        <div class="sidebar-submenu" [class.show]="sections().fail2ban">
+          <a
+            class="nav-link"
+            routerLink="/fail2ban"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+          >
+            Fail2ban
+          </a>
+        </div>
+      </div>
+
+      <div class="sidebar-section mb-3">
+        <button
+          type="button"
+          class="btn btn-toggle align-items-center rounded w-100"
+          [attr.aria-label]="'nav.settings' | t"
+          (click)="toggleSection('settings')"
+          [attr.aria-expanded]="sections().settings"
+        >
+          <i class="bi bi-gear" aria-hidden="true"></i>
+          <span class="sidebar-label">{{ 'nav.settings' | t }}</span>
+          <i class="bi bi-chevron-down sidebar-chevron ms-auto" aria-hidden="true"></i>
+        </button>
+        <div class="sidebar-submenu" [class.show]="sections().settings">
+          @for (item of settingsLinks; track item.path) {
+            <a
+              class="nav-link"
+              [routerLink]="item.path"
+              routerLinkActive="active"
+              [routerLinkActiveOptions]="{ exact: true }"
+            >
+              {{ item.key ? (item.key | t) : item.text }}
+            </a>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Top level, outside the admin block: About is open to every signed-in user. -->
+    <div class="sidebar-section mb-3">
+      <a
+        class="sidebar-link rounded"
+        routerLink="/about"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        <i class="bi bi-info-circle" aria-hidden="true"></i>
+        <span class="sidebar-label">{{ 'nav.about' | t }}</span>
+      </a>
+    </div>
+  </div>
+</aside>

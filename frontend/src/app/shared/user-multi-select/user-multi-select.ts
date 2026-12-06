@@ -14,6 +14,7 @@ import {
 
 import { User } from '../../core/auth.models';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { eventValue } from '../event-value';
 
 /** Distinguishes the ARIA ids of several selects living on the same page. */
 let nextUid = 0;
@@ -49,6 +50,7 @@ export class UserMultiSelect {
   /** Accessible name of the search field — no visible `<label>` can target it. */
   readonly ariaLabel = input<string>();
 
+  protected readonly eventValue = eventValue;
   protected readonly uid = nextUid++;
   protected readonly listboxId = `user-multi-select-list-${this.uid}`;
 

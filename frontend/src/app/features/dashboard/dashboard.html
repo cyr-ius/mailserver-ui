@@ -127,85 +127,12 @@
     @if (isAdmin()) {
       <!-- Mail queue: the deferred backlog is what warrants attention -->
       <div class="col-md-6 col-lg-3">
-        <a
-          class="card h-100 shadow-sm text-decoration-none text-reset"
-          routerLink="/mailserver/queue"
-        >
-          <div class="card-body">
-            <div class="d-flex align-items-center justify-content-between">
-              <div>
-                <h6 class="card-title text-muted mb-2">{{ 'nav.mailQueue' | t }}</h6>
-                @if (queue().loading) {
-                  <p class="placeholder-glow mb-0"><span class="placeholder col-5"></span></p>
-                } @else if (queue().error; as err) {
-                  <p class="small text-danger mb-0">
-                    <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
-                    {{ err | t }}
-                  </p>
-                } @else if (queue().data; as summary) {
-                  <h3
-                    class="mb-0"
-                    [class.text-warning]="summary.messages.length > 0"
-                    [class.text-success]="summary.messages.length === 0"
-                  >
-                    {{ summary.messages.length }}
-                  </h3>
-                }
-              </div>
-              <div class="text-warning fs-1 opacity-25">
-                <i class="bi bi-hourglass-split" aria-hidden="true"></i>
-              </div>
-            </div>
-            @if (queueCountEntries().length) {
-              <div class="d-flex flex-wrap gap-1 mt-3">
-                @for (entry of queueCountEntries(); track entry[0]) {
-                  <span class="badge text-bg-light">{{ entry[0] }}: {{ entry[1] }}</span>
-                }
-              </div>
-            }
-            @if (deferredCount() > 0 && oldestQueued()) {
-              <p class="small text-warning mb-0 mt-2">
-                <i class="bi bi-clock-history me-1" aria-hidden="true"></i>
-                {{ 'dashboard.oldest' | t: { oldestQueued: formatAge(oldestQueued()) | t } }}
-              </p>
-            }
-          </div>
-        </a>
+        <app-queue-card [tile]="queue()" />
       </div>
 
       <!-- Banned IPs, broken down by the jail that caught them -->
       <div class="col-md-6 col-lg-3">
-        <a class="card h-100 shadow-sm text-decoration-none text-reset" routerLink="/fail2ban">
-          <div class="card-body">
-            <div class="d-flex align-items-center justify-content-between">
-              <div>
-                <h6 class="card-title text-muted mb-2">{{ 'nav.bannedIps' | t }}</h6>
-                @if (fail2ban().loading) {
-                  <p class="placeholder-glow mb-0"><span class="placeholder col-5"></span></p>
-                } @else if (fail2ban().error; as err) {
-                  <p class="small text-danger mb-0">
-                    <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
-                    {{ err | t }}
-                  </p>
-                } @else {
-                  <h3 class="mb-0 text-danger">{{ bannedIpsCount() }}</h3>
-                }
-              </div>
-              <div class="text-danger fs-1 opacity-25">
-                <i class="bi bi-shield-fill-exclamation" aria-hidden="true"></i>
-              </div>
-            </div>
-            @if (activeJails().length) {
-              <div class="d-flex flex-wrap gap-1 mt-3">
-                @for (jail of activeJails(); track jail.name) {
-                  <span class="badge text-bg-light"
-                    >{{ jail.name }}: {{ jail.currently_banned }}</span
-                  >
-                }
-              </div>
-            }
-          </div>
-        </a>
+        <app-banned-ips-card [tile]="fail2ban()" />
       </div>
 
       <!-- Supervised processes inside the mailserver container -->
@@ -215,108 +142,12 @@
 
       <!-- TLS certificate: expiry is the failure operators notice too late -->
       <div class="col-md-6 col-lg-4">
-        <a
-          class="card h-100 shadow-sm text-decoration-none text-reset"
-          routerLink="/mailserver/tls"
-        >
-          <div class="card-body">
-            <h6 class="card-title text-muted mb-3">
-              <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>
-              {{ 'nav.tlsCertificate' | t }}
-            </h6>
-            @if (tls().loading) {
-              <p class="placeholder-glow mb-0">
-                <span class="placeholder col-6"></span>
-                <span class="placeholder col-10"></span>
-              </p>
-            } @else if (tls().error; as err) {
-              <p class="small text-danger mb-0">
-                <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
-                {{ err | t }}
-              </p>
-            } @else if (tls().data; as certificate) {
-              @if (!certificate.configured) {
-                <p class="small text-body-secondary mb-0">
-                  {{ 'dashboard.noCertificateConfiguredSslType' | t }}
-                </p>
-              } @else {
-                <h3 class="mb-1" [class]="tlsClass()">
-                  @if (certificate.days_remaining === null) {
-                    {{ 'dashboard.unknown' | t }}
-                  } @else if (certificate.days_remaining < 0) {
-                    {{ 'common.expired' | t }}
-                  } @else {
-                    {{
-                      (certificate.days_remaining === 1 ? 'dashboard.day' : 'dashboard.days')
-                        | t: { count: certificate.days_remaining }
-                    }}
-                  }
-                </h3>
-                <p class="small text-body-secondary mb-2">
-                  @if (certificate.days_remaining !== null && certificate.days_remaining >= 0) {
-                    {{ 'dashboard.untilExpiry' | t }}
-                  } @else if (certificate.days_remaining !== null) {
-                    {{ 'dashboard.renewItNow' | t }}
-                  }
-                </p>
-                @if (certificate.domains.length) {
-                  <p
-                    class="small text-body-secondary text-truncate mb-0"
-                    [title]="certificate.domains.join(', ')"
-                  >
-                    {{ certificate.domains.join(', ') }}
-                  </p>
-                }
-              }
-            }
-          </div>
-        </a>
+        <app-tls-card [tile]="tls()" />
       </div>
 
       <!-- DKIM coverage: an unsigned domain quietly loses deliverability -->
       <div class="col-md-6 col-lg-4">
-        <a
-          class="card h-100 shadow-sm text-decoration-none text-reset"
-          routerLink="/mailserver/dkim"
-        >
-          <div class="card-body">
-            <h6 class="card-title text-muted mb-3">
-              <i class="bi bi-key me-1" aria-hidden="true"></i>
-              {{ 'dashboard.dkimCoverage' | t }}
-            </h6>
-            @if (dkim().loading || mailboxes().loading) {
-              <p class="placeholder-glow mb-0">
-                <span class="placeholder col-6"></span>
-                <span class="placeholder col-9"></span>
-              </p>
-            } @else if (dkim().error; as err) {
-              <p class="small text-danger mb-0">
-                <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
-                {{ err | t }}
-              </p>
-            } @else if (dkimCoverage(); as coverage) {
-              <h3
-                class="mb-1"
-                [class.text-success]="coverage.missing.length === 0"
-                [class.text-warning]="coverage.missing.length > 0"
-              >
-                {{ coverage.signed }} / {{ coverage.total }}
-              </h3>
-              <p class="small text-body-secondary mb-2">
-                {{ 'dashboard.domainsSigningOutgoingMail' | t }}
-              </p>
-              @if (coverage.missing.length) {
-                <div class="d-flex flex-wrap gap-1">
-                  @for (domain of coverage.missing; track domain) {
-                    <span class="badge text-bg-warning">{{ domain }}</span>
-                  }
-                </div>
-              }
-            } @else {
-              <p class="small text-body-secondary mb-0">{{ 'dashboard.noHostedDomainYet' | t }}</p>
-            }
-          </div>
-        </a>
+        <app-dkim-card [dkim]="dkim()" [mailboxes]="mailboxes()" />
       </div>
 
       <!-- What the mail log says happened over the trailing window -->
@@ -327,64 +158,7 @@
     @if (canManageMailboxes()) {
       <!-- Which mailboxes actually fill the disk -->
       <div class="col-lg-6">
-        <div class="card h-100 shadow-sm">
-          <div class="card-body">
-            <h6 class="card-title text-muted mb-3">
-              <i class="bi bi-bar-chart-line me-1" aria-hidden="true"></i>
-              {{ 'dashboard.largestMailboxes' | t }}
-            </h6>
-            @if (usage().loading) {
-              <p class="placeholder-glow mb-0">
-                <span class="placeholder col-12"></span>
-                <span class="placeholder col-10"></span>
-                <span class="placeholder col-8"></span>
-              </p>
-            } @else if (usage().error; as err) {
-              <p class="small text-danger mb-0">
-                <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
-                {{ err | t }}
-              </p>
-            } @else if (topMailboxes().length === 0) {
-              <p class="small text-body-secondary mb-0">{{ 'dashboard.noMailboxYet' | t }}</p>
-            } @else {
-              <ul class="list-unstyled mb-0">
-                @for (mailbox of topMailboxes(); track mailbox.email) {
-                  <li class="mb-3">
-                    <div class="d-flex justify-content-between align-items-baseline gap-2">
-                      <span class="text-truncate" [title]="mailbox.email">{{ mailbox.email }}</span>
-                      <span class="small text-body-secondary text-nowrap">
-                        {{ formatBytes(mailbox.used_bytes) }}
-                        @if (mailbox.limit_bytes) {
-                          / {{ formatBytes(mailbox.limit_bytes) }}
-                        }
-                      </span>
-                    </div>
-                    @if (mailbox.percent !== null) {
-                      <div
-                        class="progress mt-1 dashboard-usage-bar"
-                        role="progressbar"
-                        [attr.aria-label]="'dashboard.quotaUsedBy' | t: { email: mailbox.email }"
-                        [attr.aria-valuenow]="mailbox.percent"
-                        aria-valuemin="0"
-                        aria-valuemax="100"
-                      >
-                        <div
-                          class="progress-bar"
-                          [class.bg-danger]="mailbox.percent >= 90"
-                          [class.bg-warning]="mailbox.percent >= 75 && mailbox.percent < 90"
-                          [class.bg-success]="mailbox.percent < 75"
-                          [style.width.%]="mailbox.percent"
-                        ></div>
-                      </div>
-                    } @else {
-                      <p class="small text-body-secondary mb-0">{{ 'common.unlimited' | t }}</p>
-                    }
-                  </li>
-                }
-              </ul>
-            }
-          </div>
-        </div>
+        <app-largest-mailboxes-card [tile]="usage()" />
       </div>
     }
     @if (isAdmin()) {
@@ -395,44 +169,7 @@
 
       <!-- Who can sign in to this UI -->
       <div class="col-lg-6">
-        <a class="card h-100 shadow-sm text-decoration-none text-reset" routerLink="/users">
-          <div class="card-body">
-            <h6 class="card-title text-muted mb-3">
-              <i class="bi bi-people me-1" aria-hidden="true"></i>
-              {{ 'dashboard.applicationAccounts' | t }}
-            </h6>
-            @if (accounts().loading) {
-              <p class="placeholder-glow mb-0">
-                <span class="placeholder col-12"></span>
-                <span class="placeholder col-6"></span>
-              </p>
-            } @else if (accounts().error; as err) {
-              <p class="small text-danger mb-0">
-                <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
-                {{ err | t }}
-              </p>
-            } @else if (accounts().data; as overview) {
-              <div class="row text-center g-3">
-                <div class="col">
-                  <div class="h4 mb-0 text-primary">{{ overview.users.length }}</div>
-                  <div class="small text-body-secondary">{{ 'nav.users' | t }}</div>
-                </div>
-                <div class="col">
-                  <div class="h4 mb-0 text-info">{{ oidcUserCount() }}</div>
-                  <div class="small text-body-secondary">{{ 'dashboard.viaOidc' | t }}</div>
-                </div>
-                <div class="col">
-                  <div class="h4 mb-0 text-warning">{{ adminCount() }}</div>
-                  <div class="small text-body-secondary">{{ 'dashboard.administrators' | t }}</div>
-                </div>
-                <div class="col">
-                  <div class="h4 mb-0 text-body-secondary">{{ overview.groupCount }}</div>
-                  <div class="small text-body-secondary">{{ 'nav.groups' | t }}</div>
-                </div>
-              </div>
-            }
-          </div>
-        </a>
+        <app-accounts-card [tile]="accounts()" />
       </div>
     }
     @if (!canManageMailboxes() && !isAdmin()) {

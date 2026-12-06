@@ -1,0 +1,53 @@
+<a class="card h-100 shadow-sm text-decoration-none text-reset" routerLink="/mailserver/tls">
+  <div class="card-body">
+    <h6 class="card-title text-muted mb-3">
+      <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>
+      {{ 'nav.tlsCertificate' | t }}
+    </h6>
+    @if (tile().loading) {
+      <p class="placeholder-glow mb-0">
+        <span class="placeholder col-6"></span>
+        <span class="placeholder col-10"></span>
+      </p>
+    } @else if (tile().error; as err) {
+      <p class="small text-danger mb-0">
+        <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
+        {{ err | t }}
+      </p>
+    } @else if (tile().data; as certificate) {
+      @if (!certificate.configured) {
+        <p class="small text-body-secondary mb-0">
+          {{ 'dashboard.noCertificateConfiguredSslType' | t }}
+        </p>
+      } @else {
+        <h3 class="mb-1" [class]="tlsClass()">
+          @if (certificate.days_remaining === null) {
+            {{ 'dashboard.unknown' | t }}
+          } @else if (certificate.days_remaining < 0) {
+            {{ 'common.expired' | t }}
+          } @else {
+            {{
+              (certificate.days_remaining === 1 ? 'dashboard.day' : 'dashboard.days')
+                | t: { count: certificate.days_remaining }
+            }}
+          }
+        </h3>
+        <p class="small text-body-secondary mb-2">
+          @if (certificate.days_remaining !== null && certificate.days_remaining >= 0) {
+            {{ 'dashboard.untilExpiry' | t }}
+          } @else if (certificate.days_remaining !== null) {
+            {{ 'dashboard.renewItNow' | t }}
+          }
+        </p>
+        @if (certificate.domains.length) {
+          <p
+            class="small text-body-secondary text-truncate mb-0"
+            [title]="certificate.domains.join(', ')"
+          >
+            {{ certificate.domains.join(', ') }}
+          </p>
+        }
+      }
+    }
+  </div>
+</a>
