@@ -127,7 +127,9 @@ class Settings(BaseSettings):
     # The auth cookie ``Secure`` flag is detected per request from the scheme
     # (honouring ``X-Forwarded-Proto`` behind trusted proxies), not configured.
 
-    # OIDC configuration
+    # ── OIDC ──────────────────────────────────────────────────────────────────
+    # Configured from the UI and stored in the database; a variable defined here
+    # wins over the stored value and locks the field in the UI.
     oidc_enabled: bool = False
     oidc_issuer: str = ""
     oidc_client_id: str = ""
@@ -142,9 +144,9 @@ class Settings(BaseSettings):
     oidc_manager_group: str = ""
     oidc_restrict_to_groups: bool = False
 
-    # ── Mail connector (first-boot seed only) ─────────────────────────────────
+    # ── Mail connector ────────────────────────────────────────────────────────
     # Like OIDC, the connector is configured from the UI and stored in the
-    # database; these variables seed the row the first time it is read.
+    # database; a variable defined here wins and locks the field in the UI.
     smtp_enabled: bool = False
     smtp_host: str = ""
     smtp_port: int = 587

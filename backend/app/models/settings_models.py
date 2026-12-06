@@ -2,9 +2,9 @@
 
 Settings that used to be read only from environment variables now live in the
 database so administrators can change them from the UI. Each settings group is a
-singleton row (``id == 1``). The first time a group is read it is seeded from the
-matching environment variables (see :mod:`app.services.settings_service`), after
-which the database is the source of truth.
+singleton row (``id == 1``), created from the matching environment variables the
+first time it is read. A defined environment variable keeps winning over the
+stored value (see :mod:`app.services.settings_service`).
 """
 
 from datetime import UTC, datetime
@@ -72,6 +72,8 @@ class OidcSettingsPublic(OidcSettingsBase):
     """Response schema — exposes whether a secret is set, never its value."""
 
     client_secret_set: bool
+    # Field → name of the environment variable that sets it: read-only in the UI.
+    locked_fields: dict[str, str] = {}
 
 
 class OidcSettingsUpdate(OidcSettingsBase):

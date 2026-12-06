@@ -3,7 +3,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { form, FormField } from '@angular/forms/signals';
 
 import { SettingsService } from '../../../core/settings.service';
-import { OidcSettings, OidcSettingsUpdate } from '../../../core/settings.models';
+import { LockedFields, OidcSettings, OidcSettingsUpdate } from '../../../core/settings.models';
+import { disableLockedFields } from '../locked-fields';
 
 /** Form shape for the OIDC page (mirrors OidcSettingsUpdate). */
 interface OidcForm {
@@ -59,11 +60,23 @@ export class Oidc {
   /** Whether a client secret is already stored (drives the placeholder). */
   protected readonly secretStored = signal(false);
 
+  /** Fields set by an environment variable, read-only here. */
+  protected readonly locked = signal<LockedFields>({});
+
   protected readonly model = signal<OidcForm>({ ...EMPTY_OIDC });
-  protected readonly oidcForm = form(this.model);
+  protected readonly oidcForm = form(this.model, schemaPath => {
+    disableLockedFields(schemaPath, Object.keys(EMPTY_OIDC) as (keyof OidcForm)[], field =>
+      this.lockedBy(field)
+    );
+  });
 
   constructor() {
     void this.load();
+  }
+
+  /** The environment variable that sets ``field``, if one does. */
+  protected lockedBy(field: keyof OidcForm): string | undefined {
+    return this.locked()[field];
   }
 
   private async load(): Promise<void> {
@@ -72,6 +85,7 @@ export class Oidc {
     try {
       const cfg = await this.settings.getOidc();
       this.secretStored.set(cfg.client_secret_set);
+      this.locked.set(cfg.locked_fields);
       this.model.set(this.toForm(cfg));
     } catch {
       this.loadError.set('Unable to load the OIDC configuration.');
@@ -94,6 +108,7 @@ export class Oidc {
     try {
       const updated = await this.settings.updateOidc(this.toPayload(value));
       this.secretStored.set(updated.client_secret_set);
+      this.locked.set(updated.locked_fields);
       this.model.set(this.toForm(updated));
       this.successMessage.set('OIDC configuration saved.');
     } catch (err) {

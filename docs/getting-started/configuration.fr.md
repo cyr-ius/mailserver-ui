@@ -80,8 +80,10 @@ propriétaires recréent un jeton depuis la page de profil.
 
 ## Connecteur mail
 
-Initialisé au premier démarrage, puis modifié depuis l'interface (Paramètres →
-Connecteur mail).
+Modifié depuis l'interface (Paramètres → Connecteur mail). Une variable
+`SMTP_*` définie l'emporte sur la valeur enregistrée en base : le champ s'affiche
+verrouillé, avec le nom de la variable, et ne peut pas être modifié depuis
+l'interface. Retirez la variable pour pouvoir à nouveau modifier le champ.
 
 | Variable                   | Défaut     | Description                                                                             |
 | -------------------------- | ---------- | --------------------------------------------------------------------------------------- |
@@ -139,11 +141,16 @@ journal ; le nouveau nom l'emporte quand les deux sont définis.
 ## OIDC / SSO
 
 OIDC se gère dans l'interface, sous **Paramètres → OIDC / SSO**, et s'enregistre
-en base. Les variables d'environnement `OIDC_*` ne sont lues **qu'au premier
-démarrage**, pour initialiser la configuration (compatibilité ascendante) ;
-ensuite la base fait foi et modifier ces variables n'a aucun effet. L'URL de
-l'émetteur, l'identifiant et le secret client, l'URI de redirection, les scopes
-et l'attribution des groupes se règlent directement dans l'interface.
+en base. Une variable d'environnement `OIDC_*` définie **l'emporte sur la
+valeur enregistrée** : le champ s'affiche verrouillé, avec le nom de la variable,
+et ne peut pas être modifié depuis l'interface. Laissez une variable non définie
+pour régler son champ dans l'interface (URL de l'émetteur, identifiant et secret
+client, URI de redirection, scopes, attribution des groupes).
+
+> **Mise à jour.** Les versions précédentes ne lisaient ces variables qu'au
+> premier démarrage. Si votre déploiement les définit encore, elles remplacent
+> désormais ce qui a été modifié depuis dans l'interface : retirez celles que
+> vous gérez depuis l'interface.
 
 Le flux est toujours le **flux authorization code avec PKCE** (`S256`) ; le
 `state` est vérifié, et l'ID token doit être signé par une clé du JWKS du

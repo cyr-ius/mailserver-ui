@@ -1,3 +1,6 @@
+/** Settings field → name of the environment variable that defines it. */
+export type LockedFields = Readonly<Record<string, string>>;
+
 /** Mail connector configuration as returned by GET /api/settings/mail. */
 export interface MailSettings {
   enabled: boolean;
@@ -15,6 +18,8 @@ export interface MailSettings {
   notify_audit_events: boolean;
   /** Whether an SMTP password is stored; the value itself is never returned. */
   password_set: boolean;
+  /** Field → environment variable that sets it; such a field is read-only. */
+  locked_fields: LockedFields;
 }
 
 /**
@@ -57,6 +62,8 @@ export interface OidcSettings {
   restrict_to_groups: boolean;
   /** Whether a client secret is stored; the value itself is never returned. */
   client_secret_set: boolean;
+  /** Field → environment variable that sets it; such a field is read-only. */
+  locked_fields: LockedFields;
 }
 
 /**

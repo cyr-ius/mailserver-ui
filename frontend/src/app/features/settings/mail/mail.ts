@@ -2,8 +2,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { form, FormField, max, min } from '@angular/forms/signals';
 
-import { MailSettings, MailSettingsUpdate } from '../../../core/settings.models';
+import { LockedFields, MailSettings, MailSettingsUpdate } from '../../../core/settings.models';
 import { SettingsService } from '../../../core/settings.service';
+import { disableLockedFields } from '../locked-fields';
 
 /** Form shape for the mail page (mirrors MailSettingsUpdate). */
 interface MailForm {
@@ -55,6 +56,9 @@ export class Mail {
   /** Whether an SMTP password is already stored (drives the placeholder). */
   protected readonly passwordStored = signal(false);
 
+  /** Fields set by an environment variable, read-only here. */
+  protected readonly locked = signal<LockedFields>({});
+
   // Test-send state. The result is reported in place: a failure here is a
   // diagnosis, not an error to swallow.
   protected readonly testing = signal(false);
@@ -65,6 +69,9 @@ export class Mail {
   protected readonly mailForm = form(this.model, schemaPath => {
     min(schemaPath.port, 1);
     max(schemaPath.port, 65535);
+    disableLockedFields(schemaPath, Object.keys(EMPTY_MAIL) as (keyof MailForm)[], field =>
+      this.lockedBy(field)
+    );
   });
 
   /** Testing an unsaved form would test the *stored* config, which misleads. */
@@ -74,12 +81,18 @@ export class Mail {
     void this.load();
   }
 
+  /** The environment variable that sets ``field``, if one does. */
+  protected lockedBy(field: keyof MailForm): string | undefined {
+    return this.locked()[field];
+  }
+
   private async load(): Promise<void> {
     this.loading.set(true);
     this.loadError.set(null);
     try {
       const cfg = await this.settings.getMail();
       this.passwordStored.set(cfg.password_set);
+      this.locked.set(cfg.locked_fields);
       this.model.set(this.toForm(cfg));
     } catch {
       this.loadError.set('Unable to load the mail configuration.');
@@ -111,6 +124,7 @@ export class Mail {
     try {
       const updated = await this.settings.updateMail(this.toPayload(value));
       this.passwordStored.set(updated.password_set);
+      this.locked.set(updated.locked_fields);
       this.model.set(this.toForm(updated));
       this.successMessage.set('Mail configuration saved.');
     } catch (err) {

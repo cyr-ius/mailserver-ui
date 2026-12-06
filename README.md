@@ -246,7 +246,10 @@ curl -H "Authorization: Bearer pat_…" https://mail.example.com/api/mailboxes
 
 ### Mail connector
 
-Seeded on first boot, then edited from the UI (Settings → Mail connector).
+Edited from the UI (Settings → Mail connector). A defined `SMTP_*` variable
+wins over the value stored in the database: the field is shown locked, with the
+name of the variable, and cannot be changed from the UI. Remove the variable to
+edit the field again.
 
 | Variable                   | Default    | Description                                                                      |
 | -------------------------- | ---------- | -------------------------------------------------------------------------------- |
@@ -303,11 +306,14 @@ name wins when both are set.
 ### OIDC / SSO
 
 OIDC is managed from **Settings → OIDC / SSO** in the UI and stored in the
-database. The `OIDC_*` environment variables are read **only on the first
-startup** to seed the initial configuration (for backwards compatibility);
-afterwards the database is authoritative and changing those variables has no
-effect. Configure the issuer URL, client ID/secret, redirect URI, scopes and
-group mappings directly in the interface.
+database. A defined `OIDC_*` environment variable **wins over the stored
+value**: the field is shown locked, with the name of the variable, and cannot be
+changed from the UI. Leave a variable unset to manage its field from the
+interface (issuer URL, client ID/secret, redirect URI, scopes, group mappings).
+
+> **Upgrade note.** Earlier versions read these variables only on the first
+> startup. If your deployment still defines them, they now override what was
+> edited in the UI since: remove the ones you manage from the interface.
 
 | Variable                        | Default                       |
 | ------------------------------- | ----------------------------- |
