@@ -301,7 +301,7 @@ edit the field again.
 | -------------------------------- | ----------------- | ------------------------------------------------- |
 | `TRUSTED_PROXIES`                | _(empty)_         | Trusted proxy IPs/CIDRs; enables `X-Forwarded-*`. |
 | `RATE_LIMIT_ENABLED`             | `true`            | Master switch for rate limiting.                  |
-| `RATE_LIMIT_WINDOW_SECONDS`      | `60`              | Window applied to all `/api/*` routes.            |
+| `RATE_LIMIT_WINDOW_SECONDS`      | `60`              | Sliding window applied to all `/api/*` routes.    |
 | `RATE_LIMIT_MAX_REQUESTS`        | `100`             | Requests per IP per window.                       |
 | `RATE_LIMIT_AUTH_MAX_REQUESTS`   | `5`               | Login attempts before throttling.                 |
 | `RATE_LIMIT_AUTH_WINDOW_SECONDS` | `300`             | Window for those attempts.                        |

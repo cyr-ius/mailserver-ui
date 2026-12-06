@@ -9,7 +9,7 @@ import pytest
 from fastapi import FastAPI
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.security import CsrfMiddleware, RateLimitMiddleware
+from app.security import CsrfMiddleware, DatabaseRateLimiter, RateLimitMiddleware
 from app.services import pat_service
 
 from .conftest import CSRF_TEST_TOKEN, TEST_PASSWORD, MakeUser, anonymous_client, login_as
@@ -74,6 +74,29 @@ async def test_global_budget_is_per_client_address() -> None:
         assert (await first.get("/api/ping")).status_code == 429
         async with _worker(first_app, ip="198.51.100.21") as other_client:
             assert (await other_client.get("/api/ping")).status_code == 200
+
+
+async def test_a_window_boundary_does_not_double_the_budget(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The budget slides: hits just before a boundary still count just after it."""
+    clock = SimpleNamespace(time=lambda: 1_000_000.0)
+    monkeypatch.setattr("app.security.time", clock)
+    limiter = DatabaseRateLimiter()
+    window = 60
+    boundary = 1_000_020  # a multiple of 60
+
+    clock.time = lambda: boundary - 1.0
+    assert [(await limiter.check("k", 3, window))[0] for _ in range(3)] == [True] * 3
+
+    clock.time = lambda: boundary + 1.0
+    allowed, retry_after = await limiter.check("k", 3, window)
+    assert not allowed
+    assert 0 < retry_after <= window
+
+    # Once the previous hits have slid out, the budget is back.
+    clock.time = lambda: boundary + window - 1.0
+    assert (await limiter.check("k", 3, window))[0]
 
 
 # ── CSRF ─────────────────────────────────────────────────────────────────────

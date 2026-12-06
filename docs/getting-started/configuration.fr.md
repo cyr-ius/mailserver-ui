@@ -112,7 +112,7 @@ l'interface. Retirez la variable pour pouvoir à nouveau modifier le champ.
 | -------------------------------- | ----------------- | ------------------------------------------------------------- |
 | `TRUSTED_PROXIES`                | _(vide)_          | IP/CIDR des proxies de confiance ; active `X-Forwarded-*`.    |
 | `RATE_LIMIT_ENABLED`             | `true`            | Interrupteur général de la limitation de débit.               |
-| `RATE_LIMIT_WINDOW_SECONDS`      | `60`              | Fenêtre appliquée à toutes les routes `/api/*`.               |
+| `RATE_LIMIT_WINDOW_SECONDS`      | `60`              | Fenêtre glissante appliquée à toutes les routes `/api/*`.     |
 | `RATE_LIMIT_MAX_REQUESTS`        | `100`             | Requêtes par IP et par fenêtre.                               |
 | `RATE_LIMIT_AUTH_MAX_REQUESTS`   | `5`               | Tentatives de connexion avant blocage.                        |
 | `RATE_LIMIT_AUTH_WINDOW_SECONDS` | `300`             | Fenêtre de ces tentatives.                                    |
