@@ -147,6 +147,12 @@ async def delete_relay_exclusion(sender: str, _admin: AdminDep) -> None:
 
 # ── Postfix overrides ─────────────────────────────────────────────────────────
 
+# ``/postfix``, ``/postfix-master`` (and ``/services`` below) are not paginated on
+# purpose: the overrides are a bounded configuration replaced as a whole by the
+# PUT (the request lists are size-limited), and ``/services`` is the fixed set of
+# docker-mailserver daemons. Their payload cannot grow with the number of
+# mailboxes or domains, unlike the lists that carry ``PageDep``.
+
 
 @router.get("/postfix", response_model=list[PostfixOverride])
 async def get_postfix_overrides(_admin: AdminDep) -> list[PostfixOverride]:
@@ -476,9 +482,9 @@ async def get_tls_certificate(_admin: AdminDep) -> TlsCertificate:
 
 
 @router.get("/dns", response_model=list[DomainDnsRecords])
-async def list_dns_records(_admin: AdminDep) -> list[DomainDnsRecords]:
-    """Return the MX, SPF, DMARC and DKIM records to publish (admin only)."""
-    return await run_in_threadpool(mailserver_service.list_dns_records)
+async def list_dns_records(_admin: AdminDep, page: PageDep) -> list[DomainDnsRecords]:
+    """Return the MX, SPF, DMARC and DKIM records to publish (admin only, paginated)."""
+    return page.apply(await run_in_threadpool(mailserver_service.list_dns_records))
 
 
 @router.get("/environment", response_model=MailserverEnvironment)

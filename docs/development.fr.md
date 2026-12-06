@@ -19,6 +19,7 @@ avec `.devcontainer/scripts/mailserver-up.sh` (voir
 
 ```bash
 uv run python -m backend.app.cli reset-password admin   # nouveau mot de passe aléatoire, affiché une fois
+uv run python -m backend.app.cli create-admin alice      # nouvel administrateur, mot de passe demandé deux fois
 uv run python -m backend.app.cli revoke-tokens alice    # révoque tous les jetons d'alice
 uv run python -m backend.app.cli db-upgrade             # applique les migrations en attente
 ```

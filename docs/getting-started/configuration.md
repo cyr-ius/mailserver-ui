@@ -6,31 +6,31 @@ for the annotated list).
 
 ## Core
 
-| Variable               | Default                   | Description                                                                                                                                                        |
-| ---------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Variable               | Default                   | Description                                                                                                                                                                                                                          |
+| ---------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `SECRET_KEY`           | _(auto-generated)_        | Signs session cookies. If unset, a random key is generated and persisted to `DATA_DIR/secret_key` on first boot. Startup stops when the key can be neither read nor written there. Set it explicitly when running multiple replicas. |
-| `ADMIN_USERNAME`       | `admin`                   | Default admin account seeded on first boot.                                                                                                                        |
-| `DATA_DIR`             | `/var/lib/mailserver-ui`  | Persistent directory for the SQLite database.                                                                                                                      |
-| `SECRET_KEY_FILE`      | `DATA_DIR/secret_key`     | File holding the generated `SECRET_KEY` (created `0600`, once, even with several workers).                                                                         |
-| `DATABASE_URL`         | _(file under `DATA_DIR`)_ | SQLite connection string.                                                                                                                                          |
-| `DATABASE_ECHO`        | `false`                   | Echo SQL statements to the logs (debug only).                                                                                                                      |
-| `LOG_LEVEL`            | `INFO`                    | `DEBUG` \| `INFO` \| `WARNING` \| `ERROR`                                                                                                                          |
-| `SWAGGER_ENABLED`      | `false`                   | Expose the Swagger UI at `/api/docs`.                                                                                                                              |
-| `UPDATE_CHECK_ENABLED` | `true`                    | Let the About page look up the latest release on GitHub.                                                                                                           |
-| `APP_VERSION`          | _(set by the image)_      | Version shown by the API and the About page. Set at build time; do not override. |
+| `ADMIN_USERNAME`       | `admin`                   | Default admin account seeded on first boot.                                                                                                                                                                                          |
+| `DATA_DIR`             | `/var/lib/mailserver-ui`  | Persistent directory for the SQLite database.                                                                                                                                                                                        |
+| `SECRET_KEY_FILE`      | `DATA_DIR/secret_key`     | File holding the generated `SECRET_KEY` (created `0600`, once, even with several workers).                                                                                                                                           |
+| `DATABASE_URL`         | _(file under `DATA_DIR`)_ | SQLite connection string.                                                                                                                                                                                                            |
+| `DATABASE_ECHO`        | `false`                   | Echo SQL statements to the logs (debug only).                                                                                                                                                                                        |
+| `LOG_LEVEL`            | `INFO`                    | `DEBUG` \| `INFO` \| `WARNING` \| `ERROR`                                                                                                                                                                                            |
+| `SWAGGER_ENABLED`      | `false`                   | Expose the Swagger UI at `/api/docs`.                                                                                                                                                                                                |
+| `UPDATE_CHECK_ENABLED` | `true`                    | Let the About page look up the latest release on GitHub.                                                                                                                                                                             |
+| `APP_VERSION`          | _(set by the image)_      | Version shown by the API and the About page. Set at build time; do not override.                                                                                                                                                     |
 
 ## Mailserver (`docker exec`)
 
 Mailserver management is always on: all it needs is a reachable Docker socket.
 
-| Variable                     | Default      | Description                                       |
-| ---------------------------- | ------------ | ------------------------------------------------- |
-| `MAILSERVER_CONTAINER`       | `mailserver` | Name (or ID) of the docker-mailserver container.  |
-| `MAILSERVER_COMMAND_TIMEOUT` | `30`         | Timeout (s) of a single `docker exec` command.    |
+| Variable                     | Default      | Description                                          |
+| ---------------------------- | ------------ | ---------------------------------------------------- |
+| `MAILSERVER_CONTAINER`       | `mailserver` | Name (or ID) of the docker-mailserver container.     |
+| `MAILSERVER_COMMAND_TIMEOUT` | `30`         | Timeout (s) of a single `docker exec` command.       |
 | `MAILSERVER_RESTART_TIMEOUT` | `120`        | Timeout (s) of a `docker restart` of the mailserver. |
-| `MAILSERVER_LOG_LINES`       | `200`        | Trailing mail log lines returned by the log view. |
-| `MAILSERVER_STATS_HOURS`     | `24`         | Time window covered by the dashboard statistics.  |
-| `MAILSERVER_STATS_LOG_LINES` | `20000`      | Log lines scanned to build those statistics.      |
+| `MAILSERVER_LOG_LINES`       | `200`        | Trailing mail log lines returned by the log view.    |
+| `MAILSERVER_STATS_HOURS`     | `24`         | Time window covered by the dashboard statistics.     |
+| `MAILSERVER_STATS_LOG_LINES` | `20000`      | Log lines scanned to build those statistics.         |
 
 The docker CLI (`docker`) and the config directory inside the mailserver
 container (`/tmp/docker-mailserver`) are constants, not settings.
@@ -97,12 +97,12 @@ edit the field again.
 
 ## Audit trail
 
-| Variable               | Default | Description                                                       |
-| ---------------------- | ------- | ----------------------------------------------------------------- |
-| `AUDIT_RETENTION_DAYS` | `0`     | Purge entries older than this on startup. `0` keeps them forever. |
-| `AUDIT_MAX_EVENTS`     | `0`     | Keep only the most recent entries on startup. `0` keeps them all. |
+| Variable               | Default   | Description                                                                                                                                                                                                                                                                                                                               |
+| ---------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AUDIT_RETENTION_DAYS` | `0`       | Purge entries older than this on startup. `0` keeps them forever.                                                                                                                                                                                                                                                                         |
+| `AUDIT_MAX_EVENTS`     | `0`       | Keep only the most recent entries on startup. `0` keeps them all.                                                                                                                                                                                                                                                                         |
 | `AUDIT_SYSLOG_ADDRESS` | _(empty)_ | Also send each entry to syslog as one JSON line (facility `authpriv`): `udp://host:514`, `tcp://host:514`, `tls://host:6514` or a socket such as `/dev/log`. UDP and TCP travel in clear text: across an untrusted network, use `tls://` (RFC 5425, octet-counted framing; the certificate and host name are verified, TLS 1.2 or later). |
-| `AUDIT_SYSLOG_CA_FILE` | _(empty)_ | CA file (PEM) that signs the certificate of a `tls://` receiver. Empty: the system trust store. |
+| `AUDIT_SYSLOG_CA_FILE` | _(empty)_ | CA file (PEM) that signs the certificate of a `tls://` receiver. Empty: the system trust store.                                                                                                                                                                                                                                           |
 
 ## Reverse proxy & rate limiting
 
@@ -119,6 +119,18 @@ edit the field again.
 The counters are kept in the database, so every Uvicorn worker shares them: the
 limits apply to the whole application, not to each worker. Once the login
 budget is spent, the address is blocked until its window ends (`Retry-After`).
+
+## Outbound HTTP proxy
+
+The backend's own outbound calls (OIDC discovery, JWKS and token requests, and
+the update check of the About page) honour the standard proxy variables, read by
+`httpx` (`trust_env`, its default, is enabled on these clients):
+
+| Variable      | Description                                                              |
+| ------------- | ------------------------------------------------------------------------ |
+| `HTTP_PROXY`  | Proxy URL for `http://` destinations.                                    |
+| `HTTPS_PROXY` | Proxy URL for `https://` destinations (identity provider, GitHub).       |
+| `NO_PROXY`    | Comma-separated hosts that bypass the proxy (e.g. an internal OIDC IdP). |
 
 ## Renamed variables
 

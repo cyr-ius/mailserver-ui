@@ -168,6 +168,8 @@ async def test_the_csp_allows_no_inline_code_and_no_third_party_script(
     assert "script-src 'self';" in policy
     assert "style-src 'self';" in policy
     assert "object-src 'none'" in policy
+    # The browser talks to this server only: GitHub is queried by the backend.
+    assert "connect-src 'self';" in policy
 
 
 async def test_the_spa_page_carries_a_fresh_nonce_for_angular_styles(

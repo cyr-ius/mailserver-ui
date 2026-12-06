@@ -70,10 +70,6 @@
             <span>{{ 'about.latestGithubRelease' | t }}</span>
             <code>{{ release.tag_name }}</code>
           </div>
-          <div class="version-row">
-            <span>{{ 'about.published' | t }}</span>
-            <span>{{ release.published_at }}</span>
-          </div>
 
           @if (updateAvailable()) {
             <div class="alert alert-warning mt-3 mb-0">

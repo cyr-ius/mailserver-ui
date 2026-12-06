@@ -167,7 +167,11 @@ docker exec -it mailserver-ui mailserver-ui-cli reset-password admin
 
 The same CLI also revokes every personal access token of an account
 (`revoke-tokens <username>`) and applies the database migrations
-(`db-upgrade`).
+(`db-upgrade`). To create another local administrator, run
+`mailserver-ui-cli create-admin <username>`: it asks for the password twice (or
+reads it from the first line of stdin with `--password-stdin`), checks it against
+the password policy, refuses an existing username and, like `reset-password`,
+requires the owner to change it at the first sign-in.
 
 ### Upgrading from a release that ran as root
 
@@ -289,12 +293,12 @@ edit the field again.
 
 ### Audit trail
 
-| Variable               | Default | Description                                                       |
-| ---------------------- | ------- | ----------------------------------------------------------------- |
-| `AUDIT_RETENTION_DAYS` | `0`     | Purge entries older than this on startup. `0` keeps them forever. |
-| `AUDIT_MAX_EVENTS`     | `0`     | Keep only the most recent entries on startup. `0` keeps them all. |
+| Variable               | Default   | Description                                                                                                                                                                                                                                                                                                                               |
+| ---------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AUDIT_RETENTION_DAYS` | `0`       | Purge entries older than this on startup. `0` keeps them forever.                                                                                                                                                                                                                                                                         |
+| `AUDIT_MAX_EVENTS`     | `0`       | Keep only the most recent entries on startup. `0` keeps them all.                                                                                                                                                                                                                                                                         |
 | `AUDIT_SYSLOG_ADDRESS` | _(empty)_ | Also send each entry to syslog as one JSON line (facility `authpriv`): `udp://host:514`, `tcp://host:514`, `tls://host:6514` or a socket such as `/dev/log`. UDP and TCP travel in clear text: across an untrusted network, use `tls://` (RFC 5425, octet-counted framing; the certificate and host name are verified, TLS 1.2 or later). |
-| `AUDIT_SYSLOG_CA_FILE` | _(empty)_ | CA file (PEM) that signs the certificate of a `tls://` receiver. Empty: the system trust store. |
+| `AUDIT_SYSLOG_CA_FILE` | _(empty)_ | CA file (PEM) that signs the certificate of a `tls://` receiver. Empty: the system trust store.                                                                                                                                                                                                                                           |
 
 ### Reverse proxy & rate limiting
 
@@ -327,6 +331,18 @@ name wins when both are set.
 | `RATE_LIMIT_LOGIN_MAX_ATTEMPTS`   | `RATE_LIMIT_AUTH_MAX_REQUESTS`   |
 | `RATE_LIMIT_LOGIN_WINDOW_SECONDS` | `RATE_LIMIT_AUTH_WINDOW_SECONDS` |
 | `RATE_LIMIT_LOGIN_PATH`           | `RATE_LIMIT_AUTH_PATH`           |
+
+### Outbound HTTP proxy
+
+The backend's own outbound calls (OIDC discovery, JWKS and token requests, and
+the update check of the About page) honour the standard proxy variables, read by
+`httpx` (`trust_env`, its default, is enabled on these clients):
+
+| Variable      | Description                                                              |
+| ------------- | ------------------------------------------------------------------------ |
+| `HTTP_PROXY`  | Proxy URL for `http://` destinations.                                    |
+| `HTTPS_PROXY` | Proxy URL for `https://` destinations (identity provider, GitHub).       |
+| `NO_PROXY`    | Comma-separated hosts that bypass the proxy (e.g. an internal OIDC IdP). |
 
 ### OIDC / SSO
 

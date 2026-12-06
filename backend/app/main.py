@@ -19,6 +19,7 @@ from .config import settings
 from .database import engine, migrate_database
 from .exceptions import BaseAPIException, api_exception_handler, unexpected_error_handler
 from .routers import (
+    about,
     audit,
     auth,
     fail2ban,
@@ -99,6 +100,7 @@ if settings.rate_limit_enabled:
 
 # ── API routers ───────────────────────────────────────────────────────────────
 app.include_router(auth.router)
+app.include_router(about.router)
 app.include_router(users.router)
 app.include_router(groups.router)
 app.include_router(mailboxes.router)

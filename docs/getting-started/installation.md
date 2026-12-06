@@ -71,7 +71,11 @@ docker exec -it mailserver-ui mailserver-ui-cli reset-password admin
 
 The same CLI also revokes every personal access token of an account
 (`revoke-tokens <username>`) and applies the database migrations
-(`db-upgrade`).
+(`db-upgrade`). To create another local administrator, run
+`mailserver-ui-cli create-admin <username>`: it asks for the password twice (or
+reads it from the first line of stdin with `--password-stdin`), checks it against
+the password policy, refuses an existing username and, like `reset-password`,
+requires the owner to change it at the first sign-in.
 
 ### Upgrading from a release that ran as root
 

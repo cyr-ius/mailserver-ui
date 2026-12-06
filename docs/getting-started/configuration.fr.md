@@ -6,18 +6,18 @@ pour la liste commentée).
 
 ## Général
 
-| Variable               | Défaut                      | Description                                                                                                                                                                         |
-| ---------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Variable               | Défaut                      | Description                                                                                                                                                                                                                                        |
+| ---------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `SECRET_KEY`           | _(générée)_                 | Signe les cookies de session. Absente, une clé aléatoire est générée au premier démarrage et conservée dans `DATA_DIR/secret_key`. Le démarrage s'arrête si la clé ne peut être ni lue ni écrite. Définissez-la si vous lancez plusieurs réplicas. |
-| `ADMIN_USERNAME`       | `admin`                     | Compte administrateur créé au premier démarrage.                                                                                                                                    |
-| `DATA_DIR`             | `/var/lib/mailserver-ui`    | Répertoire persistant de la base SQLite.                                                                                                                                            |
-| `SECRET_KEY_FILE`      | `DATA_DIR/secret_key`       | Fichier de la `SECRET_KEY` générée (créé en `0600`, une seule fois, même avec plusieurs workers).                                                                                   |
-| `DATABASE_URL`         | _(fichier sous `DATA_DIR`)_ | Chaîne de connexion SQLite.                                                                                                                                                         |
-| `DATABASE_ECHO`        | `false`                     | Écrit les requêtes SQL dans les journaux (débogage uniquement).                                                                                                                     |
-| `LOG_LEVEL`            | `INFO`                      | `DEBUG` \| `INFO` \| `WARNING` \| `ERROR`                                                                                                                                           |
-| `SWAGGER_ENABLED`      | `false`                     | Expose Swagger UI sur `/api/docs`.                                                                                                                                                  |
-| `UPDATE_CHECK_ENABLED` | `true`                      | Permet à la page À propos de chercher la dernière version sur GitHub.                                                                                                               |
-| `APP_VERSION`          | _(fixée par l'image)_       | Version affichée par l'API et la page À propos. Fixée à la construction de l'image ; ne pas la modifier. |
+| `ADMIN_USERNAME`       | `admin`                     | Compte administrateur créé au premier démarrage.                                                                                                                                                                                                   |
+| `DATA_DIR`             | `/var/lib/mailserver-ui`    | Répertoire persistant de la base SQLite.                                                                                                                                                                                                           |
+| `SECRET_KEY_FILE`      | `DATA_DIR/secret_key`       | Fichier de la `SECRET_KEY` générée (créé en `0600`, une seule fois, même avec plusieurs workers).                                                                                                                                                  |
+| `DATABASE_URL`         | _(fichier sous `DATA_DIR`)_ | Chaîne de connexion SQLite.                                                                                                                                                                                                                        |
+| `DATABASE_ECHO`        | `false`                     | Écrit les requêtes SQL dans les journaux (débogage uniquement).                                                                                                                                                                                    |
+| `LOG_LEVEL`            | `INFO`                      | `DEBUG` \| `INFO` \| `WARNING` \| `ERROR`                                                                                                                                                                                                          |
+| `SWAGGER_ENABLED`      | `false`                     | Expose Swagger UI sur `/api/docs`.                                                                                                                                                                                                                 |
+| `UPDATE_CHECK_ENABLED` | `true`                      | Permet à la page À propos de chercher la dernière version sur GitHub.                                                                                                                                                                              |
+| `APP_VERSION`          | _(fixée par l'image)_       | Version affichée par l'API et la page À propos. Fixée à la construction de l'image ; ne pas la modifier.                                                                                                                                           |
 
 ## Serveur de mail (`docker exec`)
 
@@ -28,7 +28,7 @@ Docker joignable.
 | ---------------------------- | ------------ | ------------------------------------------------------------ |
 | `MAILSERVER_CONTAINER`       | `mailserver` | Nom (ou ID) du conteneur docker-mailserver.                  |
 | `MAILSERVER_COMMAND_TIMEOUT` | `30`         | Délai maximal (s) d'une commande `docker exec`.              |
-| `MAILSERVER_RESTART_TIMEOUT` | `120`        | Délai maximal (s) d'un `docker restart` du serveur de mail. |
+| `MAILSERVER_RESTART_TIMEOUT` | `120`        | Délai maximal (s) d'un `docker restart` du serveur de mail.  |
 | `MAILSERVER_LOG_LINES`       | `200`        | Dernières lignes du journal de mail renvoyées à l'interface. |
 | `MAILSERVER_STATS_HOURS`     | `24`         | Fenêtre de temps des statistiques du tableau de bord.        |
 | `MAILSERVER_STATS_LOG_LINES` | `20000`      | Lignes de journal lues pour établir ces statistiques.        |
@@ -100,12 +100,12 @@ l'interface. Retirez la variable pour pouvoir à nouveau modifier le champ.
 
 ## Journal d'audit
 
-| Variable               | Défaut | Description                                                                  |
-| ---------------------- | ------ | ---------------------------------------------------------------------------- |
-| `AUDIT_RETENTION_DAYS` | `0`    | Supprime au démarrage les entrées plus anciennes. `0` les conserve toujours. |
-| `AUDIT_MAX_EVENTS`     | `0`    | Ne garde au démarrage que les entrées les plus récentes. `0` les garde toutes. |
+| Variable               | Défaut   | Description                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `AUDIT_RETENTION_DAYS` | `0`      | Supprime au démarrage les entrées plus anciennes. `0` les conserve toujours.                                                                                                                                                                                                                                                                           |
+| `AUDIT_MAX_EVENTS`     | `0`      | Ne garde au démarrage que les entrées les plus récentes. `0` les garde toutes.                                                                                                                                                                                                                                                                         |
 | `AUDIT_SYSLOG_ADDRESS` | _(vide)_ | Envoie aussi chaque entrée à syslog, en une ligne JSON (facility `authpriv`) : `udp://hote:514`, `tcp://hote:514`, `tls://hote:6514` ou un socket comme `/dev/log`. UDP et TCP circulent en clair : sur un réseau non maîtrisé, utilisez `tls://` (RFC 5425, trames préfixées par leur longueur ; certificat et nom d'hôte vérifiés, TLS 1.2 minimum). |
-| `AUDIT_SYSLOG_CA_FILE` | _(vide)_ | Fichier CA (PEM) qui signe le certificat d'un récepteur `tls://`. Vide : le magasin de confiance du système. |
+| `AUDIT_SYSLOG_CA_FILE` | _(vide)_ | Fichier CA (PEM) qui signe le certificat d'un récepteur `tls://`. Vide : le magasin de confiance du système.                                                                                                                                                                                                                                           |
 
 ## Reverse proxy et limitation de débit
 
@@ -123,6 +123,19 @@ Les compteurs sont conservés en base : tous les workers Uvicorn les partagent, 
 les limites s'appliquent à l'application entière, pas à chaque worker. Une fois
 le budget de connexion épuisé, l'adresse est bloquée jusqu'à la fin de sa fenêtre
 (`Retry-After`).
+
+## Proxy HTTP sortant
+
+Les appels sortants du backend (découverte OIDC, JWKS et requêtes de jeton, et
+la vérification de mise à jour de la page À propos) respectent les variables de
+proxy standard, lues par `httpx` (`trust_env`, activé par défaut, l'est sur ces
+clients) :
+
+| Variable      | Description                                                                     |
+| ------------- | ------------------------------------------------------------------------------- |
+| `HTTP_PROXY`  | URL du proxy pour les destinations `http://`.                                   |
+| `HTTPS_PROXY` | URL du proxy pour les destinations `https://` (fournisseur d'identité, GitHub). |
+| `NO_PROXY`    | Hôtes séparés par des virgules qui contournent le proxy (ex. un IdP interne).   |
 
 ## Variables renommées
 

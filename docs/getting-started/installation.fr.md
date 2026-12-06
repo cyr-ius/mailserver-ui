@@ -73,7 +73,11 @@ docker exec -it mailserver-ui mailserver-ui-cli reset-password admin
 
 La même CLI révoque aussi tous les jetons d'accès personnels d'un compte
 (`revoke-tokens <username>`) et applique les migrations de la base
-(`db-upgrade`).
+(`db-upgrade`). Pour créer un autre administrateur local, lancez
+`mailserver-ui-cli create-admin <username>` : la commande demande le mot de passe
+deux fois (ou le lit sur la première ligne de stdin avec `--password-stdin`), le
+vérifie selon la politique de mots de passe, refuse un nom déjà pris et, comme
+`reset-password`, impose au propriétaire de le changer à la première connexion.
 
 ### Mise à jour depuis une version qui tournait en root
 

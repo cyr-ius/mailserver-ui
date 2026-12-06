@@ -47,7 +47,7 @@ def content_security_policy(nonce: str | None = None) -> str:
         f"style-src 'self'{inline}",
         "img-src 'self' data: https:",  # logos, QR codes base64
         "font-src 'self' data:",  # Bootstrap Icons, bundled
-        "connect-src 'self' https://api.github.com",  # About: latest release
+        "connect-src 'self'",  # the browser calls this server only
         "worker-src 'self'",
         "base-uri 'self'",
         "form-action 'self'",
