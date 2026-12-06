@@ -1,0 +1,47 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+
+import { Login } from './login';
+
+async function render() {
+  TestBed.configureTestingModule({
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+  });
+  const fixture = TestBed.createComponent(Login);
+  const httpMock = TestBed.inject(HttpTestingController);
+  httpMock.expectOne('/api/auth/config').flush({
+    local_enabled: true,
+    oidc_enabled: false,
+    pats_enabled: false,
+    update_check_enabled: false,
+    swagger_enabled: false,
+  });
+  await fixture.whenStable();
+  return { page: fixture.componentInstance, httpMock, fixture };
+}
+
+describe('Login', () => {
+  it('does not call the API while a field is empty', async () => {
+    const { page, httpMock } = await render();
+    page['model'].set({ username: 'alice', password: '' });
+    page['onSubmit']();
+    await Promise.resolve();
+    httpMock.expectNone('/api/auth/login');
+  });
+
+  it.each([
+    [401, 'Invalid username or password.'],
+    [429, 'Too many attempts. Please try again later.'],
+    [500, 'Unable to sign in. Please try again.'],
+  ])('explains a %i without telling whether the account exists', async (status, message) => {
+    const { page, httpMock, fixture } = await render();
+    page['model'].set({ username: 'alice', password: 'secret' });
+    page['onSubmit']();
+    await fixture.whenStable();
+    httpMock.expectOne('/api/auth/login').flush(null, { status, statusText: 'Error' });
+
+    await vi.waitFor(() => expect(page['error']()).toBe(message));
+  });
+});
