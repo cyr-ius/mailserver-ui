@@ -101,7 +101,7 @@ edit the field again.
 | ---------------------- | ------- | ----------------------------------------------------------------- |
 | `AUDIT_RETENTION_DAYS` | `0`     | Purge entries older than this on startup. `0` keeps them forever. |
 | `AUDIT_MAX_EVENTS`     | `0`     | Keep only the most recent entries on startup. `0` keeps them all. |
-| `AUDIT_SYSLOG_ADDRESS` | _(empty)_ | Also send each entry to syslog as one JSON line (facility `authpriv`): `udp://host:514`, `tcp://host:514` or a socket such as `/dev/log`. |
+| `AUDIT_SYSLOG_ADDRESS` | _(empty)_ | Also send each entry to syslog as one JSON line (facility `authpriv`): `udp://host:514`, `tcp://host:514` or a socket such as `/dev/log`. UDP and TCP travel in clear text: across an untrusted network, send to a local relay (socket or `127.0.0.1`) that forwards over TLS. |
 
 ## Reverse proxy & rate limiting
 
