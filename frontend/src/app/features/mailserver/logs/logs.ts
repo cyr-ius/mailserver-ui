@@ -88,7 +88,7 @@ export class Logs {
     if (!needle) {
       return entries;
     }
-    return entries.filter((entry) => entry.raw.toLowerCase().includes(needle));
+    return entries.filter(entry => entry.raw.toLowerCase().includes(needle));
   });
 
   protected readonly visible = computed(() => this.sort.apply(this.filtered(), compareOn));

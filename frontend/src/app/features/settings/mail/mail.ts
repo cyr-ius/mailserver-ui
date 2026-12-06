@@ -62,7 +62,7 @@ export class Mail {
   protected readonly testResult = signal<{ sent: boolean; detail: string } | null>(null);
 
   protected readonly model = signal<MailForm>({ ...EMPTY_MAIL });
-  protected readonly mailForm = form(this.model, (schemaPath) => {
+  protected readonly mailForm = form(this.model, schemaPath => {
     min(schemaPath.port, 1);
     max(schemaPath.port, 65535);
   });
@@ -136,7 +136,7 @@ export class Mail {
 
   /** Implicit TLS and STARTTLS are exclusive: turning one on turns the other off. */
   protected onTlsModeChange(mode: 'starttls' | 'ssl' | 'none'): void {
-    this.model.update((value) => ({
+    this.model.update(value => ({
       ...value,
       use_tls: mode === 'starttls',
       use_ssl: mode === 'ssl',

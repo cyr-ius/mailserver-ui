@@ -28,9 +28,9 @@ export class Dovecot {
   /** A master account has a name only: there is nothing to filter on but the search. */
   protected readonly visibleMasters = computed(() =>
     this.masterSort.apply(
-      this.masters().filter((m) => matchesQuery(this.masterQuery(), m.name)),
-      (_, a, b) => compareText(a.name, b.name),
-    ),
+      this.masters().filter(m => matchesQuery(this.masterQuery(), m.name)),
+      (_, a, b) => compareText(a.name, b.name)
+    )
   );
   protected readonly config = signal('');
   protected readonly loading = signal(false);
@@ -41,7 +41,7 @@ export class Dovecot {
   protected readonly savingConfig = signal(false);
 
   protected readonly masterModel = signal({ name: '', password: '' });
-  protected readonly masterForm = form(this.masterModel, (path) => {
+  protected readonly masterForm = form(this.masterModel, path => {
     required(path.name, { message: 'A name is required' });
     required(path.password, { message: 'A password is required' });
   });

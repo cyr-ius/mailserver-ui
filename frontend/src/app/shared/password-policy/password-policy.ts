@@ -24,7 +24,7 @@ export class PasswordPolicy {
 
   protected readonly rules = computed(() => {
     const password = this.password();
-    return PASSWORD_RULES.map((rule) => ({ ...rule, met: rule.test(password) }));
+    return PASSWORD_RULES.map(rule => ({ ...rule, met: rule.test(password) }));
   });
 
   protected readonly confirmState = computed<'empty' | 'match' | 'mismatch'>(() => {

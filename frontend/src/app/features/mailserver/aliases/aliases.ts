@@ -25,12 +25,12 @@ export class Aliases {
   protected readonly deletingAlias = signal<string | null>(null);
 
   protected readonly systemAliasModel = signal({ name: '', targets: '' });
-  protected readonly systemAliasForm = form(this.systemAliasModel, (path) => {
+  protected readonly systemAliasForm = form(this.systemAliasModel, path => {
     required(path.name, { message: 'An alias name is required' });
     required(path.targets, { message: 'At least one destination is required' });
   });
   protected readonly regexAliasModel = signal({ pattern: '', targets: '' });
-  protected readonly regexAliasForm = form(this.regexAliasModel, (path) => {
+  protected readonly regexAliasForm = form(this.regexAliasModel, path => {
     required(path.pattern, { message: 'A pattern is required' });
     required(path.targets, { message: 'At least one destination is required' });
   });

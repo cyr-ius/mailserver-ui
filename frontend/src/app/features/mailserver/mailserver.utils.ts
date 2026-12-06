@@ -35,6 +35,6 @@ export async function copyText(text: string): Promise<void> {
 export function parseTargets(raw: string): string[] {
   return raw
     .split(',')
-    .map((target) => target.trim())
+    .map(target => target.trim())
     .filter(Boolean);
 }

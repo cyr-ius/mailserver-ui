@@ -33,7 +33,7 @@ export const appConfig: ApplicationConfig = {
       ]),
       // The backend checks this double-submit token on every state-changing
       // request carrying the session cookie (CSRF protection).
-      withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' }),
+      withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' })
     ),
     // Instantiate at bootstrap so `auto` starts tracking the system preference
     // even on screens that never render the theme toggle.

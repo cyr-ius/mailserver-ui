@@ -60,10 +60,10 @@ export class Audit {
 
   protected readonly pageCount = computed(() => Math.max(1, Math.ceil(this.total() / PAGE_SIZE)));
   protected readonly firstShown = computed(() =>
-    this.total() === 0 ? 0 : this.page() * PAGE_SIZE + 1,
+    this.total() === 0 ? 0 : this.page() * PAGE_SIZE + 1
   );
   protected readonly lastShown = computed(() =>
-    Math.min(this.total(), this.page() * PAGE_SIZE + this.entries().length),
+    Math.min(this.total(), this.page() * PAGE_SIZE + this.entries().length)
   );
 
   constructor() {

@@ -30,7 +30,7 @@ describe('ThemeToggle', () => {
   });
 
   it('offers light, dark and system, marking the active one', () => {
-    expect(items().map((item) => item.textContent?.trim())).toEqual(['Light', 'Dark', 'System']);
+    expect(items().map(item => item.textContent?.trim())).toEqual(['Light', 'Dark', 'System']);
     expect(items()[2].classList.contains('active')).toBe(true);
   });
 

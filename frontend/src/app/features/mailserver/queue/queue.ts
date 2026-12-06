@@ -53,14 +53,14 @@ export class Queue {
     column: 'arrived',
   });
   protected readonly queueNames = computed(() =>
-    [...new Set(this.queue().map((m) => m.queue_name))].sort(compareText),
+    [...new Set(this.queue().map(m => m.queue_name))].sort(compareText)
   );
   protected readonly visibleQueue = computed(() => {
     const name = this.queueFilter();
     const rows = this.queue().filter(
-      (m) =>
+      m =>
         (!name || m.queue_name === name) &&
-        matchesQuery(this.query(), m.queue_id, m.sender, m.delay_reason, ...m.recipients),
+        matchesQuery(this.query(), m.queue_id, m.sender, m.delay_reason, ...m.recipients)
     );
     return this.sort.apply(rows, compareMessages);
   });

@@ -79,7 +79,7 @@ export class Profile {
   protected readonly isLocalAccount = computed(() => this.profile()?.provider === 'local');
 
   protected readonly model = signal({ current: '', password: '', confirm: '' });
-  protected readonly passwordForm = form(this.model, (path) => {
+  protected readonly passwordForm = form(this.model, path => {
     required(path.current, { message: 'Your current password is required' });
     required(path.password, { message: 'A new password is required' });
     required(path.confirm, { message: 'Please confirm the new password' });
@@ -101,9 +101,9 @@ export class Profile {
   protected readonly visiblePats = computed(() => {
     const state = this.patStateFilter();
     const rows = this.pats().filter(
-      (p) =>
+      p =>
         (!state || patExpired(p) === (state === 'expired')) &&
-        matchesQuery(this.patQuery(), p.name, p.token_hint),
+        matchesQuery(this.patQuery(), p.name, p.token_hint)
     );
     return this.patSort.apply(rows, comparePats);
   });
@@ -122,7 +122,7 @@ export class Profile {
   protected readonly copiedSecret = signal(false);
 
   protected readonly patModel = signal({ name: '' });
-  protected readonly patForm = form(this.patModel, (path) => {
+  protected readonly patForm = form(this.patModel, path => {
     required(path.name, { message: 'A name is required' });
   });
 

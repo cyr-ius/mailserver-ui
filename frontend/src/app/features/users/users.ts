@@ -114,11 +114,11 @@ export class Users {
     const provider = this.userProviderFilter();
     const status = this.userStatusFilter();
     const rows = this.users().filter(
-      (u) =>
+      u =>
         (!role || u.effective_role === role) &&
         (!provider || u.provider === provider) &&
         (!status || u.is_active === (status === 'active')) &&
-        matchesQuery(this.userQuery(), u.username, u.display_name),
+        matchesQuery(this.userQuery(), u.username, u.display_name)
     );
     return this.userSort.apply(rows, compareUsers);
   });
@@ -133,7 +133,7 @@ export class Users {
   protected readonly visibleGroups = computed(() => {
     const role = this.groupRoleFilter();
     const rows = this.groups().filter(
-      (g) => (!role || g.role === role) && matchesQuery(this.groupQuery(), g.name, g.description),
+      g => (!role || g.role === role) && matchesQuery(this.groupQuery(), g.name, g.description)
     );
     return this.groupSort.apply(rows, compareGroups);
   });
@@ -153,7 +153,7 @@ export class Users {
     password: '',
     confirm: '',
   });
-  protected readonly userForm = form(this.userModel, (path) => {
+  protected readonly userForm = form(this.userModel, path => {
     required(path.username, { message: 'A username is required' });
     required(path.password, { message: 'A password is required' });
     required(path.confirm, { message: 'Please confirm the password' });
@@ -165,7 +165,7 @@ export class Users {
   protected readonly savingGroup = signal(false);
   protected readonly groupFormError = signal<string | null>(null);
   protected readonly groupModel = signal({ name: '', description: '', role: 'guest' as Role });
-  protected readonly groupForm = form(this.groupModel, (path) => {
+  protected readonly groupForm = form(this.groupModel, path => {
     required(path.name, { message: 'Group name is required' });
   });
   private readonly groupNameInput = viewChild<ElementRef<HTMLInputElement>>('groupNameInput');
@@ -192,8 +192,8 @@ export class Users {
 
   /** Users that are not members of the group being edited yet. */
   protected readonly assignableUsers = computed(() => {
-    const memberIds = new Set(this.groupMembers().map((m) => m.id));
-    return this.users().filter((u) => !memberIds.has(u.id));
+    const memberIds = new Set(this.groupMembers().map(m => m.id));
+    return this.users().filter(u => !memberIds.has(u.id));
   });
 
   /** Id of the local user whose password is being edited, or null. */
@@ -203,17 +203,17 @@ export class Users {
   protected readonly successMessage = signal<string | null>(null);
 
   protected readonly model = signal({ password: '', confirm: '' });
-  protected readonly passwordForm = form(this.model, (path) => {
+  protected readonly passwordForm = form(this.model, path => {
     required(path.password, { message: 'A password is required' });
     required(path.confirm, { message: 'Please confirm the password' });
   });
 
   protected readonly editingUser = computed(
-    () => this.users().find((u) => u.id === this.editingId()) ?? null,
+    () => this.users().find(u => u.id === this.editingId()) ?? null
   );
 
   protected readonly editingGroup = computed(
-    () => this.groups().find((g) => g.id === this.editingGroupId()) ?? null,
+    () => this.groups().find(g => g.id === this.editingGroupId()) ?? null
   );
 
   constructor() {
@@ -482,10 +482,7 @@ export class Users {
       await this.loadUsers();
     } catch (err) {
       this.loadError.set(
-        this.apiErrorFor(
-          err,
-          `Unable to ${target ? 'activate' : 'deactivate'} "${user.username}".`,
-        ),
+        this.apiErrorFor(err, `Unable to ${target ? 'activate' : 'deactivate'} "${user.username}".`)
       );
     } finally {
       this.togglingUserId.set(null);

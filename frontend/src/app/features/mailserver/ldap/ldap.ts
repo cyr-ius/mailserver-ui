@@ -72,7 +72,7 @@ export class Ldap {
 
   /** The descriptor of the map currently open; SCOPES always holds the scope. */
   protected readonly current = computed(
-    () => SCOPES.find((entry) => entry.scope === this.scope()) ?? SCOPES[0],
+    () => SCOPES.find(entry => entry.scope === this.scope()) ?? SCOPES[0]
   );
 
   /** The overridden keys as one run of text, so the commas do not drift apart. */
@@ -124,7 +124,7 @@ export class Ldap {
       this.success.set(
         config.configured
           ? `${this.current().filename} was saved. Restart the mailserver to apply it.`
-          : `${this.current().filename} was removed; docker-mailserver falls back to its default map.`,
+          : `${this.current().filename} was removed; docker-mailserver falls back to its default map.`
       );
     } catch (err) {
       this.error.set(mailserverErrorMessage(err));

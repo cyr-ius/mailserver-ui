@@ -69,16 +69,16 @@ export class Mailboxes {
     column: 'email',
   });
   protected readonly domains = computed(() =>
-    [...new Set(this.mailboxes().map((m) => m.domain))].sort(compareText),
+    [...new Set(this.mailboxes().map(m => m.domain))].sort(compareText)
   );
   protected readonly visibleMailboxes = computed(() => {
     const domain = this.domainFilter();
     const quota = this.quotaFilter();
     const rows = this.mailboxes().filter(
-      (m) =>
+      m =>
         (!domain || m.domain === domain) &&
         (quota === 'all' || (quota === 'limited') === (m.quota !== null)) &&
-        matchesQuery(this.query(), m.email, m.quota),
+        matchesQuery(this.query(), m.email, m.quota)
     );
     return this.sort.apply(rows, compareMailboxes);
   });
@@ -94,7 +94,7 @@ export class Mailboxes {
   protected readonly creating = signal(false);
   protected readonly createError = signal<string | null>(null);
   protected readonly createModel = signal({ email: '', password: '', confirm: '', quota: '' });
-  protected readonly createForm = form(this.createModel, (path) => {
+  protected readonly createForm = form(this.createModel, path => {
     required(path.email, { message: 'An email address is required' });
     required(path.password, { message: 'A password is required' });
     required(path.confirm, { message: 'Please confirm the password' });
@@ -107,7 +107,7 @@ export class Mailboxes {
   protected readonly saving = signal(false);
   protected readonly formError = signal<string | null>(null);
   protected readonly pwModel = signal({ password: '', confirm: '' });
-  protected readonly passwordForm = form(this.pwModel, (path) => {
+  protected readonly passwordForm = form(this.pwModel, path => {
     required(path.password, { message: 'A password is required' });
     required(path.confirm, { message: 'Please confirm the password' });
   });
@@ -124,7 +124,7 @@ export class Mailboxes {
   protected readonly addingAlias = signal(false);
   protected readonly removingAlias = signal<string | null>(null);
   protected readonly aliasModel = signal({ alias: '' });
-  protected readonly aliasForm = form(this.aliasModel, (path) => {
+  protected readonly aliasForm = form(this.aliasModel, path => {
     required(path.alias, { message: 'An alias address is required' });
   });
 
@@ -271,7 +271,7 @@ export class Mailboxes {
     try {
       await this.mailboxesService.setQuota(email, value || null);
       this.successMessage.set(
-        value ? `Quota set to ${value} for ${email}.` : `Quota cleared for ${email}.`,
+        value ? `Quota set to ${value} for ${email}.` : `Quota cleared for ${email}.`
       );
       await this.loadMailboxes();
     } catch (err) {
@@ -369,7 +369,7 @@ export class Mailboxes {
       this.successMessage.set(
         script.configured
           ? `Sieve filter saved for ${email}. Restart the mailserver to apply it.`
-          : `Sieve filter removed for ${email}.`,
+          : `Sieve filter removed for ${email}.`
       );
     } catch (err) {
       this.sieveError.set(this.messageFor(err));

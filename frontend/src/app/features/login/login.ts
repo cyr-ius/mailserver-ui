@@ -25,7 +25,7 @@ export class Login {
   protected readonly error = signal<string | null>(null);
 
   protected readonly model = signal({ username: '', password: '' });
-  protected readonly loginForm = form(this.model, (path) => {
+  protected readonly loginForm = form(this.model, path => {
     required(path.username, { message: 'Username is required' });
     required(path.password, { message: 'Password is required' });
   });

@@ -25,7 +25,7 @@ export class Dkim {
   protected readonly migrating = signal(false);
 
   protected readonly dkimModel = signal({ domain: '', selector: 'mail', keySize: '2048' });
-  protected readonly dkimForm = form(this.dkimModel, (path) => {
+  protected readonly dkimForm = form(this.dkimModel, path => {
     required(path.selector, { message: 'A selector is required' });
   });
 
@@ -56,7 +56,7 @@ export class Dkim {
       !confirm(
         `Migrate the OpenDKIM key(s) for ${domains} into Rspamd? The same key pair is reused, ` +
           'so no DNS change is needed, but the mailserver container must be restarted afterwards ' +
-          'for Rspamd to start signing with it.',
+          'for Rspamd to start signing with it.'
       )
     ) {
       return;
@@ -70,7 +70,7 @@ export class Dkim {
       this.migrationCandidates.set([]);
       this.success.set(
         `Migrated ${result.migrated_domains.join(', ')} to Rspamd. Restart the mailserver ` +
-          'container for it to start signing with the migrated key(s).',
+          'container for it to start signing with the migrated key(s).'
       );
     } catch (err) {
       this.error.set(mailserverErrorMessage(err));
@@ -91,7 +91,7 @@ export class Dkim {
             domain: value.domain.trim().toLowerCase() || null,
             selector: value.selector.trim() || 'mail',
             key_size: parseInt(value.keySize) as 1024 | 2048 | 4096,
-          }),
+          })
         );
         this.success.set('DKIM keys generated.');
       } catch (err) {

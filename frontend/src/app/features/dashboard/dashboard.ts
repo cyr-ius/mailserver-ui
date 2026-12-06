@@ -94,12 +94,12 @@ export class Dashboard {
   /** Every domain the mailboxes span; the mailserver hosts exactly these. */
   protected readonly domains = computed(() => {
     const mailboxes = this.mailboxes().data;
-    return mailboxes ? [...new Set(mailboxes.map((m) => m.domain))].sort() : [];
+    return mailboxes ? [...new Set(mailboxes.map(m => m.domain))].sort() : [];
   });
 
   /** The heaviest mailboxes, already ordered by the API. */
   protected readonly topMailboxes = computed(
-    () => this.usage().data?.mailboxes.slice(0, TOP_MAILBOXES) ?? [],
+    () => this.usage().data?.mailboxes.slice(0, TOP_MAILBOXES) ?? []
   );
 
   /** Share of the aggregate quota consumed, or null when any account is unlimited. */
@@ -122,8 +122,8 @@ export class Dashboard {
     if (!keys || domains.length === 0) {
       return null;
     }
-    const signed = new Set(keys.map((key) => key.domain));
-    const missing = domains.filter((domain) => !signed.has(domain));
+    const signed = new Set(keys.map(key => key.domain));
+    const missing = domains.filter(domain => !signed.has(domain));
     return { signed: domains.length - missing.length, total: domains.length, missing };
   });
 
@@ -133,23 +133,23 @@ export class Dashboard {
   /** Arrival time of the oldest queued message, the age of the backlog. */
   protected readonly oldestQueued = computed(() => {
     const messages = this.queue().data?.messages ?? [];
-    const arrivals = messages.map((m) => m.arrival_time).filter((a): a is string => a !== null);
+    const arrivals = messages.map(m => m.arrival_time).filter((a): a is string => a !== null);
     return arrivals.length ? arrivals.reduce((a, b) => (a < b ? a : b)) : null;
   });
 
   protected readonly queueCountEntries = computed(() =>
-    Object.entries(this.queue().data?.counts ?? {}),
+    Object.entries(this.queue().data?.counts ?? {})
   );
 
   protected readonly bannedIpsCount = computed(() =>
-    (this.fail2ban().data?.jails ?? []).reduce((total, jail) => total + jail.currently_banned, 0),
+    (this.fail2ban().data?.jails ?? []).reduce((total, jail) => total + jail.currently_banned, 0)
   );
 
   /** Jails that currently hold at least one IP, most populated first. */
   protected readonly activeJails = computed(() =>
     (this.fail2ban().data?.jails ?? [])
-      .filter((jail) => jail.currently_banned > 0)
-      .sort((a, b) => b.currently_banned - a.currently_banned),
+      .filter(jail => jail.currently_banned > 0)
+      .sort((a, b) => b.currently_banned - a.currently_banned)
   );
 
   /** Bootstrap contextual class reflecting how close the certificate is to expiry. */
@@ -169,11 +169,11 @@ export class Dashboard {
 
   /** Processes supervisor gave up on. Excludes the many a disabled feature leaves STOPPED. */
   protected readonly servicesFailed = computed(() =>
-    (this.services().data ?? []).filter((service) => service.failed),
+    (this.services().data ?? []).filter(service => service.failed)
   );
 
   protected readonly servicesRunning = computed(() =>
-    (this.services().data ?? []).filter((service) => service.running),
+    (this.services().data ?? []).filter(service => service.running)
   );
 
   /** Running first, then failed, then the merely disabled ones. */
@@ -181,22 +181,22 @@ export class Dashboard {
     [...(this.services().data ?? [])].sort((a, b) => {
       const rank = (service: ServiceStatus) => (service.running ? 0 : service.failed ? 1 : 2);
       return rank(a) - rank(b) || a.name.localeCompare(b.name);
-    }),
+    })
   );
 
   /** Contradictions between the container's environment variables, worst first. */
   protected readonly environmentWarnings = computed(() => this.environment().data?.warnings ?? []);
 
   protected readonly hasDangerWarning = computed(() =>
-    this.environmentWarnings().some((warning) => warning.level === 'danger'),
+    this.environmentWarnings().some(warning => warning.level === 'danger')
   );
 
   protected readonly oidcUserCount = computed(
-    () => (this.accounts().data?.users ?? []).filter((u) => u.provider === 'oidc').length,
+    () => (this.accounts().data?.users ?? []).filter(u => u.provider === 'oidc').length
   );
 
   protected readonly adminCount = computed(
-    () => (this.accounts().data?.users ?? []).filter((u) => u.effective_role === 'admin').length,
+    () => (this.accounts().data?.users ?? []).filter(u => u.effective_role === 'admin').length
   );
 
   constructor() {
@@ -242,7 +242,7 @@ export class Dashboard {
     if (this.canManageMailboxes()) {
       pending.push(
         this.load(this.mailboxes, () => this.mailboxesService.list()),
-        this.load(this.usage, () => this.mailboxesService.usage()),
+        this.load(this.usage, () => this.mailboxesService.usage())
       );
     }
 
@@ -261,7 +261,7 @@ export class Dashboard {
             this.groupsService.list(),
           ]);
           return { users, groupCount: groups.length };
-        }),
+        })
       );
     }
 

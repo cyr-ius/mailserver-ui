@@ -115,7 +115,7 @@ export class Fail2ban {
 
   /** Flat list of banned IPs across all jails. */
   protected readonly bannedIps = computed<BannedIp[]>(() =>
-    this.jails().flatMap((jail) => jail.banned_ips.map((ip) => ({ ip, jail: jail.name }))),
+    this.jails().flatMap(jail => jail.banned_ips.map(ip => ({ ip, jail: jail.name })))
   );
   protected readonly totalBanned = computed(() => this.bannedIps().length);
   protected readonly bannedQuery = signal('');
@@ -128,12 +128,12 @@ export class Fail2ban {
   protected readonly visibleBanned = computed(() => {
     const jail = this.jailFilter();
     const rows = this.bannedIps().filter(
-      (b) => (!jail || b.jail === jail) && matchesQuery(this.bannedQuery(), b.ip),
+      b => (!jail || b.jail === jail) && matchesQuery(this.bannedQuery(), b.ip)
     );
     return this.bannedSort.apply(rows, (column, a, b) =>
       column === 'ip'
         ? compareText(a.ip, b.ip)
-        : compareText(a.jail, b.jail) || compareText(a.ip, b.ip),
+        : compareText(a.jail, b.jail) || compareText(a.ip, b.ip)
     );
   });
 
@@ -142,7 +142,7 @@ export class Fail2ban {
   }
 
   protected readonly banModel = signal({ ip: '' });
-  protected readonly banForm = form(this.banModel, (path) => {
+  protected readonly banForm = form(this.banModel, path => {
     required(path.ip, { message: 'An IP address is required' });
   });
 
@@ -155,7 +155,7 @@ export class Fail2ban {
   /** False while no fail2ban-jail.cf exists: the form shows the shipped defaults. */
   protected readonly policyConfigured = signal(false);
   protected readonly policyModel = signal({ bantime: 604800, findtime: 604800, maxretry: 6 });
-  protected readonly policyForm = form(this.policyModel, (path) => {
+  protected readonly policyForm = form(this.policyModel, path => {
     required(path.bantime, { message: 'A ban duration is required' });
     required(path.findtime, { message: 'A detection window is required' });
     required(path.maxretry, { message: 'A retry count is required' });
@@ -186,7 +186,7 @@ export class Fail2ban {
     if (!needle) {
       return entries;
     }
-    return entries.filter((entry) => entry.raw.toLowerCase().includes(needle));
+    return entries.filter(entry => entry.raw.toLowerCase().includes(needle));
   });
 
   protected readonly visibleLog = computed(() => this.logSort.apply(this.filteredLog(), compareOn));
@@ -304,7 +304,7 @@ export class Fail2ban {
       const bantime = Number(value.bantime);
       const findtime = Number(value.findtime);
       const maxretry = Number(value.maxretry);
-      if (![bantime, findtime].every((seconds) => Number.isInteger(seconds) && seconds >= 60)) {
+      if (![bantime, findtime].every(seconds => Number.isInteger(seconds) && seconds >= 60)) {
         this.policyError.set('The ban duration and detection window must be at least 60 seconds.');
         return;
       }

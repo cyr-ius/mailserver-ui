@@ -33,9 +33,9 @@ export class Restrictions {
   protected readonly visibleRestrictions = computed(() => {
     const scope = this.scopeFilter();
     const rows = this.restrictions().filter(
-      (r) =>
+      r =>
         (!scope || r.address.startsWith('@') === (scope === 'domain')) &&
-        matchesQuery(this.query(), r.address),
+        matchesQuery(this.query(), r.address)
     );
     return this.sort.apply(rows, (_, a, b) => compareText(a.address, b.address));
   });
@@ -46,7 +46,7 @@ export class Restrictions {
   protected readonly deleting = signal<string | null>(null);
 
   protected readonly restrictionModel = signal({ address: '' });
-  protected readonly restrictionForm = form(this.restrictionModel, (path) => {
+  protected readonly restrictionForm = form(this.restrictionModel, path => {
     required(path.address, { message: 'An address is required' });
   });
 

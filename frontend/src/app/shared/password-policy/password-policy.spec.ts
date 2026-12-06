@@ -22,10 +22,10 @@ describe('PasswordPolicy', () => {
 
   it('shows whether the confirmation matches', () => {
     expect(render('Correct-Horse-9', 'Correct-Horse-9').textContent).toContain(
-      'The confirmation matches',
+      'The confirmation matches'
     );
     expect(render('Correct-Horse-9', 'Correct').textContent).toContain(
-      'The confirmation does not match',
+      'The confirmation does not match'
     );
     expect(render('Correct-Horse-9').querySelector('[data-testid="confirm-state"]')).toBeNull();
   });

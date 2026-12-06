@@ -15,7 +15,7 @@ describe('AuditService', () => {
     const query: AuditQuery = { actor: 'alice', category: '', status: undefined };
     const list = TestBed.inject(AuditService).list(query);
 
-    const req = httpMock.expectOne((r) => r.url === '/api/audit');
+    const req = httpMock.expectOne(r => r.url === '/api/audit');
     expect(req.request.params.keys()).toEqual(['actor']);
     expect(req.request.params.get('actor')).toBe('alice');
     req.flush({ items: [], total: 0 });

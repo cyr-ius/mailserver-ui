@@ -70,7 +70,7 @@ export class UserMultiSelect {
 
   protected readonly selectedUsers = computed(() => {
     const ids = new Set(this.selectedIds());
-    return this.users().filter((u) => ids.has(u.id));
+    return this.users().filter(u => ids.has(u.id));
   });
 
   protected readonly filtered = computed(() => {
@@ -79,8 +79,8 @@ export class UserMultiSelect {
       return this.users();
     }
     return this.users().filter(
-      (u) =>
-        u.username.toLowerCase().includes(needle) || u.display_name.toLowerCase().includes(needle),
+      u =>
+        u.username.toLowerCase().includes(needle) || u.display_name.toLowerCase().includes(needle)
     );
   });
 
@@ -91,12 +91,12 @@ export class UserMultiSelect {
   protected toggle(userId: number): void {
     const current = this.selectedIds();
     this.selectedIds.set(
-      current.includes(userId) ? current.filter((id) => id !== userId) : [...current, userId],
+      current.includes(userId) ? current.filter(id => id !== userId) : [...current, userId]
     );
   }
 
   protected remove(userId: number): void {
-    this.selectedIds.set(this.selectedIds().filter((id) => id !== userId));
+    this.selectedIds.set(this.selectedIds().filter(id => id !== userId));
   }
 
   protected clear(): void {

@@ -69,21 +69,21 @@ describe('App', () => {
     fixture.detectChanges();
 
     // Labels are hidden by CSS, so the icons must survive the collapse untouched.
-    const icons = sectionButtons().map((button) => button.querySelector('i')?.className);
+    const icons = sectionButtons().map(button => button.querySelector('i')?.className);
     expect(icons).toEqual(['bi bi-inbox', 'bi bi-hdd-network', 'bi bi-shield-lock', 'bi bi-gear']);
     expect(sectionButtons()[0].querySelector('.sidebar-label')?.textContent?.trim()).toBe(
-      'Mailbox',
+      'Mailbox'
     );
   });
 
   it('names each section button, since the rail hides its label', () => {
     // `display: none` drops the label from the accessibility tree.
-    const names = sectionButtons().map((button) => button.getAttribute('aria-label'));
+    const names = sectionButtons().map(button => button.getAttribute('aria-label'));
     expect(names).toEqual(['Mailbox', 'Mailserver', 'Fail2ban', 'Settings']);
   });
 
   it('opens Mailbox only, so the rest of the rail stays quiet', () => {
-    const expanded = sectionButtons().map((button) => button.getAttribute('aria-expanded'));
+    const expanded = sectionButtons().map(button => button.getAttribute('aria-expanded'));
     expect(expanded).toEqual(['true', 'false', 'false', 'false']);
   });
 

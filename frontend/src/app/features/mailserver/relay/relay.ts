@@ -45,9 +45,9 @@ export class Relay {
   protected readonly visibleRelays = computed(() => {
     const auth = this.authFilter();
     const rows = this.relays().filter(
-      (r) =>
+      r =>
         (!auth || r.has_credentials === (auth === 'auth')) &&
-        matchesQuery(this.relayQuery(), r.sender, `${r.host}:${r.port}`, r.username),
+        matchesQuery(this.relayQuery(), r.sender, `${r.host}:${r.port}`, r.username)
     );
     return this.relaySort.apply(rows, compareRelays);
   });
@@ -66,7 +66,7 @@ export class Relay {
     username: '',
     password: '',
   });
-  protected readonly relayForm = form(this.relayModel, (path) => {
+  protected readonly relayForm = form(this.relayModel, path => {
     required(path.sender, { message: 'A sender domain is required' });
     required(path.host, { message: 'A relay host is required' });
   });
@@ -74,7 +74,7 @@ export class Relay {
   protected readonly addingExclusion = signal(false);
   protected readonly deletingExclusion = signal<string | null>(null);
   protected readonly exclusionModel = signal({ sender: '' });
-  protected readonly exclusionForm = form(this.exclusionModel, (path) => {
+  protected readonly exclusionForm = form(this.exclusionModel, path => {
     required(path.sender, { message: 'A sender domain is required' });
   });
 

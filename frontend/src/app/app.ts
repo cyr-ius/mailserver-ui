@@ -87,11 +87,11 @@ export class App {
     // Clicking an icon expands the sidebar onto that section instead.
     if (this.sidebarCollapsed()) {
       this.toggleSidebar();
-      this.sections.update((state) => ({ ...state, [section]: true }));
+      this.sections.update(state => ({ ...state, [section]: true }));
       return;
     }
 
-    this.sections.update((state) => ({
+    this.sections.update(state => ({
       ...state,
       [section]: !state[section],
     }));

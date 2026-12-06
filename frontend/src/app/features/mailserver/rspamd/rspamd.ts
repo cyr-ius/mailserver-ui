@@ -118,26 +118,26 @@ export class Rspamd {
 
   /** The descriptor of a command's kind; KINDS always holds every kind. */
   protected descriptor(command: RspamdCommand): KindDescriptor {
-    return KINDS.find((entry) => entry.kind === command.kind) ?? KINDS[0];
+    return KINDS.find(entry => entry.kind === command.kind) ?? KINDS[0];
   }
 
   protected addCommand(): void {
-    this.commands.update((list) => [...list, emptyCommand('set-option-for-module')]);
+    this.commands.update(list => [...list, emptyCommand('set-option-for-module')]);
   }
 
   protected removeCommand(index: number): void {
-    this.commands.update((list) => list.filter((_, i) => i !== index));
+    this.commands.update(list => list.filter((_, i) => i !== index));
   }
 
   /** Change a row's directive, clearing the arguments the new one does not take. */
   protected onKind(index: number, event: Event): void {
     const kind = (event.target as HTMLSelectElement).value as RspamdCommandKind;
-    this.commands.update((list) => list.map((c, i) => (i === index ? emptyCommand(kind) : c)));
+    this.commands.update(list => list.map((c, i) => (i === index ? emptyCommand(kind) : c)));
   }
 
   protected onField(index: number, field: 'target' | 'option' | 'value', event: Event): void {
     const text = (event.target as HTMLInputElement).value;
-    this.commands.update((list) => list.map((c, i) => (i === index ? { ...c, [field]: text } : c)));
+    this.commands.update(list => list.map((c, i) => (i === index ? { ...c, [field]: text } : c)));
   }
 
   /** Return the first reason a command would be rejected, or null when valid. */
@@ -169,7 +169,7 @@ export class Rspamd {
     this.error.set(null);
     this.success.set(null);
 
-    const cleaned = this.commands().map((command) => ({
+    const cleaned = this.commands().map(command => ({
       ...command,
       target: command.target.trim(),
       option: command.option.trim(),
@@ -199,13 +199,13 @@ export class Rspamd {
   /** Update a file's content in place as the user types in its textarea. */
   protected onFileContent(name: string, event: Event): void {
     const text = (event.target as HTMLTextAreaElement).value;
-    this.overrideFiles.update((files) =>
-      files.map((file) => (file.name === name ? { ...file, content: text } : file)),
+    this.overrideFiles.update(files =>
+      files.map(file => (file.name === name ? { ...file, content: text } : file))
     );
   }
 
   protected async saveFile(name: string): Promise<void> {
-    const file = this.overrideFiles().find((f) => f.name === name);
+    const file = this.overrideFiles().find(f => f.name === name);
     if (!file) {
       return;
     }
@@ -214,10 +214,10 @@ export class Rspamd {
     this.savingFile.set(name);
     try {
       const saved = await this.mailserver.setRspamdOverrideFile(name, file.content);
-      this.overrideFiles.update((files) => files.map((f) => (f.name === name ? saved : f)));
+      this.overrideFiles.update(files => files.map(f => (f.name === name ? saved : f)));
       this.success.set(
         `Saved "${name}". A restart of the mailserver will overwrite it again unless ` +
-          'custom-commands.conf does not also produce this file.',
+          'custom-commands.conf does not also produce this file.'
       );
     } catch (err) {
       this.error.set(mailserverErrorMessage(err));
@@ -235,7 +235,7 @@ export class Rspamd {
     this.deletingFile.set(name);
     try {
       await this.mailserver.deleteRspamdOverrideFile(name);
-      this.overrideFiles.update((files) => files.filter((f) => f.name !== name));
+      this.overrideFiles.update(files => files.filter(f => f.name !== name));
       this.success.set(`Deleted "${name}".`);
     } catch (err) {
       this.error.set(mailserverErrorMessage(err));
@@ -261,7 +261,7 @@ export class Rspamd {
       this.error.set(`Invalid Rspamd override file name: "${name}".`);
       return;
     }
-    if (this.overrideFiles().some((f) => f.name === name)) {
+    if (this.overrideFiles().some(f => f.name === name)) {
       this.error.set(`"${name}" already exists.`);
       return;
     }
@@ -269,14 +269,14 @@ export class Rspamd {
     this.creatingFile.set(true);
     try {
       const created = await this.mailserver.setRspamdOverrideFile(name, this.newFileContent());
-      this.overrideFiles.update((files) =>
-        [...files, created].sort((a, b) => a.name.localeCompare(b.name)),
+      this.overrideFiles.update(files =>
+        [...files, created].sort((a, b) => a.name.localeCompare(b.name))
       );
       this.newFileName.set('');
       this.newFileContent.set('');
       this.success.set(
         `Created "${name}". A restart of the mailserver will overwrite it again unless ` +
-          'custom-commands.conf does not also produce this file.',
+          'custom-commands.conf does not also produce this file.'
       );
     } catch (err) {
       this.error.set(mailserverErrorMessage(err));

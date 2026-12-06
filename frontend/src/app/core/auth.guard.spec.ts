@@ -15,7 +15,7 @@ import { AuthService } from './auth.service';
 /** An AuthService stand-in whose session is already probed (or probed on demand). */
 function fakeAuth(role: Role | null, loaded = true) {
   const user = signal<SessionUser | null>(
-    role ? { username: 'alice', display_name: 'Alice', role, provider: 'local' } : null,
+    role ? { username: 'alice', display_name: 'Alice', role, provider: 'local' } : null
   );
   const isLoaded = signal(loaded);
   return {
@@ -33,7 +33,7 @@ function fakeAuth(role: Role | null, loaded = true) {
 async function run(guard: CanActivateFn, auth: ReturnType<typeof fakeAuth>) {
   TestBed.configureTestingModule({ providers: [{ provide: AuthService, useValue: auth }] });
   const result = await TestBed.runInInjectionContext(() =>
-    guard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
+    guard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
   );
   return result instanceof UrlTree ? TestBed.inject(Router).serializeUrl(result) : result;
 }

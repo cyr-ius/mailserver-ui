@@ -69,7 +69,7 @@ export class Spam {
 
   /** The descriptor of the file currently open; SCOPES always holds the scope. */
   protected readonly current = computed(
-    () => SCOPES.find((entry) => entry.scope === this.scope()) ?? SCOPES[0],
+    () => SCOPES.find(entry => entry.scope === this.scope()) ?? SCOPES[0]
   );
 
   constructor() {

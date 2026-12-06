@@ -21,7 +21,7 @@ export class PendingActionsService {
   /** Re-fetch the pending actions from the backend. */
   async refresh(): Promise<void> {
     const summary = await firstValueFrom(
-      this.http.get<PendingActionsSummary>('/api/pending-actions'),
+      this.http.get<PendingActionsSummary>('/api/pending-actions')
     );
     this._items.set(summary.items);
   }
@@ -29,7 +29,7 @@ export class PendingActionsService {
   /** Dismiss a single pending action. */
   async dismiss(key: string): Promise<void> {
     await firstValueFrom(this.http.delete<void>(`/api/pending-actions/${encodeURIComponent(key)}`));
-    this._items.update((items) => items.filter((item) => item.key !== key));
+    this._items.update(items => items.filter(item => item.key !== key));
   }
 
   /** Dismiss every pending action, e.g. once the mailserver has been restarted. */
@@ -45,7 +45,7 @@ export class PendingActionsService {
    */
   async restart(): Promise<void> {
     const summary = await firstValueFrom(
-      this.http.post<PendingActionsSummary>('/api/mailserver/restart', {}),
+      this.http.post<PendingActionsSummary>('/api/mailserver/restart', {})
     );
     this._items.set(summary.items);
   }

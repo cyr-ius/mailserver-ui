@@ -76,7 +76,7 @@ export class MailserverService {
   /** Remove an SMTP relay and its stored credentials. */
   async deleteRelay(sender: string): Promise<void> {
     await firstValueFrom(
-      this.http.delete<void>(`/api/mailserver/relays/${encodeURIComponent(sender)}`),
+      this.http.delete<void>(`/api/mailserver/relays/${encodeURIComponent(sender)}`)
     );
   }
 
@@ -96,7 +96,7 @@ export class MailserverService {
   /** Send a sender domain's mail through the global relay again. */
   async deleteRelayExclusion(sender: string): Promise<void> {
     await firstValueFrom(
-      this.http.delete<void>(`/api/mailserver/relay-exclusions/${encodeURIComponent(sender)}`),
+      this.http.delete<void>(`/api/mailserver/relay-exclusions/${encodeURIComponent(sender)}`)
     );
   }
 
@@ -120,11 +120,11 @@ export class MailserverService {
 
   /** Replace the full set of Postfix master.cf overrides. */
   async setPostfixMasterOverrides(
-    overrides: PostfixMasterOverride[],
+    overrides: PostfixMasterOverride[]
   ): Promise<PostfixMasterOverride[]> {
     const body: PostfixMasterOverridesUpdateRequest = { overrides };
     return firstValueFrom(
-      this.http.put<PostfixMasterOverride[]>('/api/mailserver/postfix-master', body),
+      this.http.put<PostfixMasterOverride[]>('/api/mailserver/postfix-master', body)
     );
   }
 
@@ -157,7 +157,7 @@ export class MailserverService {
   /** Remove a local system alias. */
   async deleteSystemAlias(name: string): Promise<void> {
     await firstValueFrom(
-      this.http.delete<void>(`/api/mailserver/system-aliases/${encodeURIComponent(name)}`),
+      this.http.delete<void>(`/api/mailserver/system-aliases/${encodeURIComponent(name)}`)
     );
   }
 
@@ -175,7 +175,7 @@ export class MailserverService {
   /** Remove a PCRE alias. The pattern contains slashes, so it travels as a query param. */
   async deleteRegexAlias(pattern: string): Promise<void> {
     await firstValueFrom(
-      this.http.delete<void>('/api/mailserver/regex-aliases', { params: { pattern } }),
+      this.http.delete<void>('/api/mailserver/regex-aliases', { params: { pattern } })
     );
   }
 
@@ -199,7 +199,7 @@ export class MailserverService {
   /** Migrate OpenDKIM-generated keys into Rspamd's layout; returns the refreshed list. */
   async migrateDkimToRspamd(): Promise<DkimMigrationResult> {
     return firstValueFrom(
-      this.http.post<DkimMigrationResult>('/api/mailserver/dkim/migration', {}),
+      this.http.post<DkimMigrationResult>('/api/mailserver/dkim/migration', {})
     );
   }
 
@@ -214,14 +214,14 @@ export class MailserverService {
   async addRestriction(kind: RestrictionKind, address: string): Promise<Restriction> {
     const body: RestrictionCreateRequest = { address };
     return firstValueFrom(
-      this.http.post<Restriction>(`/api/mailserver/restrictions/${kind}`, body),
+      this.http.post<Restriction>(`/api/mailserver/restrictions/${kind}`, body)
     );
   }
 
   /** Remove a send or receive restriction. */
   async deleteRestriction(kind: RestrictionKind, address: string): Promise<void> {
     await firstValueFrom(
-      this.http.delete<void>(`/api/mailserver/restrictions/${kind}/${encodeURIComponent(address)}`),
+      this.http.delete<void>(`/api/mailserver/restrictions/${kind}/${encodeURIComponent(address)}`)
     );
   }
 
@@ -247,7 +247,7 @@ export class MailserverService {
   /** Remove a Dovecot master account. */
   async deleteDovecotMaster(name: string): Promise<void> {
     await firstValueFrom(
-      this.http.delete<void>(`/api/mailserver/dovecot-masters/${encodeURIComponent(name)}`),
+      this.http.delete<void>(`/api/mailserver/dovecot-masters/${encodeURIComponent(name)}`)
     );
   }
 
@@ -296,15 +296,15 @@ export class MailserverService {
     return firstValueFrom(
       this.http.put<RspamdOverrideFile>(
         `/api/mailserver/rspamd/override/${encodeURIComponent(name)}`,
-        body,
-      ),
+        body
+      )
     );
   }
 
   /** Delete one file under rspamd/override.d/. */
   async deleteRspamdOverrideFile(name: string): Promise<void> {
     await firstValueFrom(
-      this.http.delete<void>(`/api/mailserver/rspamd/override/${encodeURIComponent(name)}`),
+      this.http.delete<void>(`/api/mailserver/rspamd/override/${encodeURIComponent(name)}`)
     );
   }
 
@@ -336,7 +336,7 @@ export class MailserverService {
   /** Delete a single message from the Postfix queue. */
   async deleteQueuedMessage(queueId: string): Promise<QueueActionResult> {
     return firstValueFrom(
-      this.http.delete<QueueActionResult>(`/api/mailserver/queue/${encodeURIComponent(queueId)}`),
+      this.http.delete<QueueActionResult>(`/api/mailserver/queue/${encodeURIComponent(queueId)}`)
     );
   }
 

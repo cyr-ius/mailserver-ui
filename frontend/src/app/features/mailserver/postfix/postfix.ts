@@ -45,30 +45,30 @@ export class Postfix {
   }
 
   protected addOverride(): void {
-    this.overrides.update((list) => [...list, { key: '', value: '' }]);
+    this.overrides.update(list => [...list, { key: '', value: '' }]);
   }
 
   protected removeOverride(index: number): void {
-    this.overrides.update((list) => list.filter((_, i) => i !== index));
+    this.overrides.update(list => list.filter((_, i) => i !== index));
   }
 
   protected onOverrideKey(index: number, event: Event): void {
     const key = (event.target as HTMLInputElement).value;
-    this.overrides.update((list) => list.map((o, i) => (i === index ? { ...o, key } : o)));
+    this.overrides.update(list => list.map((o, i) => (i === index ? { ...o, key } : o)));
   }
 
   protected onOverrideValue(index: number, event: Event): void {
     const value = (event.target as HTMLInputElement).value;
-    this.overrides.update((list) => list.map((o, i) => (i === index ? { ...o, value } : o)));
+    this.overrides.update(list => list.map((o, i) => (i === index ? { ...o, value } : o)));
   }
 
   protected async onSave(): Promise<void> {
     this.error.set(null);
     this.success.set(null);
     const cleaned = this.overrides()
-      .map((o) => ({ key: o.key.trim(), value: o.value.trim() }))
-      .filter((o) => o.key);
-    const invalid = cleaned.find((o) => !/^[A-Za-z0-9_]+$/.test(o.key));
+      .map(o => ({ key: o.key.trim(), value: o.value.trim() }))
+      .filter(o => o.key);
+    const invalid = cleaned.find(o => !/^[A-Za-z0-9_]+$/.test(o.key));
     if (invalid) {
       this.error.set(`Invalid Postfix parameter name: "${invalid.key}".`);
       return;
@@ -85,33 +85,33 @@ export class Postfix {
   }
 
   protected addMasterOverride(): void {
-    this.masterOverrides.update((list) => [...list, { key: '', value: '' }]);
+    this.masterOverrides.update(list => [...list, { key: '', value: '' }]);
   }
 
   protected removeMasterOverride(index: number): void {
-    this.masterOverrides.update((list) => list.filter((_, i) => i !== index));
+    this.masterOverrides.update(list => list.filter((_, i) => i !== index));
   }
 
   protected onMasterOverrideKey(index: number, event: Event): void {
     const key = (event.target as HTMLInputElement).value;
-    this.masterOverrides.update((list) => list.map((o, i) => (i === index ? { ...o, key } : o)));
+    this.masterOverrides.update(list => list.map((o, i) => (i === index ? { ...o, key } : o)));
   }
 
   protected onMasterOverrideValue(index: number, event: Event): void {
     const value = (event.target as HTMLInputElement).value;
-    this.masterOverrides.update((list) => list.map((o, i) => (i === index ? { ...o, value } : o)));
+    this.masterOverrides.update(list => list.map((o, i) => (i === index ? { ...o, value } : o)));
   }
 
   protected async onSaveMaster(): Promise<void> {
     this.error.set(null);
     this.success.set(null);
     const cleaned = this.masterOverrides()
-      .map((o) => ({ key: o.key.trim(), value: o.value.trim() }))
-      .filter((o) => o.key);
-    const invalid = cleaned.find((o) => !/^[A-Za-z0-9_.-]+\/[a-z]+\/[A-Za-z0-9_]+$/.test(o.key));
+      .map(o => ({ key: o.key.trim(), value: o.value.trim() }))
+      .filter(o => o.key);
+    const invalid = cleaned.find(o => !/^[A-Za-z0-9_.-]+\/[a-z]+\/[A-Za-z0-9_]+$/.test(o.key));
     if (invalid) {
       this.error.set(
-        `Invalid master parameter: "${invalid.key}". Expected service/type/parameter.`,
+        `Invalid master parameter: "${invalid.key}". Expected service/type/parameter.`
       );
       return;
     }

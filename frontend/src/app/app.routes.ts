@@ -7,27 +7,27 @@ export const routes: Routes = [
   {
     path: 'login',
     canActivate: [guestGuard],
-    loadComponent: () => import('./features/login/login').then((m) => m.Login),
+    loadComponent: () => import('./features/login/login').then(m => m.Login),
   },
   {
     path: 'dashboard',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+    loadComponent: () => import('./features/dashboard/dashboard').then(m => m.Dashboard),
   },
   {
     path: 'about',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/about/about').then((m) => m.About),
+    loadComponent: () => import('./features/about/about').then(m => m.About),
   },
   {
     path: 'profile',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/profile/profile').then((m) => m.Profile),
+    loadComponent: () => import('./features/profile/profile').then(m => m.Profile),
   },
   {
     path: 'mailboxes',
     canActivate: [mailboxManagerGuard],
-    loadComponent: () => import('./features/mailboxes/mailboxes').then((m) => m.Mailboxes),
+    loadComponent: () => import('./features/mailboxes/mailboxes').then(m => m.Mailboxes),
   },
   {
     path: 'mailserver',
@@ -36,65 +36,65 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'relay' },
       {
         path: 'relay',
-        loadComponent: () => import('./features/mailserver/relay/relay').then((m) => m.Relay),
+        loadComponent: () => import('./features/mailserver/relay/relay').then(m => m.Relay),
       },
       {
         path: 'postfix',
-        loadComponent: () => import('./features/mailserver/postfix/postfix').then((m) => m.Postfix),
+        loadComponent: () => import('./features/mailserver/postfix/postfix').then(m => m.Postfix),
       },
       {
         path: 'dovecot',
-        loadComponent: () => import('./features/mailserver/dovecot/dovecot').then((m) => m.Dovecot),
+        loadComponent: () => import('./features/mailserver/dovecot/dovecot').then(m => m.Dovecot),
       },
       {
         path: 'aliases',
-        loadComponent: () => import('./features/mailserver/aliases/aliases').then((m) => m.Aliases),
+        loadComponent: () => import('./features/mailserver/aliases/aliases').then(m => m.Aliases),
       },
       {
         path: 'sieve',
-        loadComponent: () => import('./features/mailserver/sieve/sieve').then((m) => m.Sieve),
+        loadComponent: () => import('./features/mailserver/sieve/sieve').then(m => m.Sieve),
       },
       {
         path: 'spam',
-        loadComponent: () => import('./features/mailserver/spam/spam').then((m) => m.Spam),
+        loadComponent: () => import('./features/mailserver/spam/spam').then(m => m.Spam),
       },
       {
         path: 'rspamd',
-        loadComponent: () => import('./features/mailserver/rspamd/rspamd').then((m) => m.Rspamd),
+        loadComponent: () => import('./features/mailserver/rspamd/rspamd').then(m => m.Rspamd),
       },
       {
         path: 'ldap',
-        loadComponent: () => import('./features/mailserver/ldap/ldap').then((m) => m.Ldap),
+        loadComponent: () => import('./features/mailserver/ldap/ldap').then(m => m.Ldap),
       },
       {
         path: 'dkim',
-        loadComponent: () => import('./features/mailserver/dkim/dkim').then((m) => m.Dkim),
+        loadComponent: () => import('./features/mailserver/dkim/dkim').then(m => m.Dkim),
       },
       {
         path: 'dns',
-        loadComponent: () => import('./features/mailserver/dns/dns').then((m) => m.Dns),
+        loadComponent: () => import('./features/mailserver/dns/dns').then(m => m.Dns),
       },
       {
         path: 'restrictions',
         loadComponent: () =>
-          import('./features/mailserver/restrictions/restrictions').then((m) => m.Restrictions),
+          import('./features/mailserver/restrictions/restrictions').then(m => m.Restrictions),
       },
       {
         path: 'queue',
-        loadComponent: () => import('./features/mailserver/queue/queue').then((m) => m.Queue),
+        loadComponent: () => import('./features/mailserver/queue/queue').then(m => m.Queue),
       },
       {
         path: 'tls',
-        loadComponent: () => import('./features/mailserver/tls/tls').then((m) => m.Tls),
+        loadComponent: () => import('./features/mailserver/tls/tls').then(m => m.Tls),
       },
       {
         path: 'environment',
         loadComponent: () =>
-          import('./features/mailserver/environment/environment').then((m) => m.Environment),
+          import('./features/mailserver/environment/environment').then(m => m.Environment),
       },
       {
         path: 'logs',
-        loadComponent: () => import('./features/mailserver/logs/logs').then((m) => m.Logs),
+        loadComponent: () => import('./features/mailserver/logs/logs').then(m => m.Logs),
       },
       { path: '**', redirectTo: 'relay' },
     ],
@@ -102,17 +102,17 @@ export const routes: Routes = [
   {
     path: 'fail2ban',
     canActivate: [adminGuard],
-    loadComponent: () => import('./features/fail2ban/fail2ban').then((m) => m.Fail2ban),
+    loadComponent: () => import('./features/fail2ban/fail2ban').then(m => m.Fail2ban),
   },
   {
     path: 'users',
     canActivate: [adminGuard],
-    loadComponent: () => import('./features/users/users').then((m) => m.Users),
+    loadComponent: () => import('./features/users/users').then(m => m.Users),
   },
   {
     path: 'audit',
     canActivate: [adminGuard],
-    loadComponent: () => import('./features/audit/audit').then((m) => m.Audit),
+    loadComponent: () => import('./features/audit/audit').then(m => m.Audit),
   },
   {
     path: 'settings',
@@ -125,11 +125,11 @@ export const routes: Routes = [
       },
       {
         path: 'oidc',
-        loadComponent: () => import('./features/settings/oidc/oidc').then((m) => m.Oidc),
+        loadComponent: () => import('./features/settings/oidc/oidc').then(m => m.Oidc),
       },
       {
         path: 'mail',
-        loadComponent: () => import('./features/settings/mail/mail').then((m) => m.Mail),
+        loadComponent: () => import('./features/settings/mail/mail').then(m => m.Mail),
       },
       { path: '**', redirectTo: 'oidc' },
     ],

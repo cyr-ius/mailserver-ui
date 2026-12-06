@@ -57,7 +57,7 @@ export class Sieve {
       const script = await this.mailserver.setSieveScript(this.scope(), this.content());
       this.content.set(script.content);
       this.success.set(
-        `The "${script.scope}" script was saved. Restart the mailserver to compile it.`,
+        `The "${script.scope}" script was saved. Restart the mailserver to compile it.`
       );
     } catch (err) {
       this.error.set(mailserverErrorMessage(err));

@@ -25,7 +25,7 @@ export class ThemeToggle {
   });
 
   protected readonly triggerLabel = computed(() => {
-    const active = this.options.find((option) => option.mode === this.mode());
+    const active = this.options.find(option => option.mode === this.mode());
     return `Theme: ${active?.label ?? 'System'}`;
   });
 

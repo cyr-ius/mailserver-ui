@@ -48,8 +48,8 @@ export class About implements OnInit {
   protected readonly issueUrl = computed(
     () =>
       `https://github.com/${this.repo()}/issues/new?title=${encodeURIComponent('[Bug] ')}&body=${encodeURIComponent(
-        `Version: ${this.appVersion()}\n\nDescribe the issue:\n`,
-      )}`,
+        `Version: ${this.appVersion()}\n\nDescribe the issue:\n`
+      )}`
   );
 
   protected readonly updateAvailable = computed(() => {
@@ -93,8 +93,8 @@ export class About implements OnInit {
     return version
       .replace(/^v/i, '')
       .split('.')
-      .map((part) => Number.parseInt(part.replace(/\D.*/, ''), 10))
-      .filter((part) => Number.isFinite(part));
+      .map(part => Number.parseInt(part.replace(/\D.*/, ''), 10))
+      .filter(part => Number.isFinite(part));
   }
 
   private isNewerVersion(remote: string, local: string): boolean {
