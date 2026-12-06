@@ -791,7 +791,7 @@ requires-dist = [
     { name = "pytest-xdist", marker = "extra == 'dev'", specifier = ">=3.6" },
     { name = "python-multipart", specifier = "==0.0.34" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.17.3" },
-    { name = "sqlalchemy", extras = ["asyncio"] },
+    { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.1" },
     { name = "sqlmodel", specifier = ">=0.0.50" },
 ]
 provides-extras = ["dev", "docs"]
