@@ -104,7 +104,8 @@ l'interface. Retirez la variable pour pouvoir à nouveau modifier le champ.
 | ---------------------- | ------ | ---------------------------------------------------------------------------- |
 | `AUDIT_RETENTION_DAYS` | `0`    | Supprime au démarrage les entrées plus anciennes. `0` les conserve toujours. |
 | `AUDIT_MAX_EVENTS`     | `0`    | Ne garde au démarrage que les entrées les plus récentes. `0` les garde toutes. |
-| `AUDIT_SYSLOG_ADDRESS` | _(vide)_ | Envoie aussi chaque entrée à syslog, en une ligne JSON (facility `authpriv`) : `udp://hote:514`, `tcp://hote:514` ou un socket comme `/dev/log`. UDP et TCP circulent en clair : sur un réseau non maîtrisé, envoyez à un relais local (socket ou `127.0.0.1`) qui transmet en TLS. |
+| `AUDIT_SYSLOG_ADDRESS` | _(vide)_ | Envoie aussi chaque entrée à syslog, en une ligne JSON (facility `authpriv`) : `udp://hote:514`, `tcp://hote:514`, `tls://hote:6514` ou un socket comme `/dev/log`. UDP et TCP circulent en clair : sur un réseau non maîtrisé, utilisez `tls://` (RFC 5425, trames préfixées par leur longueur ; certificat et nom d'hôte vérifiés, TLS 1.2 minimum). |
+| `AUDIT_SYSLOG_CA_FILE` | _(vide)_ | Fichier CA (PEM) qui signe le certificat d'un récepteur `tls://`. Vide : le magasin de confiance du système. |
 
 ## Reverse proxy et limitation de débit
 

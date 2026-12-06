@@ -1,12 +1,20 @@
 """Audit trail service (``app.services.audit_service``) and service layering."""
 
 import ast
+import datetime
+import ipaddress
 import json
 import socket
+import ssl
+import threading
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import NameOID
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -53,6 +61,123 @@ async def test_an_entry_reaches_syslog_as_one_json_line(
         "failure",
         "198.51.100.7",
     )
+
+
+def _certificate(
+    subject: str,
+    key: ec.EllipticCurvePrivateKey,
+    issuer: x509.Certificate | None = None,
+    issuer_key: ec.EllipticCurvePrivateKey | None = None,
+) -> x509.Certificate:
+    """A one-day certificate: a CA when ``issuer`` is unset, else a server for 127.0.0.1."""
+    now = datetime.datetime.now(datetime.UTC)
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, subject)])
+    builder = (
+        x509.CertificateBuilder()
+        .subject_name(name)
+        .issuer_name(issuer.subject if issuer else name)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - datetime.timedelta(minutes=1))
+        .not_valid_after(now + datetime.timedelta(days=1))
+    )
+    # The extensions that strict X.509 verification, on by default, requires.
+    builder = builder.add_extension(
+        x509.SubjectKeyIdentifier.from_public_key(key.public_key()), False
+    ).add_extension(
+        x509.AuthorityKeyIdentifier.from_issuer_public_key((issuer_key or key).public_key()),
+        False,
+    )
+    if issuer is None:
+        builder = builder.add_extension(x509.BasicConstraints(ca=True, path_length=None), True)
+        builder = builder.add_extension(
+            x509.KeyUsage(False, False, False, False, False, True, True, False, False), True
+        )
+    else:
+        builder = builder.add_extension(
+            x509.SubjectAlternativeName([x509.IPAddress(ipaddress.ip_address("127.0.0.1"))]),
+            False,
+        ).add_extension(x509.ExtendedKeyUsage([x509.ExtendedKeyUsageOID.SERVER_AUTH]), False)
+    return builder.sign(issuer_key or key, hashes.SHA256())
+
+
+@pytest.fixture
+def tls_syslog_server(
+    tmp_path: Path,
+) -> Iterator[tuple[int, Path, list[bytes], threading.Thread]]:
+    """A TLS syslog receiver on localhost: port, CA file, bytes read, reading thread."""
+    ca_key, server_key = (
+        ec.generate_private_key(ec.SECP256R1()),
+        ec.generate_private_key(ec.SECP256R1()),
+    )
+    ca = _certificate("test-ca", ca_key)
+    server_cert = _certificate("syslog", server_key, ca, ca_key)
+    ca_file, cert_file, key_file = tmp_path / "ca.pem", tmp_path / "cert.pem", tmp_path / "key.pem"
+    ca_file.write_bytes(ca.public_bytes(serialization.Encoding.PEM))
+    cert_file.write_bytes(server_cert.public_bytes(serialization.Encoding.PEM))
+    key_file.write_bytes(
+        server_key.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption(),
+        )
+    )
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(cert_file, key_file)
+
+    listener = socket.create_server(("127.0.0.1", 0))
+    listener.settimeout(5)
+    received: list[bytes] = []
+
+    def serve() -> None:
+        try:
+            conn, _ = listener.accept()
+            with context.wrap_socket(conn, server_side=True) as tls:
+                tls.settimeout(5)
+                while chunk := tls.recv(65535):
+                    received.append(chunk)
+        except OSError:
+            pass  # A refused handshake or a timeout: the test asserts on ``received``.
+
+    thread = threading.Thread(target=serve, daemon=True)
+    thread.start()
+    yield listener.getsockname()[1], ca_file, received, thread
+    audit_service.configure_syslog("")
+    thread.join(5)
+    listener.close()
+
+
+async def test_an_entry_reaches_a_tls_receiver_framed_by_its_length(
+    session: AsyncSession,
+    tls_syslog_server: tuple[int, Path, list[bytes], threading.Thread],
+) -> None:
+    port, ca_file, received, thread = tls_syslog_server
+    audit_service.configure_syslog(f"tls://127.0.0.1:{port}", ca_file)
+
+    await audit_service.record(session, category="auth", action="auth.login", actor="alice")
+    audit_service.configure_syslog("")  # Closes the connection: the receiver stops reading.
+    thread.join(5)
+
+    # RFC 5425 framing: "<octet count> <syslog message>".
+    length, message = b"".join(received).split(b" ", 1)
+    assert int(length) == len(message)
+    # <PRI>: authpriv (10) * 8 + info (6).
+    assert message.startswith(b"<86>mailserver-ui-audit: ")
+    assert json.loads(message.split(b": ", 1)[1])["actor"] == "alice"
+
+
+def test_a_tls_receiver_with_an_untrusted_certificate_gets_nothing(
+    caplog: pytest.LogCaptureFixture,
+    tls_syslog_server: tuple[int, Path, list[bytes], threading.Thread],
+) -> None:
+    port, _, received, _ = tls_syslog_server
+    # No CA file: the system store does not trust the test authority.
+    audit_service.configure_syslog(f"tls://127.0.0.1:{port}")
+
+    assert "not sent to syslog" in caplog.text
+    assert "CERTIFICATE_VERIFY_FAILED" in caplog.text
+    assert not audit_service._syslog.handlers
+    assert not received
 
 
 def test_an_invalid_syslog_address_keeps_the_database_trail_only(

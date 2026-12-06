@@ -12,7 +12,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
@@ -68,9 +68,13 @@ class Settings(BaseSettings):
     audit_retention_days: int = 0
     # Only the most recent entries are kept at startup (0: no limit).
     audit_max_events: int = 0
-    # Also send each audit entry to syslog: "udp://host:514", "tcp://host:514"
-    # or a local socket such as "/dev/log". Empty: the database only.
+    # Also send each audit entry to syslog: "udp://host:514", "tcp://host:514",
+    # "tls://host:6514" (encrypted, RFC 5425) or a local socket such as
+    # "/dev/log". Empty: the database only.
     audit_syslog_address: str = ""
+    # Authority that signs the certificate of a "tls://" receiver. Unset: the
+    # system trust store.
+    audit_syslog_ca_file: Path | None = None
     auth_cookie_name: str = "pc_token"
     database_echo: bool = False
     # Persistent data (SQLite database, generated secret key).
@@ -189,6 +193,12 @@ class Settings(BaseSettings):
     oidc_response_type: str | None = Field(default=None, exclude=True, repr=False)
 
     # ── Internal helpers ─────────────────────────────────────────────────────────
+
+    @field_validator("audit_syslog_ca_file", mode="before")
+    @classmethod
+    def _empty_path_is_unset(cls, value: object) -> object:
+        """Read ``AUDIT_SYSLOG_CA_FILE=`` as unset, not as the current directory."""
+        return None if value == "" else value
 
     @model_validator(mode="after")
     def _apply_deprecated_names(self) -> Settings:

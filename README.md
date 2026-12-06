@@ -293,7 +293,8 @@ edit the field again.
 | ---------------------- | ------- | ----------------------------------------------------------------- |
 | `AUDIT_RETENTION_DAYS` | `0`     | Purge entries older than this on startup. `0` keeps them forever. |
 | `AUDIT_MAX_EVENTS`     | `0`     | Keep only the most recent entries on startup. `0` keeps them all. |
-| `AUDIT_SYSLOG_ADDRESS` | _(empty)_ | Also send each entry to syslog as one JSON line (facility `authpriv`): `udp://host:514`, `tcp://host:514` or a socket such as `/dev/log`. UDP and TCP travel in clear text: across an untrusted network, send to a local relay (socket or `127.0.0.1`) that forwards over TLS. |
+| `AUDIT_SYSLOG_ADDRESS` | _(empty)_ | Also send each entry to syslog as one JSON line (facility `authpriv`): `udp://host:514`, `tcp://host:514`, `tls://host:6514` or a socket such as `/dev/log`. UDP and TCP travel in clear text: across an untrusted network, use `tls://` (RFC 5425, octet-counted framing; the certificate and host name are verified, TLS 1.2 or later). |
+| `AUDIT_SYSLOG_CA_FILE` | _(empty)_ | CA file (PEM) that signs the certificate of a `tls://` receiver. Empty: the system trust store. |
 
 ### Reverse proxy & rate limiting
 

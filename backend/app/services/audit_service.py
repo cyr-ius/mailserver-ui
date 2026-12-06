@@ -15,8 +15,11 @@ is worse and leaves the client with a wrong answer.
 import json
 import logging
 import socket
+import ssl
 from datetime import UTC, datetime, timedelta
 from logging.handlers import SysLogHandler
+from pathlib import Path
+from socket import socket as Socket
 from urllib.parse import urlsplit
 
 from sqlalchemy import func, or_
@@ -38,13 +41,74 @@ _syslog.propagate = False
 _syslog.setLevel(logging.INFO)
 
 
-def _syslog_handler(address: str) -> SysLogHandler:
-    """Build the handler of ``udp://host:port``, ``tcp://host:port`` or a socket path."""
+#: Seconds a syslog connection may block the caller (connect, handshake, send).
+SYSLOG_TIMEOUT = 5.0
+
+
+class TLSSysLogHandler(SysLogHandler):
+    """Syslog over TLS (RFC 5425): the certificate and host name are verified.
+
+    Each message is framed with its octet count, as RFC 5425 requires. A broken
+    connection is dropped and opened again on the next message.
+    """
+
+    # Not declared by the stdlib stubs: the plain socket, then its TLS wrapper.
+    socket: Socket | None
+
+    def __init__(self, address: tuple[str, int], context: ssl.SSLContext) -> None:
+        """Connect to ``address`` and verify its certificate with ``context``."""
+        # Set before the parent constructor, which already connects.
+        self._context = context
+        super().__init__(
+            address=address,
+            facility=SysLogHandler.LOG_AUTHPRIV,
+            socktype=socket.SOCK_STREAM,
+            timeout=SYSLOG_TIMEOUT,
+        )
+
+    def createSocket(self) -> None:  # noqa: N802 — overrides the stdlib name
+        """Connect as the parent does, then run the TLS handshake."""
+        super().createSocket()
+        plain, self.socket = self.socket, None
+        if plain is None:
+            return
+        try:
+            self.socket = self._context.wrap_socket(plain, server_hostname=self.address[0])
+        except OSError:
+            plain.close()
+            raise
+
+    def emit(self, record: logging.LogRecord) -> None:
+        """Send ``record`` framed by its octet count, reconnecting if needed."""
+        try:
+            priority = self.encodePriority(self.facility, self.mapPriority(record.levelname))
+            message = f"<{priority}>{self.format(record)}".encode()
+            if not self.socket:
+                self.createSocket()
+            if self.socket is None:
+                raise ConnectionError(f"No syslog connection to {self.address}")
+            self.socket.sendall(b"%d %b" % (len(message), message))
+        except Exception:  # noqa: BLE001 — logging must not raise; handleError reports it
+            if self.socket:
+                self.socket.close()
+                self.socket = None
+            self.handleError(record)
+
+
+def _syslog_handler(address: str, ca_file: Path | None = None) -> SysLogHandler:
+    """Build the handler of ``udp://``, ``tcp://``, ``tls://host:port`` or a socket path.
+
+    ``ca_file`` trusts a private authority for ``tls://``; unset, the system store.
+    """
     if address.startswith("/"):
         return SysLogHandler(address=address, facility=SysLogHandler.LOG_AUTHPRIV)
     url = urlsplit(address)
-    if url.scheme not in ("udp", "tcp") or not url.hostname:
+    if url.scheme not in ("udp", "tcp", "tls") or not url.hostname:
         raise ValueError(f"Invalid AUDIT_SYSLOG_ADDRESS {address!r}")
+    if url.scheme == "tls":
+        context = ssl.create_default_context(cafile=ca_file)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        return TLSSysLogHandler((url.hostname, url.port or 6514), context)
     kind = socket.SOCK_DGRAM if url.scheme == "udp" else socket.SOCK_STREAM
     return SysLogHandler(
         address=(url.hostname, url.port or 514),
@@ -53,11 +117,13 @@ def _syslog_handler(address: str) -> SysLogHandler:
     )
 
 
-def configure_syslog(address: str) -> None:
+def configure_syslog(address: str, ca_file: Path | None = None) -> None:
     """Send every audit entry recorded from now on to ``address`` (empty: stop).
 
-    An unreachable or invalid address is logged and leaves the trail in the
-    database only: exporting the trail must not stop the application.
+    ``ca_file`` is the authority that signs the certificate of a ``tls://``
+    receiver, when the system store does not. An unreachable or invalid address,
+    or a certificate that fails verification, is logged and leaves the trail in
+    the database only: exporting the trail must not stop the application.
     """
     for handler in list(_syslog.handlers):
         _syslog.removeHandler(handler)
@@ -65,7 +131,7 @@ def configure_syslog(address: str) -> None:
     if not address:
         return
     try:
-        handler = _syslog_handler(address)
+        handler = _syslog_handler(address, ca_file)
     except (OSError, ValueError) as exc:
         logger.error("Audit entries are not sent to syslog: %s", exc)
         return
