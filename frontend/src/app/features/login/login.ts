@@ -7,20 +7,14 @@ import { CommonModule } from '@angular/common';
 import { AuthService } from '../../core/auth.service';
 import { Message, fieldMessage, msg } from '../../core/i18n/i18n.service';
 import { MessageKey } from '../../core/i18n/messages';
-import { TranslateFieldPipe, TranslatePipe } from '../../core/i18n/translate.pipe';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { FieldError } from '../../shared/field-error/field-error';
 import { LanguageSelect } from '../../shared/language-select/language-select';
 import { ThemeToggle } from '../../shared/theme-toggle/theme-toggle';
 
 @Component({
   selector: 'app-login',
-  imports: [
-    FormField,
-    CommonModule,
-    ThemeToggle,
-    LanguageSelect,
-    TranslatePipe,
-    TranslateFieldPipe,
-  ],
+  imports: [FormField, CommonModule, ThemeToggle, LanguageSelect, TranslatePipe, FieldError],
   templateUrl: './login.html',
   styleUrl: './login.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -31,16 +31,13 @@
                 type="text"
                 autocomplete="username"
                 class="form-control"
+                aria-describedby="login-username-error"
                 [class.is-invalid]="
-                  loginForm.username().touched() && loginForm.username().errors().length
+                  loginForm.username().touched() && loginForm.username().invalid()
                 "
                 [formField]="loginForm.username"
               />
-              @if (loginForm.username().touched() && loginForm.username().errors().length) {
-                <div class="invalid-feedback">
-                  {{ loginForm.username().errors()[0].message | tField }}
-                </div>
-              }
+              <app-field-error errorId="login-username-error" [field]="loginForm.username()" />
             </div>
 
             <div class="mb-3">
@@ -50,16 +47,13 @@
                 type="password"
                 autocomplete="current-password"
                 class="form-control"
+                aria-describedby="login-password-error"
                 [class.is-invalid]="
-                  loginForm.password().touched() && loginForm.password().errors().length
+                  loginForm.password().touched() && loginForm.password().invalid()
                 "
                 [formField]="loginForm.password"
               />
-              @if (loginForm.password().touched() && loginForm.password().errors().length) {
-                <div class="invalid-feedback">
-                  {{ loginForm.password().errors()[0].message | tField }}
-                </div>
-              }
+              <app-field-error errorId="login-password-error" [field]="loginForm.password()" />
             </div>
 
             <button

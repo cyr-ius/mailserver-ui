@@ -32,6 +32,18 @@ function shown(error: Message | null): string | null {
 }
 
 describe('Login', () => {
+  it('shows the error under an empty required field', async () => {
+    const { page, fixture } = await render();
+    page['onSubmit']();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const error = fixture.nativeElement.querySelector('#login-username-error');
+    expect(error.textContent).toContain('required');
+    expect(fixture.nativeElement.querySelector('#username').getAttribute('aria-describedby')).toBe(
+      'login-username-error'
+    );
+  });
+
   it('does not call the API while a field is empty', async () => {
     const { page, httpMock } = await render();
     page['model'].set({ username: 'alice', password: '' });
