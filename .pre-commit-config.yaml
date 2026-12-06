@@ -30,7 +30,7 @@ repos:
     hooks:
       - id: codespell
         additional_dependencies: [tomli] # reads [tool.codespell] from pyproject.toml
-        exclude: \.fr\.md$ # English dictionary only
+        exclude: (\.fr\.md$|^frontend/src/app/core/i18n/messages/) # English dictionary only: the catalogs hold French
 
   - repo: local
     hooks:

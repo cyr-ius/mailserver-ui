@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 
+import { I18nService, Message } from '../../core/i18n/i18n.service';
 import { Login } from './login';
 
 async function render(oidcError?: string) {
@@ -25,6 +26,11 @@ async function render(oidcError?: string) {
   return { page: fixture.componentInstance, httpMock, fixture };
 }
 
+/** The error as shown on screen, in the language of the interface. */
+function shown(error: Message | null): string | null {
+  return error && TestBed.inject(I18nService).translate(error);
+}
+
 describe('Login', () => {
   it('does not call the API while a field is empty', async () => {
     const { page, httpMock } = await render();
@@ -45,11 +51,11 @@ describe('Login', () => {
     await fixture.whenStable();
     httpMock.expectOne('/api/auth/login').flush(null, { status, statusText: 'Error' });
 
-    await vi.waitFor(() => expect(page['error']()).toBe(message));
+    await vi.waitFor(() => expect(shown(page['error']())).toBe(message));
   });
 
   it('explains why the OIDC sign-in sent the user back', async () => {
     const { page } = await render('forbidden');
-    expect(page['error']()).toBe('Your account is not allowed to access this application.');
+    expect(shown(page['error']())).toBe('Your account is not allowed to access this application.');
   });
 });

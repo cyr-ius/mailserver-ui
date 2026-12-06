@@ -10,7 +10,7 @@
       <button
         type="button"
         class="btn-close btn-close-white chip-close"
-        [attr.aria-label]="'Remove ' + u.username"
+        [attr.aria-label]="'layout.removeUser' | t: { name: u.username }"
         [disabled]="disabled()"
         (click)="remove(u.id); $event.stopPropagation()"
       ></button>
@@ -23,13 +23,13 @@
     class="search"
     role="combobox"
     autocomplete="off"
-    [attr.aria-label]="ariaLabel()"
+    [attr.aria-label]="ariaLabel() ?? ('layout.searchAndSelectUsers' | t)"
     [attr.aria-controls]="listboxId"
     [attr.aria-expanded]="open()"
     aria-autocomplete="list"
     aria-haspopup="listbox"
     [attr.aria-activedescendant]="activeOptionId()"
-    [placeholder]="selectedUsers().length ? '' : placeholder()"
+    [placeholder]="selectedUsers().length ? '' : (placeholder() ?? ('layout.searchUsers' | t))"
     [value]="query()"
     [disabled]="disabled()"
     (input)="onQueryInput($any($event.target).value)"
@@ -41,7 +41,7 @@
     <button
       type="button"
       class="btn btn-sm btn-link text-body-secondary p-0 ms-auto"
-      aria-label="Clear selection"
+      [attr.aria-label]="'layout.clearSelection' | t"
       [disabled]="disabled()"
       (click)="clear(); $event.stopPropagation()"
     >
@@ -83,7 +83,11 @@
       </li>
     } @empty {
       <li class="px-3 py-2 text-body-secondary small">
-        {{ query() ? 'No user matches “' + query() + '”' : emptyLabel() }}
+        @if (query()) {
+          {{ 'layout.noUserMatches' | t: { query: query() } }}
+        } @else {
+          {{ emptyLabel() ?? ('layout.noUserAvailable' | t) }}
+        }
       </li>
     }
   </ul>

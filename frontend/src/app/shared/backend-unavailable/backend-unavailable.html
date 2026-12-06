@@ -9,19 +9,18 @@
   >
     <div class="backend-unavailable-card text-center p-4">
       <i class="bi bi-plug text-danger backend-unavailable-icon" aria-hidden="true"></i>
-      <h1 class="h4 mt-3" id="backend-unavailable-title">Backend unavailable</h1>
+      <h1 class="h4 mt-3" id="backend-unavailable-title">{{ 'layout.backendUnavailable' | t }}</h1>
       <p class="text-body-secondary" id="backend-unavailable-text">
-        The Mailserver UI server does not answer. It may be restarting or stopped. This page
-        reconnects on its own as soon as it is back.
+        {{ 'layout.theMailserverUiServerDoes' | t }}
       </p>
 
       <p class="small text-body-secondary mb-3" aria-live="polite">
         @if (checking()) {
-          Trying to reconnect…
+          {{ 'layout.tryingToReconnect' | t }}
         } @else {
-          Next attempt in {{ secondsToRetry() }} s
+          {{ 'layout.nextAttemptInS' | t: { secondsToRetry: secondsToRetry() } }}
           @if (attempts() > 0) {
-            ({{ attempts() }} failed)
+            {{ 'layout.failed' | t: { attempts: attempts() } }}
           }
         }
       </p>
@@ -32,7 +31,7 @@
           [class.backend-unavailable-spin]="checking()"
           aria-hidden="true"
         ></i>
-        Retry now
+        {{ 'layout.retryNow' | t }}
       </button>
     </div>
   </div>

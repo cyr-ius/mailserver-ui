@@ -13,6 +13,7 @@ import { Role, User, roleLabel } from '../../core/auth.models';
 import { SortHeader } from '../../shared/sort-header/sort-header';
 import { TableSearch } from '../../shared/table-search/table-search';
 import { TableSort, compareDates, compareText, matchesQuery } from '../../shared/table-sort';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 type PatColumn = 'name' | 'created' | 'expires' | 'last_used';
 
@@ -59,6 +60,7 @@ const ROLE_BADGE: Record<Role, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Profile {
+  private readonly i18n = inject(I18nService);
   private readonly usersService = inject(UsersService);
   private readonly patsService = inject(PatsService);
   private readonly auth = inject(AuthService);
@@ -260,7 +262,7 @@ export class Profile {
       const { current, password, confirm } = this.model();
       const policyError = passwordPolicyError(password);
       if (policyError) {
-        this.formError.set(policyError);
+        this.formError.set(this.i18n.translate(policyError));
         return;
       }
       if (password !== confirm) {

@@ -5,11 +5,22 @@ import { form, FormField, required, submit } from '@angular/forms/signals';
 import { CommonModule } from '@angular/common';
 
 import { AuthService } from '../../core/auth.service';
+import { Message, fieldMessage, msg } from '../../core/i18n/i18n.service';
+import { MessageKey } from '../../core/i18n/messages';
+import { TranslateFieldPipe, TranslatePipe } from '../../core/i18n/translate.pipe';
+import { LanguageSelect } from '../../shared/language-select/language-select';
 import { ThemeToggle } from '../../shared/theme-toggle/theme-toggle';
 
 @Component({
   selector: 'app-login',
-  imports: [FormField, CommonModule, ThemeToggle],
+  imports: [
+    FormField,
+    CommonModule,
+    ThemeToggle,
+    LanguageSelect,
+    TranslatePipe,
+    TranslateFieldPipe,
+  ],
   templateUrl: './login.html',
   styleUrl: './login.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,15 +33,15 @@ export class Login implements OnInit {
   protected readonly config = this.auth.config;
   protected readonly loadingConfig = signal(true);
   protected readonly submitting = signal(false);
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal<Message | null>(null);
 
   /** Reason passed back by the OIDC redirect (`/login?error=...`), bound by the router. */
   readonly oidcError = input<string | undefined>(undefined, { alias: 'error' });
 
   protected readonly model = signal({ username: '', password: '' });
   protected readonly loginForm = form(this.model, path => {
-    required(path.username, { message: 'Username is required' });
-    required(path.password, { message: 'Password is required' });
+    required(path.username, fieldMessage('login.usernameRequired'));
+    required(path.password, fieldMessage('login.passwordRequired'));
   });
 
   constructor() {
@@ -45,7 +56,7 @@ export class Login implements OnInit {
     try {
       await this.auth.loadConfig();
     } catch {
-      this.error.set('Unable to load authentication configuration.');
+      this.error.set(msg('login.configFailed'));
     } finally {
       this.loadingConfig.set(false);
     }
@@ -57,14 +68,14 @@ export class Login implements OnInit {
     if (!reason) {
       return;
     }
-    const messages: Record<string, string> = {
-      oidc: 'OIDC sign-in failed. Please try again.',
-      state: 'OIDC session expired. Please retry.',
-      forbidden: 'Your account is not allowed to access this application.',
-      conflict: 'A local account already uses this username. Contact an administrator.',
-      disabled: 'Your account has been deactivated. Contact an administrator.',
+    const messages: Record<string, MessageKey> = {
+      oidc: 'login.oidcFailed',
+      state: 'login.oidcStateExpired',
+      forbidden: 'login.oidcForbidden',
+      conflict: 'login.oidcConflict',
+      disabled: 'login.oidcDisabled',
     };
-    this.error.set(messages[reason] ?? 'Sign-in failed.');
+    this.error.set(msg(messages[reason] ?? 'login.signInFailed'));
   }
 
   protected onSubmit(): void {
@@ -86,15 +97,15 @@ export class Login implements OnInit {
     this.auth.loginWithOidc();
   }
 
-  private messageFor(err: unknown): string {
+  private messageFor(err: unknown): Message {
     if (err instanceof HttpErrorResponse) {
       if (err.status === 401) {
-        return 'Invalid username or password.';
+        return msg('login.invalidCredentials');
       }
       if (err.status === 429) {
-        return 'Too many attempts. Please try again later.';
+        return msg('login.tooManyAttempts');
       }
     }
-    return 'Unable to sign in. Please try again.';
+    return msg('login.unableToSignIn');
   }
 }

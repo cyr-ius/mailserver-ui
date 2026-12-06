@@ -21,6 +21,7 @@ import { SortHeader } from '../../../shared/sort-header/sort-header';
 import { TableSearch } from '../../../shared/table-search/table-search';
 import { TableSort, compareDates, compareText, matchesQuery } from '../../../shared/table-sort';
 import { UsersPageStore, apiErrorFor, roleBadge } from '../users-page.store';
+import { I18nService } from '../../../core/i18n/i18n.service';
 
 type UserColumn = 'username' | 'display_name' | 'role' | 'provider' | 'status' | 'last_login';
 
@@ -51,6 +52,7 @@ function compareUsers(column: UserColumn, a: User, b: User): number {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserList {
+  private readonly i18n = inject(I18nService);
   private readonly store = inject(UsersPageStore);
   private readonly usersService = inject(UsersService);
 
@@ -141,7 +143,7 @@ export class UserList {
       const { username, display_name, password, confirm } = this.userModel();
       const policyError = passwordPolicyError(password);
       if (policyError) {
-        this.userCreationError.set(policyError);
+        this.userCreationError.set(this.i18n.translate(policyError));
         return;
       }
       if (password !== confirm) {
@@ -245,7 +247,7 @@ export class UserList {
       const { password, confirm } = this.model();
       const policyError = passwordPolicyError(password);
       if (policyError) {
-        this.formError.set(policyError);
+        this.formError.set(this.i18n.translate(policyError));
         return;
       }
       if (password !== confirm) {

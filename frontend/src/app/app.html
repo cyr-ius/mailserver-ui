@@ -12,7 +12,7 @@
         <button
           type="button"
           class="btn btn-sm btn-outline-secondary sidebar-close d-md-none"
-          aria-label="Close navigation"
+          [attr.aria-label]="'layout.closeNavigation' | t"
           (click)="toggleSidebar()"
         >
           <i class="bi bi-x-lg" aria-hidden="true"></i>
@@ -29,7 +29,7 @@
             [routerLinkActiveOptions]="{ exact: true }"
           >
             <i class="bi bi-speedometer2" aria-hidden="true"></i>
-            <span class="sidebar-label">Dashboard</span>
+            <span class="sidebar-label">{{ 'nav.dashboard' | t }}</span>
           </a>
         </div>
 
@@ -38,12 +38,12 @@
             <button
               type="button"
               class="btn btn-toggle align-items-center rounded w-100"
-              aria-label="Mailbox"
+              [attr.aria-label]="'nav.mailbox' | t"
               (click)="toggleSection('mailbox')"
               [attr.aria-expanded]="sections().mailbox"
             >
               <i class="bi bi-inbox" aria-hidden="true"></i>
-              <span class="sidebar-label">Mailbox</span>
+              <span class="sidebar-label">{{ 'nav.mailbox' | t }}</span>
               <i class="bi bi-chevron-down sidebar-chevron ms-auto" aria-hidden="true"></i>
             </button>
             <div class="sidebar-submenu" [class.show]="sections().mailbox">
@@ -53,7 +53,7 @@
                 routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }"
               >
-                Mailboxes
+                {{ 'nav.mailboxes' | t }}
               </a>
               <!-- The queue endpoints are admin-only, so a mailbox manager never sees the link. -->
               @if (isAdmin()) {
@@ -63,7 +63,7 @@
                   routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: true }"
                 >
-                  Mail queue
+                  {{ 'nav.mailQueue' | t }}
                 </a>
               }
             </div>
@@ -74,12 +74,12 @@
             <button
               type="button"
               class="btn btn-toggle align-items-center rounded w-100"
-              aria-label="Mailserver"
+              [attr.aria-label]="'nav.mailserver' | t"
               (click)="toggleSection('mailserver')"
               [attr.aria-expanded]="sections().mailserver"
             >
               <i class="bi bi-hdd-network" aria-hidden="true"></i>
-              <span class="sidebar-label">Mailserver</span>
+              <span class="sidebar-label">{{ 'nav.mailserver' | t }}</span>
               <i class="bi bi-chevron-down sidebar-chevron ms-auto" aria-hidden="true"></i>
             </button>
             <div class="sidebar-submenu" [class.show]="sections().mailserver">
@@ -89,7 +89,7 @@
                 routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }"
               >
-                SMTP relay
+                {{ 'nav.smtpRelay' | t }}
               </a>
               <a
                 class="nav-link"
@@ -97,7 +97,7 @@
                 routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }"
               >
-                Postfix overrides
+                {{ 'nav.postfixOverrides' | t }}
               </a>
               <a
                 class="nav-link"
@@ -113,7 +113,7 @@
                 routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }"
               >
-                Aliases
+                {{ 'nav.aliases' | t }}
               </a>
               <a
                 class="nav-link"
@@ -121,7 +121,7 @@
                 routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }"
               >
-                Sieve filters
+                {{ 'nav.sieveFilters' | t }}
               </a>
               <a
                 class="nav-link"
@@ -129,7 +129,7 @@
                 routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }"
               >
-                Spam filter
+                {{ 'nav.spamFilter' | t }}
               </a>
               <a
                 class="nav-link"
@@ -147,7 +147,7 @@
                   routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: true }"
                 >
-                  LDAP maps
+                  {{ 'nav.ldapMaps' | t }}
                 </a>
               }
               <a
@@ -164,7 +164,7 @@
                 routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }"
               >
-                DNS records
+                {{ 'nav.dnsRecords' | t }}
               </a>
               <a
                 class="nav-link"
@@ -172,7 +172,7 @@
                 routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }"
               >
-                Restrictions
+                {{ 'nav.restrictions' | t }}
               </a>
               <a
                 class="nav-link"
@@ -180,7 +180,7 @@
                 routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }"
               >
-                TLS certificate
+                {{ 'nav.tlsCertificate' | t }}
               </a>
               <a
                 class="nav-link"
@@ -188,7 +188,7 @@
                 routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }"
               >
-                Mail log
+                {{ 'nav.mailLog' | t }}
               </a>
               <a
                 class="nav-link"
@@ -196,7 +196,7 @@
                 routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }"
               >
-                Environment
+                {{ 'nav.environment' | t }}
               </a>
             </div>
           </div>
@@ -230,12 +230,12 @@
             <button
               type="button"
               class="btn btn-toggle align-items-center rounded w-100"
-              aria-label="Settings"
+              [attr.aria-label]="'nav.settings' | t"
               (click)="toggleSection('settings')"
               [attr.aria-expanded]="sections().settings"
             >
               <i class="bi bi-gear" aria-hidden="true"></i>
-              <span class="sidebar-label">Settings</span>
+              <span class="sidebar-label">{{ 'nav.settings' | t }}</span>
               <i class="bi bi-chevron-down sidebar-chevron ms-auto" aria-hidden="true"></i>
             </button>
             <div class="sidebar-submenu" [class.show]="sections().settings">
@@ -245,7 +245,7 @@
                 routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }"
               >
-                OIDC / SSO
+                {{ 'nav.oidcSso' | t }}
               </a>
               <a
                 class="nav-link"
@@ -253,7 +253,7 @@
                 routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }"
               >
-                Mail connector
+                {{ 'nav.mailConnector' | t }}
               </a>
               <a
                 class="nav-link"
@@ -261,7 +261,7 @@
                 routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }"
               >
-                Users
+                {{ 'nav.users' | t }}
               </a>
               <a
                 class="nav-link"
@@ -269,7 +269,7 @@
                 routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }"
               >
-                Audit log
+                {{ 'nav.auditLog' | t }}
               </a>
             </div>
           </div>
@@ -284,7 +284,7 @@
             [routerLinkActiveOptions]="{ exact: true }"
           >
             <i class="bi bi-info-circle" aria-hidden="true"></i>
-            <span class="sidebar-label">About</span>
+            <span class="sidebar-label">{{ 'nav.about' | t }}</span>
           </a>
         </div>
       </div>
@@ -300,8 +300,12 @@
             class="btn btn-sm btn-outline-secondary"
             aria-controls="app-sidebar"
             [attr.aria-expanded]="!sidebarCollapsed()"
-            [attr.aria-label]="sidebarCollapsed() ? 'Expand navigation' : 'Collapse navigation'"
-            [title]="sidebarCollapsed() ? 'Expand navigation' : 'Collapse navigation'"
+            [attr.aria-label]="
+              (sidebarCollapsed() ? 'layout.expandNavigation' : 'layout.collapseNavigation') | t
+            "
+            [title]="
+              (sidebarCollapsed() ? 'layout.expandNavigation' : 'layout.collapseNavigation') | t
+            "
             (click)="toggleSidebar()"
           >
             <i class="bi bi-list" aria-hidden="true"></i>

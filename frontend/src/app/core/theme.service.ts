@@ -2,6 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { DOCUMENT, DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+import type { MessageKey } from './i18n/messages';
+
 /** The preference expressed by the user. */
 export type ThemeMode = 'light' | 'dark' | 'auto';
 
@@ -24,14 +26,14 @@ const THEME_MODES: readonly ThemeMode[] = ['light', 'dark', 'auto'];
 /** A mode, as presented in the theme selectors. */
 export interface ThemeOption {
   readonly mode: ThemeMode;
-  readonly label: string;
+  readonly label: MessageKey;
   readonly icon: string;
 }
 
 export const THEME_OPTIONS: readonly ThemeOption[] = [
-  { mode: 'light', label: 'Light', icon: 'bi-sun-fill' },
-  { mode: 'dark', label: 'Dark', icon: 'bi-moon-stars-fill' },
-  { mode: 'auto', label: 'System', icon: 'bi-circle-half' },
+  { mode: 'light', label: 'layout.themeLight', icon: 'bi-sun-fill' },
+  { mode: 'dark', label: 'layout.themeDark', icon: 'bi-moon-stars-fill' },
+  { mode: 'auto', label: 'layout.themeSystem', icon: 'bi-circle-half' },
 ];
 
 function isThemeMode(value: string | null): value is ThemeMode {

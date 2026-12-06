@@ -6,8 +6,8 @@
     data-bs-display="static"
     data-bs-auto-close="outside"
     aria-expanded="false"
-    aria-label="Pending actions"
-    title="Pending actions"
+    [attr.aria-label]="'layout.pendingActions' | t"
+    [title]="'layout.pendingActions' | t"
     (click)="onOpen()"
   >
     <i
@@ -19,14 +19,14 @@
     @if (count() > 0) {
       <span class="badge rounded-pill bg-danger position-absolute pending-actions-badge">
         {{ count() > 99 ? '99+' : count() }}
-        <span class="visually-hidden">pending actions</span>
+        <span class="visually-hidden">{{ 'layout.pendingActions2' | t }}</span>
       </span>
     }
   </button>
 
   <div class="dropdown-menu dropdown-menu-end pending-actions-menu p-0">
     <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
-      <h6 class="dropdown-header p-0 m-0">Pending actions</h6>
+      <h6 class="dropdown-header p-0 m-0">{{ 'layout.pendingActions' | t }}</h6>
       @if (count() > 0) {
         <button
           type="button"
@@ -34,14 +34,14 @@
           [disabled]="restarting()"
           (click)="onDismissAll()"
         >
-          Clear all
+          {{ 'layout.clearAll' | t }}
         </button>
       }
     </div>
 
     @if (count() === 0) {
       <div class="px-3 py-3 text-body-secondary small">
-        No pending action. Everything is up to date.
+        {{ 'layout.noPendingActionEverythingIs' | t }}
       </div>
     } @else {
       <ul class="list-unstyled m-0 pending-actions-list">
@@ -56,8 +56,8 @@
               <button
                 type="button"
                 class="btn btn-sm p-0 text-body-secondary"
-                aria-label="Dismiss"
-                title="Dismiss"
+                [attr.aria-label]="'common.dismiss' | t"
+                [title]="'common.dismiss' | t"
                 [disabled]="restarting()"
                 (click)="onDismiss(item.key)"
               >
@@ -69,7 +69,7 @@
       </ul>
       <div class="px-3 py-2 border-top">
         @if (restartError(); as err) {
-          <div class="text-danger small mb-2">{{ err }}</div>
+          <div class="text-danger small mb-2">{{ err | t }}</div>
         }
         <button
           type="button"
@@ -79,10 +79,10 @@
         >
           @if (restarting()) {
             <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-            Restarting…
+            {{ 'layout.restarting' | t }}
           } @else {
             <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>
-            Restart mailserver now
+            {{ 'layout.restartMailserverNow' | t }}
           }
         </button>
       </div>

@@ -12,6 +12,7 @@ import { Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth.service';
 import { SessionExpiryService } from '../../core/session-expiry.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 /** Bootstrap keeps the page from scrolling behind an open modal with this class. */
 const BODY_MODAL_CLASS = 'modal-open';
@@ -22,6 +23,7 @@ const BODY_MODAL_CLASS = 'modal-open';
  */
 @Component({
   selector: 'app-session-expired-modal',
+  imports: [TranslatePipe],
   templateUrl: './session-expired-modal.html',
   styleUrl: './session-expired-modal.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

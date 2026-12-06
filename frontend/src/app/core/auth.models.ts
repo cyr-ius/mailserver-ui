@@ -1,3 +1,4 @@
+import type { MessageKey } from './i18n/messages';
 import type { ThemeMode } from './theme.service';
 
 /** Application roles, ordered from least to most privileged. */
@@ -5,15 +6,15 @@ export const ROLES = ['guest', 'mailbox_manager', 'admin'] as const;
 export type Role = (typeof ROLES)[number];
 export type AuthProvider = 'local' | 'oidc';
 
-const ROLE_LABELS: Record<Role, string> = {
-  guest: 'Guest',
-  mailbox_manager: 'Mailbox manager',
-  admin: 'Administrator',
+const ROLE_LABELS: Record<Role, MessageKey> = {
+  guest: 'common.roleGuest',
+  mailbox_manager: 'common.roleMailboxManager',
+  admin: 'common.roleAdmin',
 };
 
-/** Human-readable name of a role, for badges and selects. */
-export function roleLabel(role: Role): string {
-  return ROLE_LABELS[role] ?? role;
+/** Message key of a role's name, for badges and selects (`{{ roleLabel(role) | t }}`). */
+export function roleLabel(role: Role): MessageKey {
+  return ROLE_LABELS[role];
 }
 
 /** True when `role` is at least as privileged as `required`. */

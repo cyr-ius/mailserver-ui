@@ -11,6 +11,7 @@ import { Alias, Mailbox } from '../../core/mailbox.models';
 import { SortHeader } from '../../shared/sort-header/sort-header';
 import { TableSearch } from '../../shared/table-search/table-search';
 import { TableSort, compareNullable, compareText, matchesQuery } from '../../shared/table-sort';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 const QUOTA_PATTERN = /^\d+[KMGT]$/;
 
@@ -47,6 +48,7 @@ function compareMailboxes(column: MailboxColumn, a: Mailbox, b: Mailbox): number
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Mailboxes {
+  private readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly mailboxesService = inject(MailboxesService);
   private readonly router = inject(Router);
@@ -175,7 +177,7 @@ export class Mailboxes {
       const { email, password, confirm, quota } = this.createModel();
       const policyError = passwordPolicyError(password);
       if (policyError) {
-        this.createError.set(policyError);
+        this.createError.set(this.i18n.translate(policyError));
         return;
       }
       if (password !== confirm) {
@@ -234,7 +236,7 @@ export class Mailboxes {
       }
       const policyError = passwordPolicyError(password);
       if (policyError) {
-        this.formError.set(policyError);
+        this.formError.set(this.i18n.translate(policyError));
         return;
       }
       if (password !== confirm) {

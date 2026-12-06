@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 
 import { BackendHealthService } from '../../core/backend-health.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 /**
  * Full-page notice shown while the backend does not answer. It covers the whole
@@ -8,6 +9,7 @@ import { BackendHealthService } from '../../core/backend-health.service';
  */
 @Component({
   selector: 'app-backend-unavailable',
+  imports: [TranslatePipe],
   templateUrl: './backend-unavailable.html',
   styleUrl: './backend-unavailable.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -10,22 +10,24 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { PendingActionsService } from '../../core/pending-actions.service';
+import { Message, msg } from '../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 /** How often the badge re-checks the backend for changes made elsewhere. */
 const POLL_INTERVAL_MS = 30_000;
 
 /** Turn a failed restart call into a message the dropdown can display as-is. */
-function restartErrorMessage(err: unknown): string {
+function restartErrorMessage(err: unknown): Message {
   if (err instanceof HttpErrorResponse && err.status === 502) {
-    return 'The mailserver container could not be reached. Check the Docker socket mount.';
+    return msg('common.containerUnreachable');
   }
-  return 'Failed to restart the mailserver. Please try again.';
+  return msg('layout.restartFailed');
 }
 
 /** Header bell surfacing mailserver settings changes still awaiting a restart. */
 @Component({
   selector: 'app-pending-actions-bell',
-  imports: [DatePipe],
+  imports: [DatePipe, TranslatePipe],
   templateUrl: './pending-actions-bell.html',
   styleUrl: './pending-actions-bell.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,7 +38,7 @@ export class PendingActionsBell {
   protected readonly items = this.pendingActions.items;
   protected readonly count = computed(() => this.items().length);
   protected readonly restarting = signal(false);
-  protected readonly restartError = signal<string | null>(null);
+  protected readonly restartError = signal<Message | null>(null);
 
   constructor() {
     void this.pendingActions.refresh();

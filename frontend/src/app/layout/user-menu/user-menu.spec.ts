@@ -6,6 +6,7 @@ import { vi } from 'vitest';
 import { AuthService } from '../../core/auth.service';
 import { SessionUser } from '../../core/auth.models';
 import { ThemeService } from '../../core/theme.service';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { UserMenu } from './user-menu';
 
 const ADMIN: SessionUser = {
@@ -34,7 +35,8 @@ describe('UserMenu', () => {
   const items = () =>
     Array.from(el().querySelectorAll('button.dropdown-item')) as HTMLButtonElement[];
   const themeItems = () => items().slice(0, 3);
-  const logoutItem = () => items()[3];
+  const languageItems = () => items().slice(3, 5);
+  const logoutItem = () => items()[5];
 
   beforeEach(async () => {
     localStorage.clear();
@@ -71,6 +73,17 @@ describe('UserMenu', () => {
     expect(theme.themeMode()).toBe('dark');
     expect(document.documentElement.getAttribute('data-bs-theme')).toBe('dark');
     expect(themeItems()[1].classList.contains('active')).toBe(true);
+  });
+
+  it('switches the interface language', () => {
+    expect(languageItems().map(item => item.textContent?.trim())).toEqual(['English', 'Français']);
+
+    languageItems()[1].click();
+    fixture.detectChanges();
+
+    expect(themeItems()[1].textContent?.trim()).toBe('Sombre');
+    expect(languageItems()[1].classList.contains('active')).toBe(true);
+    TestBed.inject(I18nService).setLanguage('en');
   });
 
   it('signs out and returns to the login page', async () => {

@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 
 import { User } from '../../core/auth.models';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 /** Distinguishes the ARIA ids of several selects living on the same page. */
 let nextUid = 0;
@@ -25,6 +26,7 @@ let nextUid = 0;
  */
 @Component({
   selector: 'app-user-multi-select',
+  imports: [TranslatePipe],
   templateUrl: './user-multi-select.html',
   styleUrl: './user-multi-select.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,10 +44,10 @@ export class UserMultiSelect {
   /** Ids of the currently selected users (two-way bound). */
   readonly selectedIds = model<number[]>([]);
   readonly disabled = input(false);
-  readonly placeholder = input('Search users…');
-  readonly emptyLabel = input('No user available');
+  readonly placeholder = input<string>();
+  readonly emptyLabel = input<string>();
   /** Accessible name of the search field — no visible `<label>` can target it. */
-  readonly ariaLabel = input('Search and select users');
+  readonly ariaLabel = input<string>();
 
   protected readonly uid = nextUid++;
   protected readonly listboxId = `user-multi-select-list-${this.uid}`;

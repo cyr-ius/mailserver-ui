@@ -11,6 +11,7 @@ import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { AuthService } from './core/auth.service';
+import { TranslatePipe } from './core/i18n/translate.pipe';
 import { MailserverService } from './core/mailserver.service';
 import { BackendUnavailable } from './shared/backend-unavailable/backend-unavailable';
 import { PendingActionsBell } from './layout/pending-actions-bell/pending-actions-bell';
@@ -33,6 +34,7 @@ const DESKTOP_MIN_WIDTH = 768;
     PendingActionsBell,
     SessionExpiredModal,
     UserMenu,
+    TranslatePipe,
   ],
   templateUrl: './app.html',
   changeDetection: ChangeDetectionStrategy.Eager,
