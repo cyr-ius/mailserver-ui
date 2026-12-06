@@ -3,11 +3,12 @@ import { RouterLink } from '@angular/router';
 
 import { MailserverEnvironment } from '../../../core/mailserver.models';
 import { Tile } from '../tile';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 /** Dashboard tile: how the container was started, which explains a missing feature. */
 @Component({
   selector: 'app-environment-card',
-  imports: [RouterLink],
+  imports: [RouterLink, TranslatePipe],
   templateUrl: './environment-card.html',
   styleUrl: './environment-card.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

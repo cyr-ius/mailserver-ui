@@ -2,20 +2,20 @@
   <div class="d-flex align-items-center justify-content-between mb-3">
     <h1 class="h4 mb-0">
       <i class="bi bi-shield-lock text-primary me-2" aria-hidden="true"></i>
-      OIDC / SSO settings
+      {{ 'oidc.oidcSsoSettings' | t }}
     </h1>
   </div>
 
   @if (successMessage(); as msg) {
-    <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-success py-2" role="alert">{{ msg | t }}</div>
   }
   @if (loadError(); as msg) {
-    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-danger py-2" role="alert">{{ msg | t }}</div>
   }
   @if (loading()) {
     <div class="text-center text-body-secondary py-5">
       <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-      Loading configuration…
+      {{ 'common.loadingConfiguration' | t }}
     </div>
   } @else {
     <div class="card shadow-sm settings-card">
@@ -29,20 +29,22 @@
               [formField]="oidcForm.enabled"
             />
             <label for="oidc-enabled" class="form-check-label fw-medium">
-              Enable OIDC single sign-on
+              {{ 'oidc.enableOidcSingleSignOn' | t }}
             </label>
             @if (lockedBy('enabled'); as variable) {
               <div class="form-text" data-testid="locked-enabled">
-                <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>Set by the environment
-                variable <code>{{ variable }}</code>.
+                <i class="bi bi-lock-fill me-1" aria-hidden="true"></i
+                >{{ 'common.setByEnvironment' | t }} <code>{{ variable }}</code>.
               </div>
             }
           </div>
 
-          <h2 class="h6 text-uppercase text-body-secondary mb-3">Provider</h2>
+          <h2 class="h6 text-uppercase text-body-secondary mb-3">{{ 'common.provider' | t }}</h2>
           <div class="row g-3 mb-4">
             <div class="col-12 col-lg-6">
-              <label for="oidc-issuer" class="form-label small mb-1">Issuer URL</label>
+              <label for="oidc-issuer" class="form-label small mb-1">{{
+                'oidc.issuerUrl' | t
+              }}</label>
               <input
                 id="oidc-issuer"
                 type="url"
@@ -52,14 +54,16 @@
               />
               @if (lockedBy('issuer'); as variable) {
                 <div class="form-text" data-testid="locked-issuer">
-                  <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>Set by the environment
-                  variable <code>{{ variable }}</code>.
+                  <i class="bi bi-lock-fill me-1" aria-hidden="true"></i
+                  >{{ 'common.setByEnvironment' | t }} <code>{{ variable }}</code>.
                 </div>
               }
-              <div class="form-text">Base URL exposing /.well-known/openid-configuration.</div>
+              <div class="form-text">{{ 'oidc.baseUrlExposingWellKnown' | t }}</div>
             </div>
             <div class="col-12 col-lg-6">
-              <label for="oidc-client-id" class="form-label small mb-1">Client ID</label>
+              <label for="oidc-client-id" class="form-label small mb-1">{{
+                'oidc.clientId' | t
+              }}</label>
               <input
                 id="oidc-client-id"
                 type="text"
@@ -69,31 +73,35 @@
               />
               @if (lockedBy('client_id'); as variable) {
                 <div class="form-text" data-testid="locked-client_id">
-                  <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>Set by the environment
-                  variable <code>{{ variable }}</code>.
+                  <i class="bi bi-lock-fill me-1" aria-hidden="true"></i
+                  >{{ 'common.setByEnvironment' | t }} <code>{{ variable }}</code>.
                 </div>
               }
             </div>
             <div class="col-12 col-lg-6">
-              <label for="oidc-client-secret" class="form-label small mb-1">Client secret</label>
+              <label for="oidc-client-secret" class="form-label small mb-1">{{
+                'oidc.clientSecret' | t
+              }}</label>
               <input
                 id="oidc-client-secret"
                 type="password"
                 autocomplete="new-password"
                 class="form-control form-control-sm"
-                [placeholder]="secretStored() ? '•••••••• (unchanged)' : 'Enter client secret'"
+                [placeholder]="
+                  (secretStored() ? 'oidc.secretUnchanged' : 'oidc.enterClientSecret') | t
+                "
                 [formField]="oidcForm.client_secret"
               />
               @if (lockedBy('client_secret'); as variable) {
                 <div class="form-text" data-testid="locked-client_secret">
-                  <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>Set by the environment
-                  variable <code>{{ variable }}</code>.
+                  <i class="bi bi-lock-fill me-1" aria-hidden="true"></i
+                  >{{ 'common.setByEnvironment' | t }} <code>{{ variable }}</code>.
                 </div>
               }
-              <div class="form-text">Leave empty to keep the current secret.</div>
+              <div class="form-text">{{ 'oidc.leaveEmptyToKeepThe' | t }}</div>
             </div>
             <div class="col-12 col-lg-6">
-              <label for="oidc-scope" class="form-label small mb-1">Scopes</label>
+              <label for="oidc-scope" class="form-label small mb-1">{{ 'oidc.scopes' | t }}</label>
               <input
                 id="oidc-scope"
                 type="text"
@@ -102,13 +110,15 @@
               />
               @if (lockedBy('scope'); as variable) {
                 <div class="form-text" data-testid="locked-scope">
-                  <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>Set by the environment
-                  variable <code>{{ variable }}</code>.
+                  <i class="bi bi-lock-fill me-1" aria-hidden="true"></i
+                  >{{ 'common.setByEnvironment' | t }} <code>{{ variable }}</code>.
                 </div>
               }
             </div>
             <div class="col-12 col-lg-6">
-              <label for="oidc-redirect" class="form-label small mb-1">Redirect URI</label>
+              <label for="oidc-redirect" class="form-label small mb-1">{{
+                'oidc.redirectUri' | t
+              }}</label>
               <input
                 id="oidc-redirect"
                 type="url"
@@ -118,15 +128,15 @@
               />
               @if (lockedBy('redirect_uri'); as variable) {
                 <div class="form-text" data-testid="locked-redirect_uri">
-                  <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>Set by the environment
-                  variable <code>{{ variable }}</code>.
+                  <i class="bi bi-lock-fill me-1" aria-hidden="true"></i
+                  >{{ 'common.setByEnvironment' | t }} <code>{{ variable }}</code>.
                 </div>
               }
             </div>
             <div class="col-12 col-lg-6">
-              <label for="oidc-logout-redirect" class="form-label small mb-1"
-                >Post-logout redirect URI</label
-              >
+              <label for="oidc-logout-redirect" class="form-label small mb-1">{{
+                'oidc.postLogoutRedirectUri' | t
+              }}</label>
               <input
                 id="oidc-logout-redirect"
                 type="url"
@@ -135,22 +145,22 @@
               />
               @if (lockedBy('post_logout_redirect_uri'); as variable) {
                 <div class="form-text" data-testid="locked-post_logout_redirect_uri">
-                  <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>Set by the environment
-                  variable <code>{{ variable }}</code>.
+                  <i class="bi bi-lock-fill me-1" aria-hidden="true"></i
+                  >{{ 'common.setByEnvironment' | t }} <code>{{ variable }}</code>.
                 </div>
               }
             </div>
           </div>
 
-          <h2 class="h6 text-uppercase text-body-secondary mb-3">Role mapping</h2>
+          <h2 class="h6 text-uppercase text-body-secondary mb-3">{{ 'oidc.roleMapping' | t }}</h2>
           <p class="text-body-secondary small mb-3">
-            Members of the admin group sign in as administrators, members of the mailbox manager
-            group as mailbox managers. Anyone in neither group signs in as a guest, and can be
-            promoted later by adding them to a local group.
+            {{ 'oidc.membersOfTheAdminGroup' | t }}
           </p>
           <div class="row g-3 mb-3">
             <div class="col-12 col-lg-6">
-              <label for="oidc-admin-claim" class="form-label small mb-1">Admin group claim</label>
+              <label for="oidc-admin-claim" class="form-label small mb-1">{{
+                'oidc.adminGroupClaim' | t
+              }}</label>
               <input
                 id="oidc-admin-claim"
                 type="text"
@@ -160,13 +170,15 @@
               />
               @if (lockedBy('admin_group_claim'); as variable) {
                 <div class="form-text" data-testid="locked-admin_group_claim">
-                  <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>Set by the environment
-                  variable <code>{{ variable }}</code>.
+                  <i class="bi bi-lock-fill me-1" aria-hidden="true"></i
+                  >{{ 'common.setByEnvironment' | t }} <code>{{ variable }}</code>.
                 </div>
               }
             </div>
             <div class="col-12 col-lg-6">
-              <label for="oidc-admin-group" class="form-label small mb-1">Admin group value</label>
+              <label for="oidc-admin-group" class="form-label small mb-1">{{
+                'oidc.adminGroupValue' | t
+              }}</label>
               <input
                 id="oidc-admin-group"
                 type="text"
@@ -175,15 +187,15 @@
               />
               @if (lockedBy('admin_group'); as variable) {
                 <div class="form-text" data-testid="locked-admin_group">
-                  <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>Set by the environment
-                  variable <code>{{ variable }}</code>.
+                  <i class="bi bi-lock-fill me-1" aria-hidden="true"></i
+                  >{{ 'common.setByEnvironment' | t }} <code>{{ variable }}</code>.
                 </div>
               }
             </div>
             <div class="col-12 col-lg-6">
-              <label for="oidc-manager-claim" class="form-label small mb-1"
-                >Mailbox manager group claim</label
-              >
+              <label for="oidc-manager-claim" class="form-label small mb-1">{{
+                'oidc.mailboxManagerGroupClaim' | t
+              }}</label>
               <input
                 id="oidc-manager-claim"
                 type="text"
@@ -193,15 +205,15 @@
               />
               @if (lockedBy('manager_group_claim'); as variable) {
                 <div class="form-text" data-testid="locked-manager_group_claim">
-                  <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>Set by the environment
-                  variable <code>{{ variable }}</code>.
+                  <i class="bi bi-lock-fill me-1" aria-hidden="true"></i
+                  >{{ 'common.setByEnvironment' | t }} <code>{{ variable }}</code>.
                 </div>
               }
             </div>
             <div class="col-12 col-lg-6">
-              <label for="oidc-manager-group" class="form-label small mb-1"
-                >Mailbox manager group value</label
-              >
+              <label for="oidc-manager-group" class="form-label small mb-1">{{
+                'oidc.mailboxManagerGroupValue' | t
+              }}</label>
               <input
                 id="oidc-manager-group"
                 type="text"
@@ -210,8 +222,8 @@
               />
               @if (lockedBy('manager_group'); as variable) {
                 <div class="form-text" data-testid="locked-manager_group">
-                  <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>Set by the environment
-                  variable <code>{{ variable }}</code>.
+                  <i class="bi bi-lock-fill me-1" aria-hidden="true"></i
+                  >{{ 'common.setByEnvironment' | t }} <code>{{ variable }}</code>.
                 </div>
               }
             </div>
@@ -225,12 +237,12 @@
               [formField]="oidcForm.restrict_to_groups"
             />
             <label for="oidc-restrict" class="form-check-label">
-              Deny sign-in to users who belong to neither group
+              {{ 'oidc.denySignInToUsers' | t }}
             </label>
             @if (lockedBy('restrict_to_groups'); as variable) {
               <div class="form-text" data-testid="locked-restrict_to_groups">
-                <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>Set by the environment
-                variable <code>{{ variable }}</code>.
+                <i class="bi bi-lock-fill me-1" aria-hidden="true"></i
+                >{{ 'common.setByEnvironment' | t }} <code>{{ variable }}</code>.
               </div>
             }
           </div>
@@ -241,17 +253,19 @@
               class="form-check-input"
               [formField]="oidcForm.oidc_only"
             />
-            <label for="oidc-only" class="form-check-label"> Disable local login (SSO only) </label>
+            <label for="oidc-only" class="form-check-label">
+              {{ 'oidc.disableLocalLoginSsoOnly' | t }}
+            </label>
             @if (lockedBy('oidc_only'); as variable) {
               <div class="form-text" data-testid="locked-oidc_only">
-                <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>Set by the environment
-                variable <code>{{ variable }}</code>.
+                <i class="bi bi-lock-fill me-1" aria-hidden="true"></i
+                >{{ 'common.setByEnvironment' | t }} <code>{{ variable }}</code>.
               </div>
             }
           </div>
 
           @if (formError(); as msg) {
-            <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+            <div class="alert alert-danger py-2" role="alert">{{ msg | t }}</div>
           }
 
           <div class="d-flex justify-content-end gap-2">
@@ -259,7 +273,7 @@
               @if (saving()) {
                 <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
               }
-              Save changes
+              {{ 'common.saveChanges' | t }}
             </button>
           </div>
         </form>

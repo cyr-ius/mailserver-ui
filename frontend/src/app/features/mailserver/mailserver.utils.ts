@@ -1,25 +1,27 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
+import { Message, msg } from '../../core/i18n/i18n.service';
+
 /** Turn a failed mailserver API call into a message the tabs can display as-is. */
-export function mailserverErrorMessage(err: unknown): string {
+export function mailserverErrorMessage(err: unknown): Message {
   if (err instanceof HttpErrorResponse) {
     if (err.status === 409) {
-      return 'This entry already exists.';
+      return msg('common.entryExists');
     }
     if (err.status === 404) {
-      return 'This entry no longer exists.';
+      return msg('common.entryGone');
     }
     if (err.status === 400) {
-      return 'Invalid request. Check the values and the mailserver config volume.';
+      return msg('common.invalidRequest');
     }
     if (err.status === 422) {
-      return 'Invalid input. Check the fields and try again.';
+      return msg('common.invalidInput');
     }
     if (err.status === 502) {
-      return 'The mailserver container could not be reached. Check the Docker socket mount.';
+      return msg('common.containerUnreachable');
     }
   }
-  return 'Something went wrong. Please try again.';
+  return msg('common.somethingWentWrong');
 }
 
 /** Copy a DNS or DKIM value to the clipboard. Access can be denied; ignore silently. */

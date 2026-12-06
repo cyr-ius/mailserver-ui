@@ -2,52 +2,54 @@
   <div class="d-flex align-items-center justify-content-between mb-3">
     <h1 class="h4 mb-0">
       <i class="bi bi-person-circle text-primary me-2" aria-hidden="true"></i>
-      My profile
+      {{ 'profile.myProfile' | t }}
     </h1>
   </div>
 
   @if (loadError(); as msg) {
-    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-danger py-2" role="alert">{{ msg | t }}</div>
   }
   @if (loading()) {
     <div class="text-center text-body-secondary py-5">
       <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-      Loading…
+      {{ 'common.loading' | t }}
     </div>
   } @else if (profile(); as me) {
     <div class="row g-4">
       <div class="col-12 col-lg-5">
         <div class="card shadow-sm h-100">
           <div class="card-body">
-            <h2 class="h6 card-title mb-3">Account</h2>
+            <h2 class="h6 card-title mb-3">{{ 'profile.account' | t }}</h2>
             <dl class="row mb-0 small">
-              <dt class="col-5 text-body-secondary fw-normal">Username</dt>
+              <dt class="col-5 text-body-secondary fw-normal">{{ 'common.username' | t }}</dt>
               <dd class="col-7 fw-medium text-truncate">{{ me.username }}</dd>
 
-              <dt class="col-5 text-body-secondary fw-normal">Display name</dt>
+              <dt class="col-5 text-body-secondary fw-normal">{{ 'common.displayName' | t }}</dt>
               <dd class="col-7 text-truncate">{{ me.display_name || '—' }}</dd>
 
-              <dt class="col-5 text-body-secondary fw-normal">Role</dt>
+              <dt class="col-5 text-body-secondary fw-normal">{{ 'common.role' | t }}</dt>
               <dd class="col-7">
                 <span class="badge" [class]="roleBadge(me.effective_role)">
-                  {{ roleLabel(me.effective_role) }}
+                  {{ roleLabel(me.effective_role) | t }}
                 </span>
                 @if (me.effective_role !== me.role) {
-                  <div class="form-text mt-1">granted by a group</div>
+                  <div class="form-text mt-1">{{ 'common.grantedByGroup' | t }}</div>
                 }
               </dd>
 
-              <dt class="col-5 text-body-secondary fw-normal">Provider</dt>
+              <dt class="col-5 text-body-secondary fw-normal">{{ 'common.provider' | t }}</dt>
               <dd class="col-7">
                 <span class="badge text-bg-light text-uppercase">{{ me.provider }}</span>
               </dd>
 
-              <dt class="col-5 text-body-secondary fw-normal">Created</dt>
-              <dd class="col-7">{{ me.created_at | date: 'short' }}</dd>
+              <dt class="col-5 text-body-secondary fw-normal">{{ 'profile.created' | t }}</dt>
+              <dd class="col-7">{{ me.created_at | localDate: 'short' }}</dd>
 
-              <dt class="col-5 text-body-secondary fw-normal">Last login</dt>
+              <dt class="col-5 text-body-secondary fw-normal">{{ 'common.lastLogin' | t }}</dt>
               <dd class="col-7 mb-0">
-                {{ me.last_login_at ? (me.last_login_at | date: 'short') : 'Never' }}
+                {{
+                  me.last_login_at ? (me.last_login_at | localDate: 'short') : ('profile.never' | t)
+                }}
               </dd>
             </dl>
           </div>
@@ -59,7 +61,7 @@
           <div class="card-body">
             <h2 class="h6 card-title mb-3">
               <i class="bi bi-key me-1" aria-hidden="true"></i>
-              Change password
+              {{ 'common.changePassword' | t }}
             </h2>
 
             @if (mustChangePassword()) {
@@ -69,23 +71,23 @@
                 data-testid="password-change-required"
               >
                 <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
-                Your password was set by someone else. Choose a new one to use the application.
+                {{ 'profile.passwordSetByOther' | t }}
               </div>
             }
             @if (successMessage(); as msg) {
-              <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
+              <div class="alert alert-success py-2" role="alert">{{ msg | t }}</div>
             }
             @if (!isLocalAccount()) {
               <div class="alert alert-info py-2 mb-0" role="alert">
                 <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>
-                Your password is managed by the identity provider and cannot be changed here.
+                {{ 'profile.passwordManagedByIdp' | t }}
               </div>
             } @else {
               <form class="row g-3" (submit)="onSubmit(); $event.preventDefault()" novalidate>
                 <div class="col-12">
-                  <label for="currentPassword" class="form-label small mb-1"
-                    >Current password *</label
-                  >
+                  <label for="currentPassword" class="form-label small mb-1">{{
+                    'profile.currentPassword' | t
+                  }}</label>
                   <input
                     id="currentPassword"
                     type="password"
@@ -95,7 +97,9 @@
                   />
                 </div>
                 <div class="col-12 col-md-6">
-                  <label for="newPassword" class="form-label small mb-1">New password *</label>
+                  <label for="newPassword" class="form-label small mb-1">{{
+                    'profile.newPassword' | t
+                  }}</label>
                   <input
                     id="newPassword"
                     type="password"
@@ -111,9 +115,9 @@
                   />
                 </div>
                 <div class="col-12 col-md-6">
-                  <label for="confirmPassword" class="form-label small mb-1"
-                    >Confirm new password *</label
-                  >
+                  <label for="confirmPassword" class="form-label small mb-1">{{
+                    'profile.confirmNewPassword' | t
+                  }}</label>
                   <input
                     id="confirmPassword"
                     type="password"
@@ -125,7 +129,7 @@
 
                 @if (formError(); as msg) {
                   <div class="col-12">
-                    <div class="text-danger small">{{ msg }}</div>
+                    <div class="text-danger small">{{ msg | t }}</div>
                   </div>
                 }
 
@@ -138,7 +142,7 @@
                     @if (saving()) {
                       <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
                     }
-                    Update password
+                    {{ 'profile.updatePassword' | t }}
                   </button>
                 </div>
               </form>
@@ -157,42 +161,42 @@
                 <div>
                   <h2 class="h6 card-title mb-1">
                     <i class="bi bi-key-fill me-1" aria-hidden="true"></i>
-                    Personal access tokens
+                    {{ 'profile.personalAccessTokens' | t }}
                   </h2>
                   <p class="form-text mb-0">
-                    Call the REST API from a script with an
-                    <code>Authorization: Bearer &lt;token&gt;</code> header. A token carries your
-                    own permissions ({{ roleLabel(me.effective_role) }}).
+                    {{ 'profile.apiIntro' | t }}
+                    <code>Authorization: Bearer &lt;token&gt;</code>
+                    {{ 'profile.apiHeaderSuffix' | t: { role: roleLabel(me.effective_role) | t } }}
                   </p>
                 </div>
                 @if (!showPatForm()) {
                   <button type="button" class="btn btn-sm btn-primary" (click)="startCreatePat()">
                     <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
-                    New token
+                    {{ 'profile.newToken' | t }}
                   </button>
                 }
               </div>
 
               @if (patsError(); as msg) {
-                <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+                <div class="alert alert-danger py-2" role="alert">{{ msg | t }}</div>
               }
               @if (newPat(); as created) {
                 <div class="alert alert-success" role="alert">
                   <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
                     <div class="fw-semibold">
                       <i class="bi bi-check-circle me-1" aria-hidden="true"></i>
-                      Token "{{ created.name }}" created
+                      {{ 'profile.tokenCreated' | t: { name: created.name } }}
                     </div>
                     <button
                       type="button"
                       class="btn btn-sm btn-outline-secondary"
                       (click)="dismissNewPat()"
                     >
-                      Dismiss
+                      {{ 'common.dismiss' | t }}
                     </button>
                   </div>
                   <div class="small mb-2">
-                    Copy it now: the token is shown only once and cannot be recovered.
+                    {{ 'profile.copyNow' | t }}
                   </div>
 
                   <div class="d-flex align-items-start gap-2">
@@ -211,7 +215,7 @@
                         [class.bi-clipboard-check]="copiedSecret()"
                         aria-hidden="true"
                       ></i>
-                      {{ copiedSecret() ? 'Copied' : 'Copy' }}
+                      {{ (copiedSecret() ? 'common.copied' : 'profile.copy') | t }}
                     </button>
                   </div>
                 </div>
@@ -223,25 +227,29 @@
                   novalidate
                 >
                   <div class="col-12 col-md-5">
-                    <label for="patName" class="form-label small mb-1">Name *</label>
+                    <label for="patName" class="form-label small mb-1">{{
+                      'profile.name' | t
+                    }}</label>
                     <input
                       id="patName"
                       type="text"
                       autocomplete="off"
-                      placeholder="Backup script"
+                      [placeholder]="'profile.backupScript' | t"
                       class="form-control form-control-sm"
                       [formField]="patForm.name"
                     />
                   </div>
                   <div class="col-12 col-md-3">
-                    <label for="patExpiry" class="form-label small mb-1">Expiration</label>
+                    <label for="patExpiry" class="form-label small mb-1">{{
+                      'profile.expiration' | t
+                    }}</label>
                     <select
                       id="patExpiry"
                       class="form-select form-select-sm"
                       (change)="onExpiryChange($event)"
                     >
                       @for (option of expiryOptions; track option.label) {
-                        <option [value]="option.days ?? ''">{{ option.label }}</option>
+                        <option [value]="option.days ?? ''">{{ option.label | t }}</option>
                       }
                     </select>
                   </div>
@@ -257,19 +265,19 @@
                           aria-hidden="true"
                         ></span>
                       }
-                      Create token
+                      {{ 'profile.createToken' | t }}
                     </button>
                     <button
                       type="button"
                       class="btn btn-sm btn-outline-secondary"
                       (click)="cancelCreatePat()"
                     >
-                      Cancel
+                      {{ 'common.cancel' | t }}
                     </button>
                   </div>
                   @if (patFormError(); as msg) {
                     <div class="col-12">
-                      <div class="text-danger small">{{ msg }}</div>
+                      <div class="text-danger small">{{ msg | t }}</div>
                     </div>
                   }
                 </form>
@@ -277,29 +285,29 @@
               @if (loadingPats()) {
                 <div class="text-center text-body-secondary py-3">
                   <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                  Loading tokens…
+                  {{ 'profile.loadingTokens' | t }}
                 </div>
               } @else if (pats().length === 0) {
                 <p class="text-body-secondary small mb-0">
-                  You have no access token yet. Create one to call the API without signing in.
+                  {{ 'profile.noTokens' | t }}
                 </p>
               } @else {
                 <app-table-search
                   class="mb-2"
-                  label="Search tokens"
+                  [label]="'profile.searchTokens' | t"
                   [(query)]="patQuery"
                   [shown]="visiblePats().length"
                   [total]="pats().length"
                 >
                   <select
                     class="form-select form-select-sm w-auto"
-                    aria-label="Filter by state"
+                    [attr.aria-label]="'profile.filterByState' | t"
                     [value]="patStateFilter()"
                     (change)="onPatStateFilter($event)"
                   >
-                    <option value="">All tokens</option>
-                    <option value="valid">Valid</option>
-                    <option value="expired">Expired</option>
+                    <option value="">{{ 'profile.allTokens' | t }}</option>
+                    <option value="valid">{{ 'profile.valid' | t }}</option>
+                    <option value="expired">{{ 'common.expired' | t }}</option>
                   </select>
                 </app-table-search>
                 <div class="table-responsive">
@@ -307,25 +315,27 @@
                     <thead>
                       <tr class="small text-body-secondary">
                         <th scope="col" [attr.aria-sort]="patSort.aria('name')">
-                          <app-sort-header [sort]="patSort" column="name">Name</app-sort-header>
+                          <app-sort-header [sort]="patSort" column="name">{{
+                            'common.name' | t
+                          }}</app-sort-header>
                         </th>
-                        <th scope="col">Token</th>
+                        <th scope="col">{{ 'profile.token' | t }}</th>
                         <th scope="col" [attr.aria-sort]="patSort.aria('created')">
-                          <app-sort-header [sort]="patSort" column="created"
-                            >Created</app-sort-header
-                          >
+                          <app-sort-header [sort]="patSort" column="created">{{
+                            'profile.created' | t
+                          }}</app-sort-header>
                         </th>
                         <th scope="col" [attr.aria-sort]="patSort.aria('expires')">
-                          <app-sort-header [sort]="patSort" column="expires"
-                            >Expires</app-sort-header
-                          >
+                          <app-sort-header [sort]="patSort" column="expires">{{
+                            'common.expires' | t
+                          }}</app-sort-header>
                         </th>
                         <th scope="col" [attr.aria-sort]="patSort.aria('last_used')">
-                          <app-sort-header [sort]="patSort" column="last_used"
-                            >Last used</app-sort-header
-                          >
+                          <app-sort-header [sort]="patSort" column="last_used">{{
+                            'profile.lastUsed' | t
+                          }}</app-sort-header>
                         </th>
-                        <th scope="col" class="text-end">Actions</th>
+                        <th scope="col" class="text-end">{{ 'common.actions' | t }}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -335,20 +345,24 @@
                           <td>
                             <code class="small">{{ pat.token_hint }}</code>
                           </td>
-                          <td class="small">{{ pat.created_at | date: 'short' }}</td>
+                          <td class="small">{{ pat.created_at | localDate: 'short' }}</td>
                           <td class="small">
                             @if (pat.expires_at) {
                               @if (isExpired(pat)) {
-                                <span class="badge text-bg-danger">Expired</span>
+                                <span class="badge text-bg-danger">{{ 'common.expired' | t }}</span>
                               } @else {
-                                {{ pat.expires_at | date: 'short' }}
+                                {{ pat.expires_at | localDate: 'short' }}
                               }
                             } @else {
-                              <span class="text-body-secondary">Never</span>
+                              <span class="text-body-secondary">{{ 'profile.never' | t }}</span>
                             }
                           </td>
                           <td class="small">
-                            {{ pat.last_used_at ? (pat.last_used_at | date: 'short') : 'Never' }}
+                            {{
+                              pat.last_used_at
+                                ? (pat.last_used_at | localDate: 'short')
+                                : ('profile.never' | t)
+                            }}
                           </td>
                           <td class="text-end">
                             <button
@@ -356,7 +370,7 @@
                               class="btn btn-sm btn-outline-danger"
                               [disabled]="revokingPatId() === pat.id"
                               (click)="revokePat(pat)"
-                              [attr.aria-label]="'Revoke ' + pat.name"
+                              [attr.aria-label]="'profile.revokeToken' | t: { name: pat.name }"
                             >
                               @if (revokingPatId() === pat.id) {
                                 <span
@@ -372,7 +386,7 @@
                       } @empty {
                         <tr>
                           <td colspan="6" class="text-center text-body-secondary small py-3">
-                            No token matches.
+                            {{ 'profile.noTokenMatches' | t }}
                           </td>
                         </tr>
                       }

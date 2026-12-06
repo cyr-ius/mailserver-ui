@@ -17,7 +17,9 @@ import { SortHeader } from '../../../shared/sort-header/sort-header';
 import { TableSearch } from '../../../shared/table-search/table-search';
 import { TableSort, compareText, matchesQuery } from '../../../shared/table-sort';
 import { UserMultiSelect } from '../../../shared/user-multi-select/user-multi-select';
+import { I18nService, Message, fieldMessage, msg } from '../../../core/i18n/i18n.service';
 import { UsersPageStore, apiErrorFor, roleBadge } from '../users-page.store';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 type GroupColumn = 'name' | 'description' | 'role' | 'members';
 
@@ -38,12 +40,13 @@ function compareGroups(column: GroupColumn, a: GroupWithMembers, b: GroupWithMem
 /** "Groups" tab: the groups, the role each grants, and their members. */
 @Component({
   selector: 'app-group-list',
-  imports: [FormField, UserMultiSelect, SortHeader, TableSearch],
+  imports: [FormField, UserMultiSelect, SortHeader, TableSearch, TranslatePipe],
   templateUrl: './group-list.html',
   styleUrl: './group-list.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GroupList {
+  private readonly i18n = inject(I18nService);
   private readonly store = inject(UsersPageStore);
   private readonly groupsService = inject(GroupsService);
 
@@ -72,10 +75,10 @@ export class GroupList {
   // ── Group form (create or edit) ─────────────────────────────────────────────
   protected readonly saving = signal(false);
   protected readonly savingGroup = signal(false);
-  protected readonly groupFormError = signal<string | null>(null);
+  protected readonly groupFormError = signal<Message | null>(null);
   protected readonly groupModel = signal({ name: '', description: '', role: 'guest' as Role });
   protected readonly groupForm = form(this.groupModel, path => {
-    required(path.name, { message: 'Group name is required' });
+    required(path.name, fieldMessage('users.groupNameRequired'));
   });
   private readonly groupNameInput = viewChild<ElementRef<HTMLInputElement>>('groupNameInput');
   protected readonly showGroupForm = signal(false);
@@ -88,7 +91,7 @@ export class GroupList {
   protected readonly addingMembers = signal(false);
   protected readonly groupMembers = signal<User[]>([]);
   protected readonly loadingMembers = signal(false);
-  protected readonly membersError = signal<string | null>(null);
+  protected readonly membersError = signal<Message | null>(null);
   protected readonly removingMemberId = signal<number | null>(null);
 
   /** Users that are not members of the group being edited yet. */
@@ -111,7 +114,7 @@ export class GroupList {
     submit(this.groupForm, async () => {
       const { name, description, role } = this.groupModel();
       if (!name.trim()) {
-        this.groupFormError.set('Group name is required');
+        this.groupFormError.set(msg('users.groupNameRequired'));
         return;
       }
       const groupId = this.editedGroupId();
@@ -119,16 +122,16 @@ export class GroupList {
       try {
         if (groupId === null) {
           await this.groupsService.create(name, description, role);
-          this.store.successMessage.set(`Group "${name}" created successfully.`);
+          this.store.successMessage.set(msg('users.groupCreated', { name }));
         } else {
           await this.groupsService.update(groupId, name, description, role);
-          this.store.successMessage.set(`Group "${name}" updated successfully.`);
+          this.store.successMessage.set(msg('users.groupUpdated', { name }));
         }
         this.closeGroupForm();
         await this.store.loadGroups();
       } catch (err) {
         const fallback =
-          groupId === null ? 'Unable to create the group.' : 'Unable to update the group.';
+          groupId === null ? msg('users.createGroupFailed') : msg('users.updateGroupFailed');
         this.groupFormError.set(apiErrorFor(err, fallback));
       } finally {
         this.savingGroup.set(false);
@@ -192,11 +195,11 @@ export class GroupList {
     this.addingMembers.set(true);
     try {
       await this.groupsService.addMembers(groupId, userIds);
-      this.store.successMessage.set(`Added ${userIds.length} user(s) to the group.`);
+      this.store.successMessage.set(msg('users.membersAdded', { count: userIds.length }));
       this.selectedUserIds.set([]);
       await Promise.all([this.loadGroupMembers(groupId), this.store.loadGroups()]);
     } catch (err) {
-      this.membersError.set(apiErrorFor(err, 'Unable to add the selected users.'));
+      this.membersError.set(apiErrorFor(err, msg('users.addMembersFailed')));
     } finally {
       this.addingMembers.set(false);
     }
@@ -211,23 +214,25 @@ export class GroupList {
     this.removingMemberId.set(member.id);
     try {
       await this.groupsService.removeMember(groupId, member.id);
-      this.store.successMessage.set(`Removed ${member.username} from the group.`);
+      this.store.successMessage.set(msg('users.memberRemoved', { username: member.username }));
       await Promise.all([this.loadGroupMembers(groupId), this.store.loadGroups()]);
     } catch (err) {
-      this.membersError.set(apiErrorFor(err, `Unable to remove ${member.username}.`));
+      this.membersError.set(
+        apiErrorFor(err, msg('users.removeMemberFailed', { username: member.username }))
+      );
     } finally {
       this.removingMemberId.set(null);
     }
   }
 
   protected async deleteGroup(group: GroupWithMembers): Promise<void> {
-    if (!confirm(`Are you sure you want to delete the group "${group.name}"?`)) {
+    if (!confirm(this.i18n.translate('users.confirmDeleteGroup', { name: group.name }))) {
       return;
     }
     this.saving.set(true);
     try {
       await this.groupsService.delete(group.id);
-      this.store.successMessage.set(`Group "${group.name}" deleted.`);
+      this.store.successMessage.set(msg('users.groupDeleted', { name: group.name }));
       if (this.editingGroupId() === group.id) {
         this.cancelEditingGroup();
       }
@@ -236,7 +241,9 @@ export class GroupList {
       }
       await this.store.loadGroups();
     } catch (err) {
-      this.store.loadError.set(apiErrorFor(err, `Unable to delete "${group.name}".`));
+      this.store.loadError.set(
+        apiErrorFor(err, msg('users.deleteGroupFailed', { name: group.name }))
+      );
     } finally {
       this.saving.set(false);
     }
@@ -248,7 +255,7 @@ export class GroupList {
       this.groupMembers.set(await this.groupsService.getMembers(groupId));
     } catch {
       this.groupMembers.set([]);
-      this.membersError.set('Unable to load the group members.');
+      this.membersError.set(msg('users.loadMembersFailed'));
     } finally {
       this.loadingMembers.set(false);
     }

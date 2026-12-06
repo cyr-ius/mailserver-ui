@@ -8,7 +8,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 
@@ -21,7 +20,8 @@ import { SortHeader } from '../../../shared/sort-header/sort-header';
 import { TableSearch } from '../../../shared/table-search/table-search';
 import { TableSort, compareDates, compareText, matchesQuery } from '../../../shared/table-sort';
 import { UsersPageStore, apiErrorFor, roleBadge } from '../users-page.store';
-import { I18nService } from '../../../core/i18n/i18n.service';
+import { I18nService, Message, fieldMessage, msg } from '../../../core/i18n/i18n.service';
+import { LocalDatePipe, TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 type UserColumn = 'username' | 'display_name' | 'role' | 'provider' | 'status' | 'last_login';
 
@@ -46,7 +46,7 @@ function compareUsers(column: UserColumn, a: User, b: User): number {
 /** "Users" tab: the account list, local account creation and password resets. */
 @Component({
   selector: 'app-user-list',
-  imports: [PasswordPolicy, FormField, DatePipe, SortHeader, TableSearch],
+  imports: [PasswordPolicy, FormField, LocalDatePipe, SortHeader, TableSearch, TranslatePipe],
   templateUrl: './user-list.html',
   styleUrl: './user-list.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -89,7 +89,7 @@ export class UserList {
   // ── Local account creation ──────────────────────────────────────────────────
   protected readonly showUserForm = signal(false);
   protected readonly creatingUser = signal(false);
-  protected readonly userCreationError = signal<string | null>(null);
+  protected readonly userCreationError = signal<Message | null>(null);
   protected readonly deletingUserId = signal<number | null>(null);
   protected readonly togglingUserId = signal<number | null>(null);
   protected readonly userModel = signal({
@@ -99,9 +99,9 @@ export class UserList {
     confirm: '',
   });
   protected readonly userForm = form(this.userModel, path => {
-    required(path.username, { message: 'A username is required' });
-    required(path.password, { message: 'A password is required' });
-    required(path.confirm, { message: 'Please confirm the password' });
+    required(path.username, fieldMessage('users.usernameRequired'));
+    required(path.password, fieldMessage('users.passwordRequired'));
+    required(path.confirm, fieldMessage('users.confirmRequired'));
   });
   private readonly usernameInput = viewChild<ElementRef<HTMLInputElement>>('usernameInput');
 
@@ -109,11 +109,11 @@ export class UserList {
   /** Id of the local user whose password is being edited, or null. */
   protected readonly editingId = signal<number | null>(null);
   protected readonly saving = signal(false);
-  protected readonly formError = signal<string | null>(null);
+  protected readonly formError = signal<Message | null>(null);
   protected readonly model = signal({ password: '', confirm: '' });
   protected readonly passwordForm = form(this.model, path => {
-    required(path.password, { message: 'A password is required' });
-    required(path.confirm, { message: 'Please confirm the password' });
+    required(path.password, fieldMessage('users.passwordRequired'));
+    required(path.confirm, fieldMessage('users.confirmRequired'));
   });
   protected readonly editingUser = computed(
     () => this.users().find(u => u.id === this.editingId()) ?? null
@@ -143,23 +143,21 @@ export class UserList {
       const { username, display_name, password, confirm } = this.userModel();
       const policyError = passwordPolicyError(password);
       if (policyError) {
-        this.userCreationError.set(this.i18n.translate(policyError));
+        this.userCreationError.set(policyError);
         return;
       }
       if (password !== confirm) {
-        this.userCreationError.set('Passwords do not match.');
+        this.userCreationError.set(msg('users.passwordsDoNotMatch'));
         return;
       }
       this.creatingUser.set(true);
       try {
         await this.usersService.create(username, display_name, password);
-        this.store.successMessage.set(
-          `User "${username}" created. Add it to a group to grant a role.`
-        );
+        this.store.successMessage.set(msg('users.userCreated', { username }));
         this.cancelCreateUser();
         await this.store.loadUsers();
       } catch (err) {
-        this.userCreationError.set(apiErrorFor(err, 'Unable to create the user.'));
+        this.userCreationError.set(apiErrorFor(err, msg('users.createUserFailed')));
       } finally {
         this.creatingUser.set(false);
       }
@@ -179,20 +177,22 @@ export class UserList {
   }
 
   protected async deleteUser(user: User): Promise<void> {
-    if (!confirm(`Are you sure you want to delete the account "${user.username}"?`)) {
+    if (!confirm(this.i18n.translate('users.confirmDeleteUser', { username: user.username }))) {
       return;
     }
     this.store.clearMessages();
     this.deletingUserId.set(user.id);
     try {
       await this.usersService.delete(user.id);
-      this.store.successMessage.set(`User "${user.username}" deleted.`);
+      this.store.successMessage.set(msg('users.userDeleted', { username: user.username }));
       if (this.editingId() === user.id) {
         this.cancelEdit();
       }
       await Promise.all([this.store.loadUsers(), this.store.loadGroups()]);
     } catch (err) {
-      this.store.loadError.set(apiErrorFor(err, `Unable to delete "${user.username}".`));
+      this.store.loadError.set(
+        apiErrorFor(err, msg('users.deleteUserFailed', { username: user.username }))
+      );
     } finally {
       this.deletingUserId.set(null);
     }
@@ -207,7 +207,7 @@ export class UserList {
     const target = !user.is_active;
     if (
       !target &&
-      !confirm(`Deactivate "${user.username}"? They will no longer be able to sign in.`)
+      !confirm(this.i18n.translate('users.confirmDeactivate', { username: user.username }))
     ) {
       return;
     }
@@ -216,12 +216,17 @@ export class UserList {
     try {
       await this.usersService.setActive(user.id, target);
       this.store.successMessage.set(
-        `User "${user.username}" ${target ? 'activated' : 'deactivated'}.`
+        msg(target ? 'users.userActivated' : 'users.userDeactivated', { username: user.username })
       );
       await this.store.loadUsers();
     } catch (err) {
       this.store.loadError.set(
-        apiErrorFor(err, `Unable to ${target ? 'activate' : 'deactivate'} "${user.username}".`)
+        apiErrorFor(
+          err,
+          msg(target ? 'users.activateFailed' : 'users.deactivateFailed', {
+            username: user.username,
+          })
+        )
       );
     } finally {
       this.togglingUserId.set(null);
@@ -247,11 +252,11 @@ export class UserList {
       const { password, confirm } = this.model();
       const policyError = passwordPolicyError(password);
       if (policyError) {
-        this.formError.set(this.i18n.translate(policyError));
+        this.formError.set(policyError);
         return;
       }
       if (password !== confirm) {
-        this.formError.set('Passwords do not match.');
+        this.formError.set(msg('users.passwordsDoNotMatch'));
         return;
       }
       const target = this.editingUser();
@@ -261,7 +266,7 @@ export class UserList {
       this.saving.set(true);
       try {
         await this.usersService.changePassword(target.id, password);
-        this.store.successMessage.set(`Password updated for ${target.username}.`);
+        this.store.successMessage.set(msg('users.passwordUpdated', { username: target.username }));
         this.editingId.set(null);
       } catch (err) {
         this.formError.set(this.messageFor(err));
@@ -271,15 +276,15 @@ export class UserList {
     });
   }
 
-  private messageFor(err: unknown): string {
+  private messageFor(err: unknown): Message {
     if (err instanceof HttpErrorResponse) {
       if (err.status === 409) {
-        return 'This account is managed by the identity provider.';
+        return msg('users.managedByIdp');
       }
       if (err.status === 422) {
-        return 'The password does not meet the password policy.';
+        return msg('users.passwordPolicyFailed');
       }
     }
-    return 'Unable to update the password. Please try again.';
+    return msg('common.unableToUpdatePassword');
   }
 }

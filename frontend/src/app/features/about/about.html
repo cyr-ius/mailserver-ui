@@ -1,8 +1,8 @@
 <main class="container py-4">
   <div class="page-header">
     <div>
-      <h1 class="page-title"><i class="bi bi-info-circle-fill me-2"></i>About</h1>
-      <p class="page-subtitle">Product details, API access, and update status</p>
+      <h1 class="page-title"><i class="bi bi-info-circle-fill me-2"></i>{{ 'nav.about' | t }}</h1>
+      <p class="page-subtitle">{{ 'about.productDetailsApiAccessAnd' | t }}</p>
     </div>
     @if (updateCheckEnabled()) {
       <button
@@ -12,7 +12,7 @@
         [disabled]="checkingUpdate()"
       >
         <i class="bi bi-arrow-clockwise" [class.spin]="checkingUpdate()"></i>
-        Check updates
+        {{ 'about.checkUpdates' | t }}
       </button>
     }
   </div>
@@ -20,13 +20,11 @@
   <div class="about-grid">
     <section class="section-card">
       <div class="section-header">
-        <h2><i class="bi bi-shield-lock-fill me-2"></i>Product</h2>
+        <h2><i class="bi bi-shield-lock-fill me-2"></i>{{ 'common.product' | t }}</h2>
       </div>
       <div class="section-body">
         <p>
-          Mailserver UI is a lightweight administration interface for managing mailboxes, users and
-          mailserver settings. It follows the project development standards and provides API access
-          for integrations.
+          {{ 'about.mailserverUiIsALightweight' | t }}
         </p>
         <div class="actions">
           <a
@@ -35,7 +33,7 @@
             target="_blank"
             rel="noopener"
             data-testid="about-docs-link"
-            ><i class="bi bi-book me-1" aria-hidden="true"></i>Documentation</a
+            ><i class="bi bi-book me-1" aria-hidden="true"></i>{{ 'about.documentation' | t }}</a
           >
           @if (swaggerEnabled()) {
             <a
@@ -43,7 +41,7 @@
               href="/api/docs"
               target="_blank"
               rel="noopener"
-              >API docs (Swagger)</a
+              >{{ 'about.apiDocsSwagger' | t }}</a
             >
           }
           <a
@@ -51,7 +49,7 @@
             href="/api/health"
             target="_blank"
             rel="noopener"
-            >API status</a
+            >{{ 'about.apiStatus' | t }}</a
           >
         </div>
       </div>
@@ -59,55 +57,57 @@
 
     <section class="section-card">
       <div class="section-header">
-        <h2><i class="bi bi-box-seam me-2"></i>Version</h2>
+        <h2><i class="bi bi-box-seam me-2"></i>{{ 'about.version' | t }}</h2>
       </div>
       <div class="section-body">
         <div class="version-row">
-          <span>Installed version</span>
+          <span>{{ 'about.installedVersion' | t }}</span>
           <code>{{ appVersion() }}</code>
         </div>
 
         @if (latestRelease(); as release) {
           <div class="version-row">
-            <span>Latest GitHub release</span>
+            <span>{{ 'about.latestGithubRelease' | t }}</span>
             <code>{{ release.tag_name }}</code>
           </div>
           <div class="version-row">
-            <span>Published</span>
+            <span>{{ 'about.published' | t }}</span>
             <span>{{ release.published_at }}</span>
           </div>
 
           @if (updateAvailable()) {
             <div class="alert alert-warning mt-3 mb-0">
               <i class="bi bi-exclamation-triangle-fill me-2"></i>
-              A newer package is available.
-              <a [href]="release.html_url" target="_blank" rel="noopener">View release</a>
+              {{ 'about.aNewerPackageIsAvailable' | t }}
+              <a [href]="release.html_url" target="_blank" rel="noopener">{{
+                'about.viewRelease' | t
+              }}</a>
             </div>
           } @else {
             <div class="alert alert-success mt-3 mb-0">
               <i class="bi bi-check-circle-fill me-2"></i>
-              Installed version is up to date.
+              {{ 'about.installedVersionIsUpTo' | t }}
             </div>
           }
-        } @else if (error()) {
-          <div class="text-muted">{{ error() }}</div>
+        } @else if (error(); as err) {
+          <div class="text-muted">{{ err | t }}</div>
         } @else if (updateCheckEnabled()) {
-          <div class="text-muted">No release information loaded yet.</div>
+          <div class="text-muted">{{ 'about.noReleaseInformationLoadedYet' | t }}</div>
         } @else {
-          <div class="text-muted">Update check is disabled (UPDATE_CHECK_ENABLED=false).</div>
+          <div class="text-muted">{{ 'about.updateCheckIsDisabledUpdate' | t }}</div>
         }
       </div>
     </section>
 
     <section class="section-card">
       <div class="section-header">
-        <h2><i class="bi bi-github me-2"></i>Community</h2>
+        <h2><i class="bi bi-github me-2"></i>{{ 'about.community' | t }}</h2>
       </div>
       <div class="section-body">
-        <p>Report bugs, request features, or follow project updates on GitHub.</p>
+        <p>{{ 'about.reportBugsRequestFeaturesOr' | t }}</p>
         <div class="actions">
           <a class="btn btn-sm btn-primary" [href]="issueUrl()" target="_blank" rel="noopener">
-            <i class="bi bi-bug-fill me-1"></i>Open an issue
+            <i class="bi bi-bug-fill me-1"></i>{{ 'about.openAnIssue' | t }}
           </a>
           <a
             class="btn btn-sm btn-outline-primary"
@@ -115,7 +115,7 @@
             target="_blank"
             rel="noopener"
           >
-            <i class="bi bi-github me-1"></i>Repository
+            <i class="bi bi-github me-1"></i>{{ 'about.repository' | t }}
           </a>
         </div>
       </div>
@@ -123,14 +123,15 @@
 
     <section class="section-card">
       <div class="section-header">
-        <h2><i class="bi bi-file-earmark-text me-2"></i>License & Contribute</h2>
+        <h2><i class="bi bi-file-earmark-text me-2"></i>{{ 'about.licenseContribute' | t }}</h2>
       </div>
       <div class="section-body">
         <p>
-          See the repository <a href="/LICENSE" target="_blank" rel="noopener">LICENSE</a> for
-          licensing information.
+          {{ 'about.seeTheRepository' | t }}
+          <a href="/LICENSE" target="_blank" rel="noopener">LICENSE</a>
+          {{ 'about.forLicensingInformation' | t }}
         </p>
-        <p>Contributions are welcome — open issues or pull requests on GitHub.</p>
+        <p>{{ 'about.contributionsAreWelcomeOpenIssues' | t }}</p>
       </div>
     </section>
   </div>

@@ -3,11 +3,12 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { GroupList } from './group-list/group-list';
 import { UserList } from './user-list/user-list';
 import { UsersPageStore } from './users-page.store';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 /** "Users & Groups" page: the two tabs share the lists through UsersPageStore. */
 @Component({
   selector: 'app-users',
-  imports: [UserList, GroupList],
+  imports: [UserList, GroupList, TranslatePipe],
   providers: [UsersPageStore],
   templateUrl: './users.html',
   styleUrl: './users.css',

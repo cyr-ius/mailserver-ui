@@ -2,7 +2,7 @@
   <div class="d-flex align-items-center justify-content-between mb-3">
     <h1 class="h4 mb-0">
       <i class="bi bi-journal-text text-primary me-2" aria-hidden="true"></i>
-      Audit log
+      {{ 'nav.auditLog' | t }}
     </h1>
     <button
       type="button"
@@ -11,71 +11,72 @@
       (click)="refresh()"
     >
       <i class="bi bi-arrow-clockwise me-1" [class.spin]="loading()" aria-hidden="true"></i>
-      Refresh
+      {{ 'common.refresh' | t }}
     </button>
   </div>
 
   <p class="text-body-secondary small">
-    Every security-relevant action, newest first. The trail is append-only: entries cannot be edited
-    or deleted from here.
+    {{ 'audit.everySecurityRelevantActionNewest' | t }}
   </p>
 
   <div class="card shadow-sm mb-3">
     <div class="card-body py-3">
       <form class="row g-2 align-items-end" (submit)="applyFilters(); $event.preventDefault()">
         <div class="col-12 col-md-3">
-          <label for="audit-search" class="form-label small mb-1">Search</label>
+          <label for="audit-search" class="form-label small mb-1">{{ 'audit.search' | t }}</label>
           <input
             id="audit-search"
             type="search"
             class="form-control form-control-sm"
-            placeholder="Action, target, detail, address…"
+            [placeholder]="'audit.actionTargetDetailAddress' | t"
             [value]="search()"
             (input)="search.set($any($event.target).value)"
           />
         </div>
         <div class="col-12 col-md-2">
-          <label for="audit-actor" class="form-label small mb-1">Actor</label>
+          <label for="audit-actor" class="form-label small mb-1">{{ 'audit.actor' | t }}</label>
           <input
             id="audit-actor"
             type="text"
             class="form-control form-control-sm"
-            placeholder="Username"
+            [placeholder]="'common.username' | t"
             [value]="actor()"
             (input)="actor.set($any($event.target).value)"
           />
         </div>
         <div class="col-6 col-md-2">
-          <label for="audit-category" class="form-label small mb-1">Category</label>
+          <label for="audit-category" class="form-label small mb-1">{{
+            'audit.category' | t
+          }}</label>
           <select
             id="audit-category"
             class="form-select form-select-sm"
             [value]="category()"
             (change)="category.set($any($event.target).value)"
           >
-            <option value="">All categories</option>
+            <option value="">{{ 'audit.allCategories' | t }}</option>
             @for (item of categories; track item) {
-              <option [value]="item">{{ categoryLabel(item) }}</option>
+              <option [value]="item">{{ categoryLabel(item) | t }}</option>
             }
           </select>
         </div>
         <div class="col-6 col-md-2">
-          <label for="audit-status" class="form-label small mb-1">Status</label>
+          <label for="audit-status" class="form-label small mb-1">{{ 'common.status' | t }}</label>
           <select
             id="audit-status"
             class="form-select form-select-sm"
             [value]="status()"
             (change)="status.set($any($event.target).value)"
           >
-            <option value="">Any status</option>
-            <option value="success">Success</option>
-            <option value="failure">Failure</option>
+            <option value="">{{ 'common.anyStatus' | t }}</option>
+            <option value="success">{{ 'audit.success' | t }}</option>
+            <option value="failure">{{ 'audit.failure' | t }}</option>
           </select>
         </div>
         <div class="col-12 col-md-3 d-flex gap-2">
           <button type="submit" class="btn btn-sm btn-primary" [disabled]="loading()">
             <i class="bi bi-funnel me-1" aria-hidden="true"></i>
-            Filter
+            {{ 'audit.filter' | t }}
           </button>
           <button
             type="button"
@@ -83,7 +84,7 @@
             [disabled]="loading()"
             (click)="resetFilters()"
           >
-            Reset
+            {{ 'audit.reset' | t }}
           </button>
         </div>
       </form>
@@ -91,12 +92,12 @@
   </div>
 
   @if (loadError(); as msg) {
-    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-danger py-2" role="alert">{{ msg | t }}</div>
   }
   @if (loading()) {
     <div class="text-center text-body-secondary py-5">
       <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-      Loading audit entries…
+      {{ 'audit.loadingAuditEntries' | t }}
     </div>
   } @else {
     <div class="card shadow-sm">
@@ -105,42 +106,58 @@
           <thead>
             <tr>
               <th scope="col" [attr.aria-sort]="sort.aria('time')">
-                <app-sort-header [sort]="sort" column="time">Time (UTC)</app-sort-header>
+                <app-sort-header [sort]="sort" column="time">{{
+                  'audit.timeUtc' | t
+                }}</app-sort-header>
               </th>
               <th scope="col" [attr.aria-sort]="sort.aria('actor')">
-                <app-sort-header [sort]="sort" column="actor">Actor</app-sort-header>
+                <app-sort-header [sort]="sort" column="actor">{{
+                  'audit.actor' | t
+                }}</app-sort-header>
               </th>
               <th scope="col" [attr.aria-sort]="sort.aria('action')">
-                <app-sort-header [sort]="sort" column="action">Action</app-sort-header>
+                <app-sort-header [sort]="sort" column="action">{{
+                  'audit.action' | t
+                }}</app-sort-header>
               </th>
               <th scope="col" class="d-none d-lg-table-cell" [attr.aria-sort]="sort.aria('target')">
-                <app-sort-header [sort]="sort" column="target">Target</app-sort-header>
+                <app-sort-header [sort]="sort" column="target">{{
+                  'audit.target' | t
+                }}</app-sort-header>
               </th>
               <th scope="col" [attr.aria-sort]="sort.aria('status')">
-                <app-sort-header [sort]="sort" column="status">Status</app-sort-header>
+                <app-sort-header [sort]="sort" column="status">{{
+                  'common.status' | t
+                }}</app-sort-header>
               </th>
               <th scope="col" class="d-none d-xl-table-cell" [attr.aria-sort]="sort.aria('ip')">
-                <app-sort-header [sort]="sort" column="ip">Source IP</app-sort-header>
+                <app-sort-header [sort]="sort" column="ip">{{
+                  'audit.sourceIp' | t
+                }}</app-sort-header>
               </th>
-              <th scope="col" class="d-none d-lg-table-cell">Detail</th>
+              <th scope="col" class="d-none d-lg-table-cell">{{ 'audit.detail' | t }}</th>
             </tr>
           </thead>
           <tbody>
             @for (entry of entries(); track entry.id) {
               <tr>
                 <td class="text-body-secondary small text-nowrap">
-                  {{ entry.created_at | date: 'yyyy-MM-dd HH:mm:ss' : 'UTC' }}
+                  {{ entry.created_at | localDate: 'yyyy-MM-dd HH:mm:ss' : 'UTC' }}
                 </td>
                 <td class="fw-medium">{{ entry.actor }}</td>
                 <td>
-                  <span class="badge text-bg-light me-1">{{ categoryLabel(entry.category) }}</span>
+                  <span class="badge text-bg-light me-1">{{
+                    categoryLabel(entry.category) | t
+                  }}</span>
                   <code class="small">{{ entry.action }}</code>
                 </td>
                 <td class="d-none d-lg-table-cell text-body-secondary">
                   {{ entry.target || '—' }}
                 </td>
                 <td>
-                  <span class="badge" [class]="statusBadge(entry.status)">{{ entry.status }}</span>
+                  <span class="badge" [class]="statusBadge(entry.status)">{{
+                    (entry.status === 'failure' ? 'audit.failure' : 'audit.success') | t
+                  }}</span>
                 </td>
                 <td class="d-none d-xl-table-cell text-body-secondary small">
                   {{ entry.ip || '—' }}
@@ -152,7 +169,7 @@
             } @empty {
               <tr>
                 <td colspan="7" class="text-center text-body-secondary py-4">
-                  No audit entries found.
+                  {{ 'audit.noAuditEntriesFound' | t }}
                 </td>
               </tr>
             }
@@ -163,9 +180,16 @@
       @if (total() > 0) {
         <div class="card-footer d-flex align-items-center justify-content-between py-2">
           <span class="text-body-secondary small">
-            {{ firstShown() }}–{{ lastShown() }} of {{ total() }} entries
+            {{
+              'audit.ofEntries'
+                | t: { firstShown: firstShown(), lastShown: lastShown(), total: total() }
+            }}
           </span>
-          <div class="btn-group btn-group-sm" role="group" aria-label="Pagination">
+          <div
+            class="btn-group btn-group-sm"
+            role="group"
+            [attr.aria-label]="'audit.pagination' | t"
+          >
             <button
               type="button"
               class="btn btn-outline-secondary"
@@ -173,10 +197,10 @@
               (click)="goToPage(page() - 1)"
             >
               <i class="bi bi-chevron-left" aria-hidden="true"></i>
-              Previous
+              {{ 'audit.previous' | t }}
             </button>
             <button type="button" class="btn btn-outline-secondary" disabled>
-              Page {{ page() + 1 }} / {{ pageCount() }}
+              {{ 'audit.page' | t: { page: page() + 1, pageCount: pageCount() } }}
             </button>
             <button
               type="button"
@@ -184,7 +208,7 @@
               [disabled]="page() + 1 >= pageCount()"
               (click)="goToPage(page() + 1)"
             >
-              Next
+              {{ 'audit.next' | t }}
               <i class="bi bi-chevron-right" aria-hidden="true"></i>
             </button>
           </div>

@@ -2,10 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 
 import { ServiceStatus } from '../../../core/mailserver.models';
 import { Tile } from '../tile';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 /** Dashboard tile: the processes supervisor runs inside the mailserver container. */
 @Component({
   selector: 'app-services-card',
+  imports: [TranslatePipe],
   templateUrl: './services-card.html',
   styleUrl: './services-card.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

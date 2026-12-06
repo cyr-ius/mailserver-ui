@@ -6,12 +6,11 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { PendingActionsService } from '../../core/pending-actions.service';
 import { Message, msg } from '../../core/i18n/i18n.service';
-import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { LocalDatePipe, TranslatePipe } from '../../core/i18n/translate.pipe';
 
 /** How often the badge re-checks the backend for changes made elsewhere. */
 const POLL_INTERVAL_MS = 30_000;
@@ -27,7 +26,7 @@ function restartErrorMessage(err: unknown): Message {
 /** Header bell surfacing mailserver settings changes still awaiting a restart. */
 @Component({
   selector: 'app-pending-actions-bell',
-  imports: [DatePipe, TranslatePipe],
+  imports: [LocalDatePipe, TranslatePipe],
   templateUrl: './pending-actions-bell.html',
   styleUrl: './pending-actions-bell.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

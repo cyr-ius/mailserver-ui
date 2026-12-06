@@ -60,6 +60,26 @@ npx ng test --watch=false               # Vitest specs, accessibility included
 [axe-core](https://github.com/dequelabs/axe-core) violation. jsdom computes no
 layout, so colour contrast is still checked by hand in a browser.
 
+### Translations
+
+The interface is in English and French, with no i18n library. Each screen
+declares its messages in `src/app/core/i18n/messages/<screen>.ts` with
+`defineMessages({ en: {...}, fr: {...} })`, its keys prefixed by the screen
+name; `messages/index.ts` merges the catalogs. A key used in a template or a
+component and missing from the catalog, or missing in French, fails the build.
+
+- Template: `{{ 'relay.title' | t }}`, with parameters
+  `{{ 'users.created' | t: { name: username } }}` (`{name}` in the message).
+- Component: keep a `Message` in the signal (`msg('relay.saved')`) and show it
+  with `| t`, so a message already shown follows a change of language. An error
+  detail sent by the API is shown as is with `serverDetail(detail)`.
+- Signal Forms: `required(path.name, fieldMessage('users.nameRequired'))`, shown
+  with `| tField`.
+- Route titles are message keys (`title: 'nav.users'`).
+
+The language follows the browser on the first visit, then the choice made in
+the user menu or on the login page (kept in `localStorage`).
+
 ## Building the Docker image locally
 
 The repository's `docker-compose.yml` targets the published image

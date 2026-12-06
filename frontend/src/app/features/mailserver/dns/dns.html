@@ -2,46 +2,41 @@
   <div class="d-flex align-items-center justify-content-between mb-3">
     <h1 class="h4 mb-0">
       <i class="bi bi-globe2 text-primary me-2" aria-hidden="true"></i>
-      DNS records
+      {{ 'nav.dnsRecords' | t }}
     </h1>
   </div>
 
   <p class="text-body-secondary small">
-    The records to publish for each hosted domain. DKIM entries come from the keys the mailserver
-    generated; MX, SPF and DMARC are suggestions built from its hostname — review them before
-    publishing.
+    {{ 'dns.intro' | t }}
   </p>
 
   @if (error(); as msg) {
-    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-danger py-2" role="alert">{{ msg | t }}</div>
   }
 
   <div class="card shadow-sm mb-4">
     <div class="card-body">
-      <h2 class="h6 text-uppercase text-body-secondary mb-3">Why all three</h2>
+      <h2 class="h6 text-uppercase text-body-secondary mb-3">{{ 'dns.whyAllThree' | t }}</h2>
       <p class="text-body-secondary small">
-        DKIM alone is not enough: receiving servers also check <strong>SPF</strong> (which hosts may
-        send for the domain) and <strong>DMARC</strong> (what to do when a check fails, and where to
-        send reports). Publish all three to avoid being flagged as spam.
+        {{ 'dns.whyIntro' | t }} <strong>SPF</strong> {{ 'dns.whySpf' | t }} <strong>DMARC</strong>
+        {{ 'dns.whyDmarc' | t }}
       </p>
 
       <h3 class="h6 mb-1">SPF</h3>
       <p class="text-body-secondary small">
-        A single TXT record on the domain apex. <code>mx</code> authorises the hosts listed as MX
-        for the domain; add <code>ip4:</code>, <code>ip6:</code> or <code>include:</code> for any
-        other sender (an SMTP relay, a newsletter provider…). Finish with <code>-all</code> (reject
-        anything else) or <code>~all</code> (soft fail) while you are still testing. Only one SPF
-        record per domain, and no more than 10 DNS lookups.
+        {{ 'dns.spf1' | t }} <code>mx</code> {{ 'dns.spf2' | t }} <code>ip4:</code>,
+        <code>ip6:</code> {{ 'common.or' | t }} <code>include:</code> {{ 'dns.spf3' | t }}
+        <code>-all</code> {{ 'dns.spf4' | t }} <code>~all</code> {{ 'dns.spf5' | t }}
       </p>
 
       <h3 class="h6 mb-1">DMARC</h3>
       <p class="text-body-secondary small mb-0">
-        A TXT record on <code>_dmarc.&lt;domain&gt;</code>. Start with <code>p=none</code> to
-        collect reports without affecting delivery, then move to <code>p=quarantine</code> and
-        finally <code>p=reject</code> once the aggregate reports sent to <code>rua=</code> show that
-        all your legitimate mail passes. <code>adkim=s</code> and <code>aspf=s</code> require strict
-        alignment between the <code>From:</code> domain and the DKIM/SPF domain; use
-        <code>r</code> (relaxed) if you send from subdomains.
+        {{ 'dns.dmarc1' | t }} <code>_dmarc.&lt;domain&gt;</code>. {{ 'dns.dmarc2' | t }}
+        <code>p=none</code> {{ 'dns.dmarc3' | t }} <code>p=quarantine</code> {{ 'common.and' | t }}
+        {{ 'dns.dmarc4' | t }} <code>p=reject</code> {{ 'dns.dmarc5' | t }} <code>rua=</code>
+        {{ 'dns.dmarc6' | t }} <code>adkim=s</code> {{ 'common.and' | t }} <code>aspf=s</code>
+        {{ 'dns.dmarc7' | t }} <code>From:</code> {{ 'dns.dmarc8' | t }} <code>r</code>
+        {{ 'dns.dmarc9' | t }}
       </p>
     </div>
   </div>
@@ -49,11 +44,11 @@
   @if (loading()) {
     <div class="text-center text-body-secondary py-5">
       <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-      Loading DNS records…
+      {{ 'dns.loading' | t }}
     </div>
   } @else if (records().length === 0) {
     <div class="text-center text-body-secondary py-4">
-      No hosted domain yet. Create a mailbox to get its records.
+      {{ 'dns.noDomain' | t }}
     </div>
   } @else {
     @for (entry of records(); track entry.domain) {
@@ -64,9 +59,9 @@
             <table class="table align-middle mb-0">
               <thead>
                 <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col" class="col-fit">Type</th>
-                  <th scope="col">Value</th>
+                  <th scope="col">{{ 'common.name' | t }}</th>
+                  <th scope="col" class="col-fit">{{ 'common.type' | t }}</th>
+                  <th scope="col">{{ 'common.value' | t }}</th>
                   <th scope="col" class="col-fit text-end"></th>
                 </tr>
               </thead>
@@ -88,7 +83,7 @@
                         type="button"
                         class="btn btn-sm btn-outline-secondary"
                         (click)="copy(record.value)"
-                        title="Copy value"
+                        [title]="'common.copyValue' | t"
                       >
                         <i class="bi bi-clipboard" aria-hidden="true"></i>
                       </button>

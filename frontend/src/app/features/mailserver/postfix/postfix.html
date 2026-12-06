@@ -2,40 +2,42 @@
   <div class="d-flex align-items-center justify-content-between mb-3">
     <h1 class="h4 mb-0">
       <i class="bi bi-sliders text-primary me-2" aria-hidden="true"></i>
-      Postfix overrides
+      {{ 'nav.postfixOverrides' | t }}
     </h1>
   </div>
 
   <p class="text-body-secondary small">
-    Extra Postfix parameters. <code>postfix-main.cf</code> appends to <code>main.cf</code>, and
-    <code>postfix-master.cf</code> adjusts the services of <code>master.cf</code>. Both are read
-    only when the mailserver starts: restart the container to apply a change.
+    {{ 'postfix.intro' | t }} <code>postfix-main.cf</code> {{ 'postfix.introAppends' | t }}
+    <code>main.cf</code>, {{ 'postfix.introAnd' | t }} <code>postfix-master.cf</code>
+    {{ 'postfix.introAdjusts' | t }} <code>master.cf</code>. {{ 'postfix.introRestart' | t }}
   </p>
 
   @if (success(); as msg) {
-    <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-success py-2" role="alert">{{ msg | t }}</div>
   }
   @if (error(); as msg) {
-    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-danger py-2" role="alert">{{ msg | t }}</div>
   }
   @if (loading()) {
     <div class="text-center text-body-secondary py-5">
       <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-      Loading overrides…
+      {{ 'postfix.loadingOverrides' | t }}
     </div>
   } @else {
     <div class="card shadow-sm">
       <div class="card-body">
-        <h2 class="h6 text-uppercase text-body-secondary mb-3">main.cf parameters</h2>
+        <h2 class="h6 text-uppercase text-body-secondary mb-3">
+          {{ 'postfix.mainCfParameters' | t }}
+        </h2>
         @if (!hasOverrides()) {
-          <p class="text-body-secondary mb-3">No override defined yet.</p>
+          <p class="text-body-secondary mb-3">{{ 'postfix.noOverrideDefinedYet' | t }}</p>
         } @else {
           <div class="table-responsive">
             <table class="table align-middle">
               <thead>
                 <tr>
-                  <th scope="col" class="col-w-40">Parameter</th>
-                  <th scope="col">Value</th>
+                  <th scope="col" class="col-w-40">{{ 'postfix.parameter' | t }}</th>
+                  <th scope="col">{{ 'common.value' | t }}</th>
                   <th scope="col" class="col-fit text-end"></th>
                 </tr>
               </thead>
@@ -79,7 +81,7 @@
         <div class="d-flex justify-content-between gap-2 mt-2">
           <button type="button" class="btn btn-sm btn-outline-secondary" (click)="addOverride()">
             <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
-            Add parameter
+            {{ 'postfix.addParameter' | t }}
           </button>
           <button
             type="button"
@@ -90,7 +92,7 @@
             @if (saving()) {
               <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
             }
-            Save changes
+            {{ 'common.saveChanges' | t }}
           </button>
         </div>
       </div>
@@ -98,22 +100,25 @@
 
     <div class="card shadow-sm mt-4">
       <div class="card-body">
-        <h2 class="h6 text-uppercase text-body-secondary mb-3">master.cf service parameters</h2>
+        <h2 class="h6 text-uppercase text-body-secondary mb-3">
+          {{ 'postfix.masterCfServiceParameters' | t }}
+        </h2>
         <p class="text-body-secondary small">
-          Each parameter targets one service of <code>master.cf</code> and is written as
-          <code>service/type/parameter</code>, for instance
+          {{ 'postfix.masterIntro' | t }} <code>master.cf</code>
+          {{ 'postfix.masterIntroWritten' | t }} <code>service/type/parameter</code>,
+          {{ 'postfix.masterIntroExample' | t }}
           <code>submission/inet/smtpd_tls_security_level</code>.
         </p>
 
         @if (masterOverrides().length === 0) {
-          <p class="text-body-secondary mb-3">No service override defined yet.</p>
+          <p class="text-body-secondary mb-3">{{ 'postfix.noServiceOverrideDefinedYet' | t }}</p>
         } @else {
           <div class="table-responsive">
             <table class="table align-middle">
               <thead>
                 <tr>
-                  <th scope="col" class="col-w-40">Service parameter</th>
-                  <th scope="col">Value</th>
+                  <th scope="col" class="col-w-40">{{ 'postfix.serviceParameter' | t }}</th>
+                  <th scope="col">{{ 'common.value' | t }}</th>
                   <th scope="col" class="col-fit text-end"></th>
                 </tr>
               </thead>
@@ -161,7 +166,7 @@
             (click)="addMasterOverride()"
           >
             <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
-            Add parameter
+            {{ 'postfix.addParameter' | t }}
           </button>
           <button
             type="button"
@@ -172,7 +177,7 @@
             @if (savingMaster()) {
               <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
             }
-            Save changes
+            {{ 'common.saveChanges' | t }}
           </button>
         </div>
       </div>

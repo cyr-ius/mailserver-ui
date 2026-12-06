@@ -1,3 +1,5 @@
+import { Message, msg } from '../core/i18n/i18n.service';
+
 /**
  * Format a byte count for display, e.g. 1610612736 → "1.5 GB".
  *
@@ -18,27 +20,27 @@ export function formatBytes(bytes: number): string {
 }
 
 /**
- * Format how long ago `iso` was, e.g. "3h ago". Returns "—" when absent, and
- * "just now" under a minute — the dashboard only needs an order of magnitude.
+ * How long ago `iso` was, e.g. "3h ago". Gives "—" when absent, and "just now"
+ * under a minute — the dashboard only needs an order of magnitude.
  */
-export function formatAge(iso: string | null): string {
+export function formatAge(iso: string | null): Message {
   if (!iso) {
-    return '—';
+    return msg('common.noValue');
   }
   const elapsedMs = Date.now() - new Date(iso).getTime();
   if (Number.isNaN(elapsedMs)) {
-    return '—';
+    return msg('common.noValue');
   }
   const minutes = Math.floor(elapsedMs / 60_000);
   if (minutes < 1) {
-    return 'just now';
+    return msg('common.justNow');
   }
   if (minutes < 60) {
-    return `${minutes}m ago`;
+    return msg('common.minutesAgo', { count: minutes });
   }
   const hours = Math.floor(minutes / 60);
   if (hours < 24) {
-    return `${hours}h ago`;
+    return msg('common.hoursAgo', { count: hours });
   }
-  return `${Math.floor(hours / 24)}d ago`;
+  return msg('common.daysAgo', { count: Math.floor(hours / 24) });
 }

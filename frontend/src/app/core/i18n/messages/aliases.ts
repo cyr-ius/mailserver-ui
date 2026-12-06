@@ -1,0 +1,68 @@
+import { defineMessages } from '../catalog';
+
+export const aliases = defineMessages({
+  en: {
+    'aliases.loadingAliases': 'Loading aliases…',
+    'aliases.systemAliases': 'System aliases',
+    'aliases.destinations': 'Destinations',
+    'aliases.commaSeparated': 'Comma-separated.',
+    'aliases.noSystemAliasDefined': 'No system alias defined.',
+    'aliases.regexAliases': 'Regex aliases',
+    'aliases.aPcrePatternMatchedAgainst':
+      'A PCRE pattern matched against the recipient address, delimited by slashes. Postfix evaluates them in order, so the first match wins.',
+    'aliases.pattern': 'Pattern',
+    'aliases.noRegexAliasDefined': 'No regex alias defined.',
+    'aliases.intro': 'Aliases that mailbox-level forwarding cannot express: local system names',
+    'aliases.introAppended': 'appended to',
+    'aliases.introPatterns': 'and pattern matches',
+    'aliases.systemIntro': 'A local name such as',
+    'aliases.systemIntroEnd':
+      'redirected to real addresses. These names have no domain: they match mail Postfix generates locally.',
+    'aliases.nameRequired': 'An alias name is required',
+    'aliases.targetsRequired': 'At least one destination is required',
+    'aliases.patternRequired': 'A pattern is required',
+    'aliases.unableToLoad': 'Unable to load the aliases.',
+    'aliases.systemAliasWithDomain': 'A system alias is a local name, without a domain.',
+    'aliases.targetsNeeded': 'At least one destination is required.',
+    'aliases.systemCreated': 'System alias {name} created.',
+    'aliases.confirmDeleteSystem': 'Delete the system alias {name}?',
+    'aliases.systemDeleted': 'System alias {name} deleted.',
+    'aliases.regexNotDelimited': 'A regex alias must be delimited by slashes, e.g. /^info@.+$/.',
+    'aliases.regexCreated': 'Regex alias created.',
+    'aliases.confirmDeleteRegex': 'Delete the regex alias {pattern}?',
+    'aliases.regexDeleted': 'Regex alias deleted.',
+  },
+  fr: {
+    'aliases.loadingAliases': 'Chargement des alias…',
+    'aliases.systemAliases': 'Alias système',
+    'aliases.destinations': 'Destinations',
+    'aliases.commaSeparated': 'Séparées par des virgules.',
+    'aliases.noSystemAliasDefined': 'Aucun alias système défini.',
+    'aliases.regexAliases': 'Alias par expression régulière',
+    'aliases.aPcrePatternMatchedAgainst':
+      "Un motif PCRE comparé à l'adresse du destinataire, délimité par des barres obliques. Postfix les évalue dans l'ordre : la première correspondance l'emporte.",
+    'aliases.pattern': 'Motif',
+    'aliases.noRegexAliasDefined': 'Aucun alias par expression régulière défini.',
+    'aliases.intro':
+      'Alias que la redirection au niveau des boîtes aux lettres ne peut pas exprimer : noms système locaux',
+    'aliases.introAppended': 'ajouté à',
+    'aliases.introPatterns': 'et correspondances par motif',
+    'aliases.systemIntro': 'Un nom local tel que',
+    'aliases.systemIntroEnd':
+      "redirigé vers de vraies adresses. Ces noms n'ont pas de domaine : ils correspondent au courrier que Postfix génère localement.",
+    'aliases.nameRequired': "Un nom d'alias est requis",
+    'aliases.targetsRequired': 'Au moins une destination est requise',
+    'aliases.patternRequired': 'Un motif est requis',
+    'aliases.unableToLoad': 'Impossible de charger les alias.',
+    'aliases.systemAliasWithDomain': 'Un alias système est un nom local, sans domaine.',
+    'aliases.targetsNeeded': 'Au moins une destination est requise.',
+    'aliases.systemCreated': 'Alias système {name} créé.',
+    'aliases.confirmDeleteSystem': "Supprimer l'alias système {name} ?",
+    'aliases.systemDeleted': 'Alias système {name} supprimé.',
+    'aliases.regexNotDelimited':
+      'Un alias par expression régulière doit être délimité par des barres obliques, par ex. /^info@.+$/.',
+    'aliases.regexCreated': 'Alias par expression régulière créé.',
+    'aliases.confirmDeleteRegex': "Supprimer l'alias par expression régulière {pattern} ?",
+    'aliases.regexDeleted': 'Alias par expression régulière supprimé.',
+  },
+});

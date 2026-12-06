@@ -1,39 +1,42 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 
+import { I18nService, Message, fieldMessage, msg } from '../../../core/i18n/i18n.service';
 import { MailserverService } from '../../../core/mailserver.service';
 import { RegexAlias, SystemAlias } from '../../../core/mailserver.models';
 import { mailserverErrorMessage, parseTargets } from '../mailserver.utils';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 /** Local system aliases and PCRE aliases, which mailbox forwarding cannot express. */
 @Component({
   selector: 'app-mailserver-aliases',
-  imports: [FormField],
+  imports: [FormField, TranslatePipe],
   templateUrl: './aliases.html',
   styleUrl: './aliases.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Aliases {
   private readonly mailserver = inject(MailserverService);
+  private readonly i18n = inject(I18nService);
 
   protected readonly systemAliases = signal<SystemAlias[]>([]);
   protected readonly regexAliases = signal<RegexAlias[]>([]);
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
+  protected readonly error = signal<Message | null>(null);
+  protected readonly success = signal<Message | null>(null);
   protected readonly addingSystemAlias = signal(false);
   protected readonly addingRegexAlias = signal(false);
   protected readonly deletingAlias = signal<string | null>(null);
 
   protected readonly systemAliasModel = signal({ name: '', targets: '' });
   protected readonly systemAliasForm = form(this.systemAliasModel, path => {
-    required(path.name, { message: 'An alias name is required' });
-    required(path.targets, { message: 'At least one destination is required' });
+    required(path.name, fieldMessage('aliases.nameRequired'));
+    required(path.targets, fieldMessage('aliases.targetsRequired'));
   });
   protected readonly regexAliasModel = signal({ pattern: '', targets: '' });
   protected readonly regexAliasForm = form(this.regexAliasModel, path => {
-    required(path.pattern, { message: 'A pattern is required' });
-    required(path.targets, { message: 'At least one destination is required' });
+    required(path.pattern, fieldMessage('aliases.patternRequired'));
+    required(path.targets, fieldMessage('aliases.targetsRequired'));
   });
 
   constructor() {
@@ -51,7 +54,7 @@ export class Aliases {
       this.systemAliases.set(system);
       this.regexAliases.set(regex);
     } catch {
-      this.error.set('Unable to load the aliases.');
+      this.error.set(msg('aliases.unableToLoad'));
     } finally {
       this.loading.set(false);
     }
@@ -64,18 +67,18 @@ export class Aliases {
       const value = this.systemAliasModel();
       const name = value.name.trim().toLowerCase();
       if (name.includes('@')) {
-        this.error.set('A system alias is a local name, without a domain.');
+        this.error.set(msg('aliases.systemAliasWithDomain'));
         return;
       }
       const targets = parseTargets(value.targets);
       if (targets.length === 0) {
-        this.error.set('At least one destination is required.');
+        this.error.set(msg('aliases.targetsNeeded'));
         return;
       }
       this.addingSystemAlias.set(true);
       try {
         await this.mailserver.createSystemAlias(name, targets);
-        this.success.set(`System alias ${name} created.`);
+        this.success.set(msg('aliases.systemCreated', { name }));
         this.systemAliasModel.set({ name: '', targets: '' });
         await this.load();
       } catch (err) {
@@ -87,7 +90,7 @@ export class Aliases {
   }
 
   protected async onDeleteSystemAlias(alias: SystemAlias): Promise<void> {
-    if (!confirm(`Delete the system alias ${alias.name}?`)) {
+    if (!confirm(this.i18n.translate('aliases.confirmDeleteSystem', { name: alias.name }))) {
       return;
     }
     this.error.set(null);
@@ -95,7 +98,7 @@ export class Aliases {
     this.deletingAlias.set(alias.name);
     try {
       await this.mailserver.deleteSystemAlias(alias.name);
-      this.success.set(`System alias ${alias.name} deleted.`);
+      this.success.set(msg('aliases.systemDeleted', { name: alias.name }));
       await this.load();
     } catch (err) {
       this.error.set(mailserverErrorMessage(err));
@@ -111,18 +114,18 @@ export class Aliases {
       const value = this.regexAliasModel();
       const pattern = value.pattern.trim();
       if (!/^\/.+\/[imxs]*$/.test(pattern)) {
-        this.error.set('A regex alias must be delimited by slashes, e.g. /^info@.+$/.');
+        this.error.set(msg('aliases.regexNotDelimited'));
         return;
       }
       const targets = parseTargets(value.targets);
       if (targets.length === 0) {
-        this.error.set('At least one destination is required.');
+        this.error.set(msg('aliases.targetsNeeded'));
         return;
       }
       this.addingRegexAlias.set(true);
       try {
         await this.mailserver.createRegexAlias(pattern, targets);
-        this.success.set('Regex alias created.');
+        this.success.set(msg('aliases.regexCreated'));
         this.regexAliasModel.set({ pattern: '', targets: '' });
         await this.load();
       } catch (err) {
@@ -134,7 +137,7 @@ export class Aliases {
   }
 
   protected async onDeleteRegexAlias(alias: RegexAlias): Promise<void> {
-    if (!confirm(`Delete the regex alias ${alias.pattern}?`)) {
+    if (!confirm(this.i18n.translate('aliases.confirmDeleteRegex', { pattern: alias.pattern }))) {
       return;
     }
     this.error.set(null);
@@ -142,7 +145,7 @@ export class Aliases {
     this.deletingAlias.set(alias.pattern);
     try {
       await this.mailserver.deleteRegexAlias(alias.pattern);
-      this.success.set('Regex alias deleted.');
+      this.success.set(msg('aliases.regexDeleted'));
       await this.load();
     } catch (err) {
       this.error.set(mailserverErrorMessage(err));

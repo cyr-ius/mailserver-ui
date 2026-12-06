@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
+import { msg } from '../../../core/i18n/i18n.service';
 import { MailSettings } from '../../../core/settings.models';
 import { Mail } from './mail';
 
@@ -46,7 +47,7 @@ describe('Mail settings', () => {
     page['model'].update(value => ({ ...value, host: ' ' }));
     await page['onSubmit']();
 
-    expect(page['formError']()).toContain('SMTP host');
+    expect(page['formError']()).toEqual(msg('mailSettings.hostRequired'));
     httpMock.verify();
   });
 

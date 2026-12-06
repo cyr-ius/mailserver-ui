@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
+import { I18nService, Message, msg } from '../../../core/i18n/i18n.service';
+import { MessageKey } from '../../../core/i18n/messages';
 import { MailserverService } from '../../../core/mailserver.service';
 import {
   RspamdCommand,
@@ -8,13 +10,14 @@ import {
 } from '../../../core/mailserver.models';
 import { Keyed, withRowId, withRowIds, withoutRowId } from '../../../shared/row-id';
 import { mailserverErrorMessage } from '../mailserver.utils';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 /** Which arguments a directive takes, and how to label them in the table. */
 interface KindDescriptor {
   kind: RspamdCommandKind;
   /** What the directive writes into, shown as a hint under the table. */
   hint: string;
-  target?: { label: string; placeholder: string };
+  target?: { label: MessageKey; placeholder: string };
   option?: { placeholder: string };
   value?: { placeholder: string };
 }
@@ -41,24 +44,24 @@ const KINDS: readonly KindDescriptor[] = [
   {
     kind: 'enable-module',
     hint: '<module>.conf',
-    target: { label: 'Module', placeholder: 'dkim_signing' },
+    target: { label: 'rspamd.targetModule', placeholder: 'dkim_signing' },
   },
   {
     kind: 'disable-module',
     hint: '<module>.conf',
-    target: { label: 'Module', placeholder: 'clickhouse' },
+    target: { label: 'rspamd.targetModule', placeholder: 'clickhouse' },
   },
   {
     kind: 'set-option-for-module',
     hint: '<module>.conf',
-    target: { label: 'Module', placeholder: 'greylisting' },
+    target: { label: 'rspamd.targetModule', placeholder: 'greylisting' },
     option: { placeholder: 'whitelisted_ip' },
     value: { placeholder: '127.0.0.0/8' },
   },
   {
     kind: 'add-line',
     hint: '<file>, verbatim',
-    target: { label: 'File', placeholder: 'logging.inc' },
+    target: { label: 'rspamd.targetFile', placeholder: 'logging.inc' },
     value: { placeholder: 'level = "silly";' },
   },
 ];
@@ -75,12 +78,14 @@ function emptyCommand(kind: RspamdCommandKind): RspamdCommand {
 /** The simplified Rspamd overrides of rspamd/custom-commands.conf. */
 @Component({
   selector: 'app-mailserver-rspamd',
+  imports: [TranslatePipe],
   templateUrl: './rspamd.html',
   styleUrl: './rspamd.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Rspamd {
   private readonly mailserver = inject(MailserverService);
+  private readonly i18n = inject(I18nService);
 
   protected readonly kinds = KINDS;
   protected readonly commands = signal<Keyed<RspamdCommand>[]>([]);
@@ -88,8 +93,8 @@ export class Rspamd {
   protected readonly rspamdEnabled = signal(true);
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
+  protected readonly error = signal<Message | null>(null);
+  protected readonly success = signal<Message | null>(null);
 
   protected readonly hasCommands = computed(() => this.commands().length > 0);
 
@@ -145,25 +150,32 @@ export class Rspamd {
   }
 
   /** Return the first reason a command would be rejected, or null when valid. */
-  private invalidReason(command: RspamdCommand): string | null {
+  private invalidReason(command: RspamdCommand): Message | null {
     const descriptor = this.descriptor(command);
     if (descriptor.target && !command.target) {
-      return `${command.kind} requires a ${descriptor.target.label.toLowerCase()}.`;
+      return msg('rspamd.requiresTarget', {
+        kind: command.kind,
+        target: this.i18n.translate(descriptor.target.label).toLowerCase(),
+      });
     }
     if (descriptor.option && !command.option) {
-      return `${command.kind} requires an option name.`;
+      return msg('rspamd.requiresOption', { kind: command.kind });
     }
     if (descriptor.value && !command.value) {
-      return `${command.kind} requires a value.`;
+      return msg('rspamd.requiresValue', { kind: command.kind });
     }
     if (command.option && !NAME_RE.test(command.option)) {
-      return `Invalid Rspamd option name: "${command.option}".`;
+      return msg('rspamd.invalidOption', { name: command.option });
     }
     if (command.target) {
       const pattern = command.kind === 'add-line' ? FILENAME_RE : NAME_RE;
       if (!pattern.test(command.target)) {
-        const noun = command.kind === 'add-line' ? 'override file name' : 'module name';
-        return `Invalid Rspamd ${noun}: "${command.target}".`;
+        return msg(
+          command.kind === 'add-line' ? 'rspamd.invalidFileName' : 'rspamd.invalidModuleName',
+          {
+            name: command.target,
+          }
+        );
       }
     }
     return null;
@@ -192,7 +204,7 @@ export class Rspamd {
       const overrides = await this.mailserver.setRspamdOverrides(cleaned);
       this.commands.set(withRowIds(overrides.commands));
       this.overrideFiles.set(overrides.override_files);
-      this.success.set('Rspamd commands saved. Restart the mailserver to apply them.');
+      this.success.set(msg('rspamd.saved'));
     } catch (err) {
       this.error.set(mailserverErrorMessage(err));
     } finally {
@@ -219,10 +231,7 @@ export class Rspamd {
     try {
       const saved = await this.mailserver.setRspamdOverrideFile(name, file.content);
       this.overrideFiles.update(files => files.map(f => (f.name === name ? saved : f)));
-      this.success.set(
-        `Saved "${name}". A restart of the mailserver will overwrite it again unless ` +
-          'custom-commands.conf does not also produce this file.'
-      );
+      this.success.set(msg('rspamd.fileSaved', { name }));
     } catch (err) {
       this.error.set(mailserverErrorMessage(err));
     } finally {
@@ -231,7 +240,7 @@ export class Rspamd {
   }
 
   protected async deleteFile(name: string): Promise<void> {
-    if (!confirm(`Delete "${name}" from override.d/?`)) {
+    if (!confirm(this.i18n.translate('rspamd.confirmDeleteFile', { name }))) {
       return;
     }
     this.error.set(null);
@@ -240,7 +249,7 @@ export class Rspamd {
     try {
       await this.mailserver.deleteRspamdOverrideFile(name);
       this.overrideFiles.update(files => files.filter(f => f.name !== name));
-      this.success.set(`Deleted "${name}".`);
+      this.success.set(msg('rspamd.fileDeleted', { name }));
     } catch (err) {
       this.error.set(mailserverErrorMessage(err));
     } finally {
@@ -262,11 +271,11 @@ export class Rspamd {
     this.success.set(null);
 
     if (!FILENAME_RE.test(name)) {
-      this.error.set(`Invalid Rspamd override file name: "${name}".`);
+      this.error.set(msg('rspamd.invalidFileName', { name }));
       return;
     }
     if (this.overrideFiles().some(f => f.name === name)) {
-      this.error.set(`"${name}" already exists.`);
+      this.error.set(msg('rspamd.fileExists', { name }));
       return;
     }
 
@@ -278,10 +287,7 @@ export class Rspamd {
       );
       this.newFileName.set('');
       this.newFileContent.set('');
-      this.success.set(
-        `Created "${name}". A restart of the mailserver will overwrite it again unless ` +
-          'custom-commands.conf does not also produce this file.'
-      );
+      this.success.set(msg('rspamd.fileCreated', { name }));
     } catch (err) {
       this.error.set(mailserverErrorMessage(err));
     } finally {

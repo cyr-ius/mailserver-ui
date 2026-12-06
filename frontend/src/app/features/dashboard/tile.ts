@@ -1,3 +1,5 @@
+import { Message } from '../../core/i18n/i18n.service';
+
 /**
  * One dashboard tile. Every tile is backed by a different endpoint, several of
  * which shell into the mailserver container and can fail on their own, so each
@@ -5,6 +7,6 @@
  */
 export interface Tile<T> {
   data: T | null;
-  error: string | null;
+  error: Message | null;
   loading: boolean;
 }

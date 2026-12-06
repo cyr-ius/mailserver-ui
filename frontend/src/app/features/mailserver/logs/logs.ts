@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 
+import { Message } from '../../../core/i18n/i18n.service';
+import { LocalDatePipe, TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { MailserverService } from '../../../core/mailserver.service';
 import { TableSort } from '../../../shared/table-sort';
 import { mailserverErrorMessage } from '../mailserver.utils';
@@ -61,7 +62,7 @@ function parseLogLine(raw: string): MailLogEntry {
 /** Trailing lines of the mailserver mail log. */
 @Component({
   selector: 'app-mailserver-logs',
-  imports: [DatePipe],
+  imports: [LocalDatePipe, TranslatePipe],
   templateUrl: './logs.html',
   styleUrl: './logs.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,7 +72,7 @@ export class Logs {
 
   protected readonly lines = signal<string[]>([]);
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal<Message | null>(null);
 
   protected readonly filter = signal('');
   protected readonly sort = new TableSort<LogColumn>({

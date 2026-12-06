@@ -1,20 +1,24 @@
+import { Message, msg, serverDetail } from './i18n/i18n.service';
+import type { MessageKey } from './i18n/messages';
+
 /** Families an audited action belongs to, as recorded by the backend. */
 export const AUDIT_CATEGORIES = ['auth', 'user', 'settings', 'pat', 'mailserver'] as const;
 export type AuditCategory = (typeof AUDIT_CATEGORIES)[number];
 
 export type AuditStatus = 'success' | 'failure';
 
-const CATEGORY_LABELS: Record<AuditCategory, string> = {
-  auth: 'Authentication',
-  user: 'Users',
-  settings: 'Settings',
-  pat: 'Access tokens',
-  mailserver: 'Mailserver',
+const CATEGORY_LABELS: Record<AuditCategory, MessageKey> = {
+  auth: 'audit.categoryAuth',
+  user: 'audit.categoryUser',
+  settings: 'audit.categorySettings',
+  pat: 'audit.categoryPat',
+  mailserver: 'audit.categoryMailserver',
 };
 
-/** Human-readable name of an audit category, for filters and badges. */
-export function categoryLabel(category: string): string {
-  return CATEGORY_LABELS[category as AuditCategory] ?? category;
+/** Human-readable name of an audit category, for filters and badges; an unknown one as sent. */
+export function categoryLabel(category: string): Message {
+  const key = CATEGORY_LABELS[category as AuditCategory];
+  return key ? msg(key) : serverDetail(category);
 }
 
 /** One entry of the audit trail, as returned by GET /api/audit. */

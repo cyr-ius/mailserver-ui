@@ -3,10 +3,12 @@
     <div class="col">
       <h1 class="mb-0">
         <i class="bi bi-speedometer2 me-2" aria-hidden="true"></i>
-        Dashboard
+        {{ 'nav.dashboard' | t }}
       </h1>
       @if (user(); as currentUser) {
-        <p class="text-body-secondary mb-0">Signed in as {{ currentUser.display_name }}</p>
+        <p class="text-body-secondary mb-0">
+          {{ 'dashboard.signedInAs' | t: { display_name: currentUser.display_name } }}
+        </p>
       }
     </div>
     @if (canManageMailboxes() || isAdmin()) {
@@ -26,7 +28,7 @@
           } @else {
             <i class="bi bi-arrow-clockwise me-2" aria-hidden="true"></i>
           }
-          Refresh
+          {{ 'common.refresh' | t }}
         </button>
       </div>
     }
@@ -40,13 +42,13 @@
           <div class="card-body">
             <div class="d-flex align-items-center justify-content-between">
               <div>
-                <h6 class="card-title text-muted mb-2">Mailboxes</h6>
+                <h6 class="card-title text-muted mb-2">{{ 'nav.mailboxes' | t }}</h6>
                 @if (mailboxes().loading) {
                   <p class="placeholder-glow mb-0"><span class="placeholder col-5"></span></p>
-                } @else if (mailboxes().error) {
+                } @else if (mailboxes().error; as err) {
                   <p class="small text-danger mb-0">
                     <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
-                    {{ mailboxes().error }}
+                    {{ err | t }}
                   </p>
                 } @else {
                   <h3 class="mb-0 text-primary">{{ mailboxes().data?.length }}</h3>
@@ -58,7 +60,10 @@
             </div>
             @if (domains().length) {
               <p class="small text-body-secondary mb-0 mt-3">
-                across {{ domains().length }} domain{{ domains().length > 1 ? 's' : '' }}
+                {{
+                  (domains().length > 1 ? 'dashboard.acrossDomains' : 'dashboard.acrossDomain')
+                    | t: { count: domains().length }
+                }}
               </p>
             }
           </div>
@@ -71,13 +76,13 @@
           <div class="card-body">
             <div class="d-flex align-items-center justify-content-between">
               <div>
-                <h6 class="card-title text-muted mb-2">Storage used</h6>
+                <h6 class="card-title text-muted mb-2">{{ 'dashboard.storageUsed' | t }}</h6>
                 @if (usage().loading) {
                   <p class="placeholder-glow mb-0"><span class="placeholder col-7"></span></p>
-                } @else if (usage().error) {
+                } @else if (usage().error; as err) {
                   <p class="small text-danger mb-0">
                     <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
-                    {{ usage().error }}
+                    {{ err | t }}
                   </p>
                 } @else if (usage().data; as summary) {
                   <h3 class="mb-0 text-success">{{ formatBytes(summary.total_used_bytes) }}</h3>
@@ -92,7 +97,7 @@
                 <div
                   class="progress mt-3"
                   role="progressbar"
-                  aria-label="Share of the aggregate quota used"
+                  [attr.aria-label]="'dashboard.shareOfTheAggregateQuota' | t"
                   [attr.aria-valuenow]="storagePercent()"
                   aria-valuemin="0"
                   aria-valuemax="100"
@@ -100,10 +105,19 @@
                   <div class="progress-bar bg-success" [style.width.%]="storagePercent()"></div>
                 </div>
                 <p class="small text-body-secondary mb-0 mt-2">
-                  {{ storagePercent() }}% of {{ formatBytes(summary.total_limit_bytes) }}
+                  {{
+                    'dashboard.percentOf'
+                      | t
+                        : {
+                            percent: storagePercent() ?? 0,
+                            total: formatBytes(summary.total_limit_bytes),
+                          }
+                  }}
                 </p>
               } @else {
-                <p class="small text-body-secondary mb-0 mt-3">Some accounts are unlimited</p>
+                <p class="small text-body-secondary mb-0 mt-3">
+                  {{ 'dashboard.someAccountsAreUnlimited' | t }}
+                </p>
               }
             }
           </div>
@@ -120,13 +134,13 @@
           <div class="card-body">
             <div class="d-flex align-items-center justify-content-between">
               <div>
-                <h6 class="card-title text-muted mb-2">Mail queue</h6>
+                <h6 class="card-title text-muted mb-2">{{ 'nav.mailQueue' | t }}</h6>
                 @if (queue().loading) {
                   <p class="placeholder-glow mb-0"><span class="placeholder col-5"></span></p>
-                } @else if (queue().error) {
+                } @else if (queue().error; as err) {
                   <p class="small text-danger mb-0">
                     <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
-                    {{ queue().error }}
+                    {{ err | t }}
                   </p>
                 } @else if (queue().data; as summary) {
                   <h3
@@ -152,7 +166,7 @@
             @if (deferredCount() > 0 && oldestQueued()) {
               <p class="small text-warning mb-0 mt-2">
                 <i class="bi bi-clock-history me-1" aria-hidden="true"></i>
-                oldest {{ formatAge(oldestQueued()) }}
+                {{ 'dashboard.oldest' | t: { oldestQueued: formatAge(oldestQueued()) | t } }}
               </p>
             }
           </div>
@@ -165,13 +179,13 @@
           <div class="card-body">
             <div class="d-flex align-items-center justify-content-between">
               <div>
-                <h6 class="card-title text-muted mb-2">Banned IPs</h6>
+                <h6 class="card-title text-muted mb-2">{{ 'nav.bannedIps' | t }}</h6>
                 @if (fail2ban().loading) {
                   <p class="placeholder-glow mb-0"><span class="placeholder col-5"></span></p>
-                } @else if (fail2ban().error) {
+                } @else if (fail2ban().error; as err) {
                   <p class="small text-danger mb-0">
                     <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
-                    {{ fail2ban().error }}
+                    {{ err | t }}
                   </p>
                 } @else {
                   <h3 class="mb-0 text-danger">{{ bannedIpsCount() }}</h3>
@@ -208,40 +222,41 @@
           <div class="card-body">
             <h6 class="card-title text-muted mb-3">
               <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>
-              TLS certificate
+              {{ 'nav.tlsCertificate' | t }}
             </h6>
             @if (tls().loading) {
               <p class="placeholder-glow mb-0">
                 <span class="placeholder col-6"></span>
                 <span class="placeholder col-10"></span>
               </p>
-            } @else if (tls().error) {
+            } @else if (tls().error; as err) {
               <p class="small text-danger mb-0">
                 <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
-                {{ tls().error }}
+                {{ err | t }}
               </p>
             } @else if (tls().data; as certificate) {
               @if (!certificate.configured) {
                 <p class="small text-body-secondary mb-0">
-                  No certificate configured (SSL_TYPE is unset).
+                  {{ 'dashboard.noCertificateConfiguredSslType' | t }}
                 </p>
               } @else {
                 <h3 class="mb-1" [class]="tlsClass()">
                   @if (certificate.days_remaining === null) {
-                    Unknown
+                    {{ 'dashboard.unknown' | t }}
                   } @else if (certificate.days_remaining < 0) {
-                    Expired
+                    {{ 'common.expired' | t }}
                   } @else {
-                    {{ certificate.days_remaining }} day{{
-                      certificate.days_remaining === 1 ? '' : 's'
+                    {{
+                      (certificate.days_remaining === 1 ? 'dashboard.day' : 'dashboard.days')
+                        | t: { count: certificate.days_remaining }
                     }}
                   }
                 </h3>
                 <p class="small text-body-secondary mb-2">
                   @if (certificate.days_remaining !== null && certificate.days_remaining >= 0) {
-                    until expiry
+                    {{ 'dashboard.untilExpiry' | t }}
                   } @else if (certificate.days_remaining !== null) {
-                    — renew it now
+                    {{ 'dashboard.renewItNow' | t }}
                   }
                 </p>
                 @if (certificate.domains.length) {
@@ -267,17 +282,17 @@
           <div class="card-body">
             <h6 class="card-title text-muted mb-3">
               <i class="bi bi-key me-1" aria-hidden="true"></i>
-              DKIM coverage
+              {{ 'dashboard.dkimCoverage' | t }}
             </h6>
             @if (dkim().loading || mailboxes().loading) {
               <p class="placeholder-glow mb-0">
                 <span class="placeholder col-6"></span>
                 <span class="placeholder col-9"></span>
               </p>
-            } @else if (dkim().error) {
+            } @else if (dkim().error; as err) {
               <p class="small text-danger mb-0">
                 <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
-                {{ dkim().error }}
+                {{ err | t }}
               </p>
             } @else if (dkimCoverage(); as coverage) {
               <h3
@@ -287,7 +302,9 @@
               >
                 {{ coverage.signed }} / {{ coverage.total }}
               </h3>
-              <p class="small text-body-secondary mb-2">domains signing outgoing mail</p>
+              <p class="small text-body-secondary mb-2">
+                {{ 'dashboard.domainsSigningOutgoingMail' | t }}
+              </p>
               @if (coverage.missing.length) {
                 <div class="d-flex flex-wrap gap-1">
                   @for (domain of coverage.missing; track domain) {
@@ -296,7 +313,7 @@
                 </div>
               }
             } @else {
-              <p class="small text-body-secondary mb-0">No hosted domain yet.</p>
+              <p class="small text-body-secondary mb-0">{{ 'dashboard.noHostedDomainYet' | t }}</p>
             }
           </div>
         </a>
@@ -314,7 +331,7 @@
           <div class="card-body">
             <h6 class="card-title text-muted mb-3">
               <i class="bi bi-bar-chart-line me-1" aria-hidden="true"></i>
-              Largest mailboxes
+              {{ 'dashboard.largestMailboxes' | t }}
             </h6>
             @if (usage().loading) {
               <p class="placeholder-glow mb-0">
@@ -322,13 +339,13 @@
                 <span class="placeholder col-10"></span>
                 <span class="placeholder col-8"></span>
               </p>
-            } @else if (usage().error) {
+            } @else if (usage().error; as err) {
               <p class="small text-danger mb-0">
                 <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
-                {{ usage().error }}
+                {{ err | t }}
               </p>
             } @else if (topMailboxes().length === 0) {
-              <p class="small text-body-secondary mb-0">No mailbox yet.</p>
+              <p class="small text-body-secondary mb-0">{{ 'dashboard.noMailboxYet' | t }}</p>
             } @else {
               <ul class="list-unstyled mb-0">
                 @for (mailbox of topMailboxes(); track mailbox.email) {
@@ -346,7 +363,7 @@
                       <div
                         class="progress mt-1 dashboard-usage-bar"
                         role="progressbar"
-                        [attr.aria-label]="'Quota used by ' + mailbox.email"
+                        [attr.aria-label]="'dashboard.quotaUsedBy' | t: { email: mailbox.email }"
                         [attr.aria-valuenow]="mailbox.percent"
                         aria-valuemin="0"
                         aria-valuemax="100"
@@ -360,7 +377,7 @@
                         ></div>
                       </div>
                     } @else {
-                      <p class="small text-body-secondary mb-0">Unlimited</p>
+                      <p class="small text-body-secondary mb-0">{{ 'common.unlimited' | t }}</p>
                     }
                   </li>
                 }
@@ -382,35 +399,35 @@
           <div class="card-body">
             <h6 class="card-title text-muted mb-3">
               <i class="bi bi-people me-1" aria-hidden="true"></i>
-              Application accounts
+              {{ 'dashboard.applicationAccounts' | t }}
             </h6>
             @if (accounts().loading) {
               <p class="placeholder-glow mb-0">
                 <span class="placeholder col-12"></span>
                 <span class="placeholder col-6"></span>
               </p>
-            } @else if (accounts().error) {
+            } @else if (accounts().error; as err) {
               <p class="small text-danger mb-0">
                 <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
-                {{ accounts().error }}
+                {{ err | t }}
               </p>
             } @else if (accounts().data; as overview) {
               <div class="row text-center g-3">
                 <div class="col">
                   <div class="h4 mb-0 text-primary">{{ overview.users.length }}</div>
-                  <div class="small text-body-secondary">Users</div>
+                  <div class="small text-body-secondary">{{ 'nav.users' | t }}</div>
                 </div>
                 <div class="col">
                   <div class="h4 mb-0 text-info">{{ oidcUserCount() }}</div>
-                  <div class="small text-body-secondary">via OIDC</div>
+                  <div class="small text-body-secondary">{{ 'dashboard.viaOidc' | t }}</div>
                 </div>
                 <div class="col">
                   <div class="h4 mb-0 text-warning">{{ adminCount() }}</div>
-                  <div class="small text-body-secondary">Administrators</div>
+                  <div class="small text-body-secondary">{{ 'dashboard.administrators' | t }}</div>
                 </div>
                 <div class="col">
                   <div class="h4 mb-0 text-body-secondary">{{ overview.groupCount }}</div>
-                  <div class="small text-body-secondary">Groups</div>
+                  <div class="small text-body-secondary">{{ 'nav.groups' | t }}</div>
                 </div>
               </div>
             }
@@ -422,7 +439,7 @@
       <div class="col-12">
         <div class="alert alert-secondary mb-0" role="alert">
           <i class="bi bi-info-circle me-2" aria-hidden="true"></i>
-          Your account has no management privileges yet. Ask an administrator to add you to a group.
+          {{ 'dashboard.yourAccountHasNoManagement' | t }}
         </div>
       </div>
     }

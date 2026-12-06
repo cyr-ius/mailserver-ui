@@ -2,9 +2,11 @@
   <div class="card-body">
     <h6 class="card-title text-muted mb-3">
       <i class="bi bi-graph-up me-1" aria-hidden="true"></i>
-      Mail activity
+      {{ 'dashboard.mailActivity' | t }}
       @if (tile().data; as counters) {
-        <span class="text-body-secondary">— last {{ counters.period_hours }}h</span>
+        <span class="text-body-secondary">{{
+          'dashboard.lastH' | t: { period_hours: counters.period_hours }
+        }}</span>
       }
     </h6>
     @if (tile().loading) {
@@ -12,25 +14,25 @@
         <span class="placeholder col-12"></span>
         <span class="placeholder col-7"></span>
       </p>
-    } @else if (tile().error) {
+    } @else if (tile().error; as err) {
       <p class="small text-danger mb-0">
         <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
-        {{ tile().error }}
+        {{ err | t }}
       </p>
     } @else if (tile().data; as counters) {
       @if (!counters.parsed) {
         <p class="small text-body-secondary mb-0">
-          No dated line in the mail log — nothing to report for this window.
+          {{ 'dashboard.noDatedLineInThe' | t }}
         </p>
       } @else {
         <div class="row row-cols-3 row-cols-sm-5 text-center g-3">
           <div class="col">
             <div class="h4 mb-0 text-primary">{{ counters.received }}</div>
-            <div class="small text-body-secondary">Received</div>
+            <div class="small text-body-secondary">{{ 'dashboard.received' | t }}</div>
           </div>
           <div class="col">
             <div class="h4 mb-0 text-success">{{ counters.sent }}</div>
-            <div class="small text-body-secondary">Sent</div>
+            <div class="small text-body-secondary">{{ 'dashboard.sent' | t }}</div>
           </div>
           <div class="col">
             <div
@@ -40,7 +42,7 @@
             >
               {{ counters.deferred }}
             </div>
-            <div class="small text-body-secondary">Deferred</div>
+            <div class="small text-body-secondary">{{ 'dashboard.deferred' | t }}</div>
           </div>
           <div class="col">
             <div
@@ -50,11 +52,11 @@
             >
               {{ counters.bounced }}
             </div>
-            <div class="small text-body-secondary">Bounced</div>
+            <div class="small text-body-secondary">{{ 'dashboard.bounced' | t }}</div>
           </div>
           <div class="col">
             <div class="h4 mb-0 text-body-secondary">{{ counters.rejected }}</div>
-            <div class="small text-body-secondary">Rejected</div>
+            <div class="small text-body-secondary">{{ 'dashboard.rejected' | t }}</div>
           </div>
         </div>
 
@@ -63,7 +65,7 @@
         <div class="row row-cols-3 text-center g-3 mt-0 pt-3 border-top">
           <div class="col">
             <div class="h4 mb-0 text-body-secondary">{{ counters.greylisted }}</div>
-            <div class="small text-body-secondary">Greylisted</div>
+            <div class="small text-body-secondary">{{ 'dashboard.greylisted' | t }}</div>
           </div>
           <div class="col">
             <div
@@ -73,7 +75,7 @@
             >
               {{ counters.spam }}
             </div>
-            <div class="small text-body-secondary">Spam</div>
+            <div class="small text-body-secondary">{{ 'dashboard.spam' | t }}</div>
           </div>
           <div class="col">
             <div
@@ -83,12 +85,11 @@
             >
               {{ counters.virus }}
             </div>
-            <div class="small text-body-secondary">Virus</div>
+            <div class="small text-body-secondary">{{ 'dashboard.virus' | t }}</div>
           </div>
         </div>
         <p class="small text-body-secondary mb-0 mt-3">
-          Parsed from the last {{ counters.scanned_lines }} mail log lines. Greylisted senders come
-          back on their own; spam and virus counts overlap the rejections above.
+          {{ 'dashboard.parsedFromTheLastMail' | t: { scanned_lines: counters.scanned_lines } }}
         </p>
       }
     }

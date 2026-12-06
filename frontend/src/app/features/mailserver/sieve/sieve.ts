@@ -1,12 +1,15 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 
+import { Message, msg } from '../../../core/i18n/i18n.service';
 import { MailserverService } from '../../../core/mailserver.service';
 import { SieveScope } from '../../../core/mailserver.models';
 import { mailserverErrorMessage } from '../mailserver.utils';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 /** Global Sieve scripts compiled around the users' own filters. */
 @Component({
   selector: 'app-mailserver-sieve',
+  imports: [TranslatePipe],
   templateUrl: './sieve.html',
   styleUrl: './sieve.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -17,8 +20,8 @@ export class Sieve {
   protected readonly scope = signal<SieveScope>('before');
   protected readonly content = signal('');
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
+  protected readonly error = signal<Message | null>(null);
+  protected readonly success = signal<Message | null>(null);
   protected readonly saving = signal(false);
 
   constructor() {
@@ -31,7 +34,7 @@ export class Sieve {
     try {
       this.content.set((await this.mailserver.getSieveScript(this.scope())).content);
     } catch {
-      this.error.set('Unable to load the Sieve script.');
+      this.error.set(msg('sieve.unableToLoad'));
     } finally {
       this.loading.set(false);
     }
@@ -57,9 +60,7 @@ export class Sieve {
     try {
       const script = await this.mailserver.setSieveScript(this.scope(), this.content());
       this.content.set(script.content);
-      this.success.set(
-        `The "${script.scope}" script was saved. Restart the mailserver to compile it.`
-      );
+      this.success.set(msg('sieve.saved', { scope: script.scope }));
     } catch (err) {
       this.error.set(mailserverErrorMessage(err));
     } finally {

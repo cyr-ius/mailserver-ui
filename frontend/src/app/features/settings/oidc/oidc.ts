@@ -4,6 +4,8 @@ import { form, FormField } from '@angular/forms/signals';
 
 import { SettingsService } from '../../../core/settings.service';
 import { LockedFields, OidcSettings, OidcSettingsUpdate } from '../../../core/settings.models';
+import { Message, msg, serverDetail } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { disableLockedFields } from '../locked-fields';
 
 /** Form shape for the OIDC page (mirrors OidcSettingsUpdate). */
@@ -43,7 +45,7 @@ const EMPTY_OIDC: OidcForm = {
 /** Single sign-on against an external OpenID Connect provider. */
 @Component({
   selector: 'app-settings-oidc',
-  imports: [FormField],
+  imports: [FormField, TranslatePipe],
   templateUrl: './oidc.html',
   styleUrl: './oidc.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,10 +54,10 @@ export class Oidc {
   private readonly settings = inject(SettingsService);
 
   protected readonly loading = signal(true);
-  protected readonly loadError = signal<string | null>(null);
+  protected readonly loadError = signal<Message | null>(null);
   protected readonly saving = signal(false);
-  protected readonly formError = signal<string | null>(null);
-  protected readonly successMessage = signal<string | null>(null);
+  protected readonly formError = signal<Message | null>(null);
+  protected readonly successMessage = signal<Message | null>(null);
 
   /** Whether a client secret is already stored (drives the placeholder). */
   protected readonly secretStored = signal(false);
@@ -88,7 +90,7 @@ export class Oidc {
       this.locked.set(cfg.locked_fields);
       this.model.set(this.toForm(cfg));
     } catch {
-      this.loadError.set('Unable to load the OIDC configuration.');
+      this.loadError.set(msg('oidc.loadFailed'));
     } finally {
       this.loading.set(false);
     }
@@ -100,7 +102,7 @@ export class Oidc {
 
     const value = this.model();
     if (value.enabled && !(value.issuer.trim() && value.client_id.trim())) {
-      this.formError.set('Issuer and Client ID are required when OIDC is enabled.');
+      this.formError.set(msg('oidc.issuerAndClientIdRequired'));
       return;
     }
 
@@ -110,7 +112,7 @@ export class Oidc {
       this.secretStored.set(updated.client_secret_set);
       this.locked.set(updated.locked_fields);
       this.model.set(this.toForm(updated));
-      this.successMessage.set('OIDC configuration saved.');
+      this.successMessage.set(msg('oidc.saved'));
     } catch (err) {
       this.formError.set(this.messageFor(err));
     } finally {
@@ -146,12 +148,12 @@ export class Oidc {
     return payload;
   }
 
-  private messageFor(err: unknown): string {
+  private messageFor(err: unknown): Message {
     if (err instanceof HttpErrorResponse && err.status === 400) {
       return typeof err.error?.detail === 'string'
-        ? err.error.detail
-        : 'The configuration is invalid.';
+        ? serverDetail(err.error.detail)
+        : msg('oidc.configurationInvalid');
     }
-    return 'Unable to save the configuration. Please try again.';
+    return msg('common.unableToSaveConfiguration');
   }
 }

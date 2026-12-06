@@ -2,31 +2,31 @@
   <div class="d-flex align-items-center justify-content-between mb-3">
     <h1 class="h4 mb-0">
       <i class="bi bi-arrow-left-right text-primary me-2" aria-hidden="true"></i>
-      SMTP relay
+      {{ 'nav.smtpRelay' | t }}
     </h1>
   </div>
 
   <p class="text-body-secondary small">
-    Route outgoing mail from a sender domain through an external smarthost (<code
-      >postfix-relaymap.cf</code
-    >
-    and <code>postfix-sasl-password.cf</code>).
+    {{ 'relay.routeOutgoing' | t }} (<code>postfix-relaymap.cf</code> {{ 'common.and' | t }}
+    <code>postfix-sasl-password.cf</code>).
   </p>
 
   @if (success(); as msg) {
-    <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-success py-2" role="alert">{{ msg | t }}</div>
   }
   @if (error(); as msg) {
-    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-danger py-2" role="alert">{{ msg | t }}</div>
   }
 
   <div class="card shadow-sm mb-4">
     <div class="card-body">
-      <h2 class="h6 text-uppercase text-body-secondary mb-3">Add a relay</h2>
+      <h2 class="h6 text-uppercase text-body-secondary mb-3">{{ 'relay.addARelay' | t }}</h2>
       <form (submit)="onCreateRelay(); $event.preventDefault()" novalidate>
         <div class="row g-3">
           <div class="col-12 col-lg-4">
-            <label for="relay-sender" class="form-label small mb-1">Sender domain</label>
+            <label for="relay-sender" class="form-label small mb-1">{{
+              'relay.senderDomain' | t
+            }}</label>
             <input
               id="relay-sender"
               type="text"
@@ -34,10 +34,14 @@
               placeholder="@example.com"
               [formField]="relayForm.sender"
             />
-            <div class="form-text">Domain (<code>@example.com</code>) or a full address.</div>
+            <div class="form-text">
+              {{ 'common.domain' | t }} (<code>@example.com</code>) {{ 'relay.orAFullAddress' | t }}
+            </div>
           </div>
           <div class="col-12 col-lg-4">
-            <label for="relay-host" class="form-label small mb-1">Relay host</label>
+            <label for="relay-host" class="form-label small mb-1">{{
+              'relay.relayHost' | t
+            }}</label>
             <input
               id="relay-host"
               type="text"
@@ -47,7 +51,7 @@
             />
           </div>
           <div class="col-6 col-lg-2">
-            <label for="relay-port" class="form-label small mb-1">Port</label>
+            <label for="relay-port" class="form-label small mb-1">{{ 'common.port' | t }}</label>
             <input
               id="relay-port"
               type="number"
@@ -63,12 +67,13 @@
               @if (creatingRelay()) {
                 <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
               }
-              Add
+              {{ 'common.add' | t }}
             </button>
           </div>
           <div class="col-12 col-lg-6">
             <label for="relay-username" class="form-label small mb-1"
-              >Username <span class="text-body-secondary">(optional)</span></label
+              >{{ 'common.username' | t }}
+              <span class="text-body-secondary">{{ 'common.optional' | t }}</span></label
             >
             <input
               id="relay-username"
@@ -80,7 +85,8 @@
           </div>
           <div class="col-12 col-lg-6">
             <label for="relay-password" class="form-label small mb-1"
-              >Password <span class="text-body-secondary">(optional)</span></label
+              >{{ 'common.password' | t }}
+              <span class="text-body-secondary">{{ 'common.optional' | t }}</span></label
             >
             <input
               id="relay-password"
@@ -92,7 +98,7 @@
           </div>
         </div>
         @if (createRelayError(); as msg) {
-          <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">{{ msg }}</div>
+          <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">{{ msg | t }}</div>
         }
       </form>
     </div>
@@ -101,27 +107,27 @@
   @if (loading()) {
     <div class="text-center text-body-secondary py-5">
       <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-      Loading relays…
+      {{ 'relay.loadingRelays' | t }}
     </div>
   } @else if (relays().length === 0) {
-    <div class="text-center text-body-secondary py-4">No SMTP relay configured.</div>
+    <div class="text-center text-body-secondary py-4">{{ 'relay.noSmtpRelayConfigured' | t }}</div>
   } @else {
     <app-table-search
       class="mb-2"
-      label="Search relays"
+      [label]="'relay.searchRelays' | t"
       [(query)]="relayQuery"
       [shown]="visibleRelays().length"
       [total]="relays().length"
     >
       <select
         class="form-select form-select-sm w-auto"
-        aria-label="Filter by authentication"
+        [attr.aria-label]="'relay.filterByAuthentication' | t"
         [value]="authFilter()"
         (change)="onAuthFilter($event)"
       >
-        <option value="">Any authentication</option>
-        <option value="auth">With credentials</option>
-        <option value="none">Without credentials</option>
+        <option value="">{{ 'relay.anyAuthentication' | t }}</option>
+        <option value="auth">{{ 'relay.withCredentials' | t }}</option>
+        <option value="none">{{ 'relay.withoutCredentials' | t }}</option>
       </select>
     </app-table-search>
     <div class="table-responsive">
@@ -129,15 +135,21 @@
         <thead>
           <tr>
             <th scope="col" [attr.aria-sort]="relaySort.aria('sender')">
-              <app-sort-header [sort]="relaySort" column="sender">Sender</app-sort-header>
+              <app-sort-header [sort]="relaySort" column="sender">{{
+                'common.sender' | t
+              }}</app-sort-header>
             </th>
             <th scope="col" [attr.aria-sort]="relaySort.aria('relay')">
-              <app-sort-header [sort]="relaySort" column="relay">Relay</app-sort-header>
+              <app-sort-header [sort]="relaySort" column="relay">{{
+                'relay.relay' | t
+              }}</app-sort-header>
             </th>
             <th scope="col" [attr.aria-sort]="relaySort.aria('auth')">
-              <app-sort-header [sort]="relaySort" column="auth">Auth</app-sort-header>
+              <app-sort-header [sort]="relaySort" column="auth">{{
+                'relay.auth' | t
+              }}</app-sort-header>
             </th>
-            <th scope="col" class="text-end">Actions</th>
+            <th scope="col" class="text-end">{{ 'common.actions' | t }}</th>
           </tr>
         </thead>
         <tbody>
@@ -149,7 +161,7 @@
                 @if (relay.has_credentials) {
                   <span class="badge text-bg-success">{{ relay.username }}</span>
                 } @else {
-                  <span class="badge text-bg-light">none</span>
+                  <span class="badge text-bg-light">{{ 'common.none' | t }}</span>
                 }
               </td>
               <td class="text-end">
@@ -169,7 +181,9 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="4" class="text-center text-body-secondary py-4">No relay matches.</td>
+              <td colspan="4" class="text-center text-body-secondary py-4">
+                {{ 'relay.noRelayMatches' | t }}
+              </td>
             </tr>
           }
         </tbody>
@@ -179,19 +193,21 @@
 
   <div class="card shadow-sm mt-4">
     <div class="card-body">
-      <h2 class="h6 text-uppercase text-body-secondary mb-3">Global relay exclusions</h2>
+      <h2 class="h6 text-uppercase text-body-secondary mb-3">
+        {{ 'relay.globalRelayExclusions' | t }}
+      </h2>
       <p class="text-body-secondary small">
-        When the mailserver is started with a global relay host (<code>DEFAULT_RELAY_HOST</code>),
-        every outgoing message goes through it. Exclude a sender domain here to deliver its mail
-        directly instead. The global relay itself is set on the mailserver container and is shown,
-        read-only, under
-        <strong>Environment</strong>.
+        {{ 'relay.exclusionsIntro' | t }} (<code>DEFAULT_RELAY_HOST</code>),
+        {{ 'relay.exclusionsIntroEnd' | t }}
+        <strong>{{ 'nav.environment' | t }}</strong>.
       </p>
 
       <form (submit)="onAddExclusion(); $event.preventDefault()" novalidate class="mb-3">
         <div class="row g-2">
           <div class="col-12 col-lg-6">
-            <label for="exclusion-sender" class="form-label small mb-1">Sender domain</label>
+            <label for="exclusion-sender" class="form-label small mb-1">{{
+              'relay.senderDomain' | t
+            }}</label>
             <input
               id="exclusion-sender"
               type="text"
@@ -209,14 +225,14 @@
               @if (addingExclusion()) {
                 <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
               }
-              Exclude
+              {{ 'relay.exclude' | t }}
             </button>
           </div>
         </div>
       </form>
 
       @if (exclusions().length === 0) {
-        <p class="text-body-secondary small mb-0">No domain is excluded from the global relay.</p>
+        <p class="text-body-secondary small mb-0">{{ 'relay.noDomainIsExcludedFrom' | t }}</p>
       } @else {
         <ul class="list-group list-group-flush">
           @for (exclusion of exclusions(); track exclusion.sender) {

@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 
+import { I18nService, Message, fieldMessage, msg } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { MailserverService } from '../../../core/mailserver.service';
 import { Restriction, RestrictionKind } from '../../../core/mailserver.models';
 import { mailserverErrorMessage } from '../mailserver.utils';
@@ -14,13 +16,14 @@ type ScopeFilter = '' | 'domain' | 'address';
 /** Addresses and domains blocked from sending or receiving mail. */
 @Component({
   selector: 'app-mailserver-restrictions',
-  imports: [FormField, SortHeader, TableSearch],
+  imports: [FormField, SortHeader, TableSearch, TranslatePipe],
   templateUrl: './restrictions.html',
   styleUrl: './restrictions.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Restrictions {
   private readonly mailserver = inject(MailserverService);
+  private readonly i18n = inject(I18nService);
 
   protected readonly kind = signal<RestrictionKind>('send');
   protected readonly restrictions = signal<Restriction[]>([]);
@@ -41,14 +44,14 @@ export class Restrictions {
     return this.sort.apply(rows, (_, a, b) => compareText(a.address, b.address));
   });
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
+  protected readonly error = signal<Message | null>(null);
+  protected readonly success = signal<Message | null>(null);
   protected readonly adding = signal(false);
   protected readonly deleting = signal<string | null>(null);
 
   protected readonly restrictionModel = signal({ address: '' });
   protected readonly restrictionForm = form(this.restrictionModel, path => {
-    required(path.address, { message: 'An address is required' });
+    required(path.address, fieldMessage('restrictions.addressRequired'));
   });
 
   constructor() {
@@ -61,7 +64,7 @@ export class Restrictions {
     try {
       this.restrictions.set(await this.mailserver.listRestrictions(this.kind()));
     } catch {
-      this.error.set('Unable to load the restrictions.');
+      this.error.set(msg('restrictions.loadError'));
     } finally {
       this.loading.set(false);
     }
@@ -82,13 +85,13 @@ export class Restrictions {
     submit(this.restrictionForm, async () => {
       const address = this.restrictionModel().address.trim().toLowerCase();
       if (!address.includes('@')) {
-        this.error.set('The target must be an address or a domain (@example.com).');
+        this.error.set(msg('restrictions.invalidTarget'));
         return;
       }
       this.adding.set(true);
       try {
         await this.mailserver.addRestriction(this.kind(), address);
-        this.success.set(`${address} restricted.`);
+        this.success.set(msg('restrictions.added', { address }));
         this.restrictionModel.set({ address: '' });
         await this.load();
       } catch (err) {
@@ -100,7 +103,11 @@ export class Restrictions {
   }
 
   protected async onDelete(restriction: Restriction): Promise<void> {
-    if (!confirm(`Remove the ${restriction.kind} restriction for ${restriction.address}?`)) {
+    const confirmKey =
+      restriction.kind === 'send'
+        ? 'restrictions.confirmRemoveSend'
+        : 'restrictions.confirmRemoveReceive';
+    if (!confirm(this.i18n.translate(confirmKey, { address: restriction.address }))) {
       return;
     }
     this.error.set(null);
@@ -108,7 +115,7 @@ export class Restrictions {
     this.deleting.set(restriction.address);
     try {
       await this.mailserver.deleteRestriction(restriction.kind, restriction.address);
-      this.success.set(`${restriction.address} removed.`);
+      this.success.set(msg('restrictions.removed', { address: restriction.address }));
       await this.load();
     } catch (err) {
       this.error.set(mailserverErrorMessage(err));

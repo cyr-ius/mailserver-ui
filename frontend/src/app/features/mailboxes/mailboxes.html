@@ -2,21 +2,21 @@
   <div class="d-flex align-items-center justify-content-between mb-3">
     <h1 class="h4 mb-0">
       <i class="bi bi-inbox-fill text-primary me-2" aria-hidden="true"></i>
-      Mailboxes
+      {{ 'nav.mailboxes' | t }}
     </h1>
   </div>
 
   @if (successMessage(); as msg) {
-    <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-success py-2" role="alert">{{ msg | t }}</div>
   }
   @if (loadError(); as msg) {
-    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-danger py-2" role="alert">{{ msg | t }}</div>
   }
   @if (!quotasEnabled()) {
     <div class="alert alert-warning py-2" role="alert">
       <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
-      Quotas are disabled on this container (<code>ENABLE_QUOTAS=0</code>). A quota set here is
-      stored but Dovecot never enforces it.
+      {{ 'mailboxes.quotasDisabledPrefix' | t }}<code>ENABLE_QUOTAS=0</code
+      >{{ 'mailboxes.quotasDisabledSuffix' | t }}
     </div>
   }
 
@@ -25,22 +25,24 @@
     <div class="card-body">
       <h2 class="h6 text-uppercase text-body-secondary mb-3">
         <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>
-        New mailbox
+        {{ 'mailboxes.newMailbox' | t }}
       </h2>
       <form class="row g-2" (submit)="onCreate(); $event.preventDefault()" novalidate>
         <div class="col-12 col-lg-4">
-          <label for="mb-email" class="form-label small mb-1">Email address</label>
+          <label for="mb-email" class="form-label small mb-1">{{
+            'mailboxes.emailAddress' | t
+          }}</label>
           <input
             id="mb-email"
             type="email"
             autocomplete="off"
-            placeholder="user@example.com"
+            [placeholder]="'mailboxes.emailPlaceholder' | t"
             class="form-control form-control-sm"
             [formField]="createForm.email"
           />
         </div>
         <div class="col-6 col-lg-3">
-          <label for="mb-pw" class="form-label small mb-1">Password</label>
+          <label for="mb-pw" class="form-label small mb-1">{{ 'common.password' | t }}</label>
           <input
             id="mb-pw"
             type="password"
@@ -56,7 +58,9 @@
           />
         </div>
         <div class="col-6 col-lg-3">
-          <label for="mb-pwc" class="form-label small mb-1">Confirm password</label>
+          <label for="mb-pwc" class="form-label small mb-1">{{
+            'common.confirmPassword' | t
+          }}</label>
           <input
             id="mb-pwc"
             type="password"
@@ -66,7 +70,7 @@
           />
         </div>
         <div class="col-6 col-lg-1">
-          <label for="mb-quota" class="form-label small mb-1">Quota</label>
+          <label for="mb-quota" class="form-label small mb-1">{{ 'mailboxes.quota' | t }}</label>
           <input
             id="mb-quota"
             type="text"
@@ -85,16 +89,16 @@
             @if (creating()) {
               <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
             }
-            Create
+            {{ 'common.create' | t }}
           </button>
         </div>
         @if (createError(); as msg) {
           <div class="col-12">
-            <div class="text-danger small">{{ msg }}</div>
+            <div class="text-danger small">{{ msg | t }}</div>
           </div>
         }
         <div class="col-12">
-          <div class="form-text">Quota (optional): e.g. 512M, 5G.</div>
+          <div class="form-text">{{ 'mailboxes.quotaHint' | t }}</div>
         </div>
       </form>
     </div>
@@ -104,36 +108,36 @@
   @if (loading()) {
     <div class="text-center text-body-secondary py-5">
       <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-      Loading mailboxes…
+      {{ 'mailboxes.loadingMailboxes' | t }}
     </div>
   } @else {
     <app-table-search
       class="mb-2"
-      label="Search mailboxes"
+      [label]="'mailboxes.searchMailboxes' | t"
       [(query)]="query"
       [shown]="visibleMailboxes().length"
       [total]="mailboxes().length"
     >
       <select
         class="form-select form-select-sm w-auto"
-        aria-label="Filter by domain"
+        [attr.aria-label]="'mailboxes.filterByDomain' | t"
         [value]="domainFilter()"
         (change)="onDomainFilter($event)"
       >
-        <option value="">All domains</option>
+        <option value="">{{ 'mailboxes.allDomains' | t }}</option>
         @for (domain of domains(); track domain) {
           <option [value]="domain">{{ domain }}</option>
         }
       </select>
       <select
         class="form-select form-select-sm w-auto"
-        aria-label="Filter by quota"
+        [attr.aria-label]="'mailboxes.filterByQuota' | t"
         [value]="quotaFilter()"
         (change)="onQuotaFilter($event)"
       >
-        <option value="all">Any quota</option>
-        <option value="limited">With a quota</option>
-        <option value="unlimited">Unlimited</option>
+        <option value="all">{{ 'mailboxes.anyQuota' | t }}</option>
+        <option value="limited">{{ 'mailboxes.withQuota' | t }}</option>
+        <option value="unlimited">{{ 'common.unlimited' | t }}</option>
       </select>
     </app-table-search>
     <div class="card shadow-sm">
@@ -142,15 +146,21 @@
           <thead>
             <tr>
               <th scope="col" [attr.aria-sort]="sort.aria('email')">
-                <app-sort-header [sort]="sort" column="email">Email</app-sort-header>
+                <app-sort-header [sort]="sort" column="email">{{
+                  'mailboxes.email' | t
+                }}</app-sort-header>
               </th>
               <th scope="col" class="d-none d-md-table-cell" [attr.aria-sort]="sort.aria('domain')">
-                <app-sort-header [sort]="sort" column="domain">Domain</app-sort-header>
+                <app-sort-header [sort]="sort" column="domain">{{
+                  'common.domain' | t
+                }}</app-sort-header>
               </th>
               <th scope="col" [attr.aria-sort]="sort.aria('quota')">
-                <app-sort-header [sort]="sort" column="quota">Quota</app-sort-header>
+                <app-sort-header [sort]="sort" column="quota">{{
+                  'mailboxes.quota' | t
+                }}</app-sort-header>
               </th>
-              <th scope="col" class="text-end">Actions</th>
+              <th scope="col" class="text-end">{{ 'common.actions' | t }}</th>
             </tr>
           </thead>
           <tbody>
@@ -162,7 +172,7 @@
                   @if (m.quota) {
                     <span class="badge text-bg-light">{{ m.quota }}</span>
                   } @else {
-                    <span class="text-body-secondary small">Unlimited</span>
+                    <span class="text-body-secondary small">{{ 'common.unlimited' | t }}</span>
                   }
                 </td>
                 <td class="text-end">
@@ -173,7 +183,7 @@
                     [class.active]="managingEmail() === m.email"
                   >
                     <i class="bi bi-sliders me-1" aria-hidden="true"></i>
-                    Manage
+                    {{ 'mailboxes.manage' | t }}
                   </button>
                   <button
                     type="button"
@@ -186,7 +196,7 @@
                     } @else {
                       <i class="bi bi-trash me-1" aria-hidden="true"></i>
                     }
-                    Delete
+                    {{ 'common.delete' | t }}
                   </button>
                 </td>
               </tr>
@@ -198,7 +208,7 @@
                       <div class="col-12 col-lg-6">
                         <h3 class="h6 text-uppercase text-body-secondary mb-2">
                           <i class="bi bi-key me-1" aria-hidden="true"></i>
-                          Reset password
+                          {{ 'mailboxes.resetPassword' | t }}
                         </h3>
                         <form
                           class="row g-2"
@@ -206,9 +216,9 @@
                           novalidate
                         >
                           <div class="col-12 col-sm-6">
-                            <label [attr.for]="'rpw-' + m.email" class="form-label small mb-1"
-                              >New password</label
-                            >
+                            <label [attr.for]="'rpw-' + m.email" class="form-label small mb-1">{{
+                              'common.newPassword' | t
+                            }}</label>
                             <input
                               [id]="'rpw-' + m.email"
                               type="password"
@@ -224,9 +234,9 @@
                             />
                           </div>
                           <div class="col-12 col-sm-6">
-                            <label [attr.for]="'rpwc-' + m.email" class="form-label small mb-1"
-                              >Confirm</label
-                            >
+                            <label [attr.for]="'rpwc-' + m.email" class="form-label small mb-1">{{
+                              'mailboxes.confirm' | t
+                            }}</label>
                             <input
                               [id]="'rpwc-' + m.email"
                               type="password"
@@ -247,10 +257,10 @@
                                   aria-hidden="true"
                                 ></span>
                               }
-                              Save password
+                              {{ 'mailboxes.savePassword' | t }}
                             </button>
                             @if (formError(); as msg) {
-                              <span class="text-danger small ms-2">{{ msg }}</span>
+                              <span class="text-danger small ms-2">{{ msg | t }}</span>
                             }
                           </div>
                         </form>
@@ -258,13 +268,13 @@
                         <!-- Quota -->
                         <h3 class="h6 text-uppercase text-body-secondary mb-2 mt-4">
                           <i class="bi bi-hdd me-1" aria-hidden="true"></i>
-                          Quota
+                          {{ 'mailboxes.quota' | t }}
                         </h3>
                         <div class="row g-2 align-items-end">
                           <div class="col-12 col-sm-6">
-                            <label [attr.for]="'q-' + m.email" class="form-label small mb-1"
-                              >Limit (empty = unlimited)</label
-                            >
+                            <label [attr.for]="'q-' + m.email" class="form-label small mb-1">{{
+                              'mailboxes.limitLabel' | t
+                            }}</label>
                             <input
                               [id]="'q-' + m.email"
                               type="text"
@@ -288,16 +298,16 @@
                                   aria-hidden="true"
                                 ></span>
                               }
-                              Save quota
+                              {{ 'mailboxes.saveQuota' | t }}
                             </button>
                           </div>
                           @if (quotaError(); as msg) {
                             <div class="col-12">
-                              <span class="text-danger small">{{ msg }}</span>
+                              <span class="text-danger small">{{ msg | t }}</span>
                             </div>
                           }
                           <div class="col-12">
-                            <div class="form-text">Units: K, M, G, T — e.g. 512M, 5G.</div>
+                            <div class="form-text">{{ 'mailboxes.quotaUnitsHint' | t }}</div>
                           </div>
                         </div>
                       </div>
@@ -306,7 +316,7 @@
                       <div class="col-12 col-lg-6">
                         <h3 class="h6 text-uppercase text-body-secondary mb-2">
                           <i class="bi bi-signpost-split me-1" aria-hidden="true"></i>
-                          Aliases
+                          {{ 'nav.aliases' | t }}
                         </h3>
                         @if (aliasesLoading()) {
                           <div class="text-body-secondary small py-2">
@@ -314,7 +324,7 @@
                               class="spinner-border spinner-border-sm me-1"
                               aria-hidden="true"
                             ></span>
-                            Loading aliases…
+                            {{ 'mailboxes.loadingAliases' | t }}
                           </div>
                         } @else {
                           <ul class="list-group list-group-flush mb-2">
@@ -350,7 +360,7 @@
                               <li
                                 class="list-group-item px-0 py-1 text-body-secondary small bg-transparent"
                               >
-                                No aliases.
+                                {{ 'mailboxes.noAliases' | t }}
                               </li>
                             }
                           </ul>
@@ -361,14 +371,14 @@
                           novalidate
                         >
                           <div class="col-12 col-sm-8">
-                            <label [attr.for]="'al-' + m.email" class="form-label small mb-1"
-                              >New alias address</label
-                            >
+                            <label [attr.for]="'al-' + m.email" class="form-label small mb-1">{{
+                              'mailboxes.newAliasAddress' | t
+                            }}</label>
                             <input
                               [id]="'al-' + m.email"
                               type="email"
                               autocomplete="off"
-                              placeholder="info@example.com"
+                              [placeholder]="'mailboxes.aliasPlaceholder' | t"
                               class="form-control form-control-sm"
                               [formField]="aliasForm.alias"
                             />
@@ -385,12 +395,12 @@
                                   aria-hidden="true"
                                 ></span>
                               }
-                              Add alias
+                              {{ 'mailboxes.addAlias' | t }}
                             </button>
                           </div>
                           @if (aliasError(); as msg) {
                             <div class="col-12">
-                              <span class="text-danger small">{{ msg }}</span>
+                              <span class="text-danger small">{{ msg | t }}</span>
                             </div>
                           }
                         </form>
@@ -400,11 +410,11 @@
                       <div class="col-12">
                         <h3 class="h6 text-uppercase text-body-secondary mb-2">
                           <i class="bi bi-filter me-1" aria-hidden="true"></i>
-                          Sieve filter
+                          {{ 'mailboxes.sieveFilter' | t }}
                         </h3>
                         <p class="form-text mt-0 mb-2">
-                          <code>{{ m.email }}.dovecot.sieve</code> — the account's personal filter,
-                          compiled when the mailserver starts. Saving an empty script removes it.
+                          <code>{{ m.email }}.dovecot.sieve</code>
+                          {{ 'mailboxes.sieveDescription' | t }}
                         </p>
                         @if (sieveLoading()) {
                           <div class="text-body-secondary small py-2">
@@ -412,14 +422,14 @@
                               class="spinner-border spinner-border-sm me-1"
                               aria-hidden="true"
                             ></span>
-                            Loading the filter…
+                            {{ 'mailboxes.loadingFilter' | t }}
                           </div>
                         } @else {
                           <textarea
                             class="form-control form-control-sm font-monospace"
                             rows="8"
                             spellcheck="false"
-                            [attr.aria-label]="'Sieve filter of ' + m.email"
+                            [attr.aria-label]="'mailboxes.sieveFilterOf' | t: { email: m.email }"
                             placeholder='require ["fileinto"];&#10;&#10;if header :contains "subject" "newsletter" {&#10;  fileinto "INBOX.News";&#10;}'
                             [value]="sieveContent()"
                             (input)="onSieveInput($event)"
@@ -438,7 +448,7 @@
                                     aria-hidden="true"
                                   ></span>
                                 }
-                                Remove filter
+                                {{ 'mailboxes.removeFilter' | t }}
                               </button>
                             }
                             <button
@@ -453,12 +463,12 @@
                                   aria-hidden="true"
                                 ></span>
                               }
-                              Save filter
+                              {{ 'mailboxes.saveFilter' | t }}
                             </button>
                           </div>
                         }
                         @if (sieveError(); as msg) {
-                          <span class="text-danger small">{{ msg }}</span>
+                          <span class="text-danger small">{{ msg | t }}</span>
                         }
                       </div>
                     </div>
@@ -468,7 +478,10 @@
             } @empty {
               <tr>
                 <td colspan="4" class="text-center text-body-secondary py-4">
-                  {{ mailboxes().length ? 'No mailbox matches.' : 'No mailboxes yet.' }}
+                  {{
+                    (mailboxes().length ? 'mailboxes.noMailboxMatches' : 'mailboxes.noMailboxes')
+                      | t
+                  }}
                 </td>
               </tr>
             }

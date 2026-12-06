@@ -2,7 +2,7 @@
   <div class="d-flex align-items-center justify-content-between mb-3">
     <h1 class="h4 mb-0">
       <i class="bi bi-shield-check text-primary me-2" aria-hidden="true"></i>
-      TLS certificate
+      {{ 'nav.tlsCertificate' | t }}
     </h1>
     <button
       type="button"
@@ -11,78 +11,79 @@
       [disabled]="loading()"
     >
       <i class="bi bi-arrow-clockwise me-1" [class.spin]="loading()" aria-hidden="true"></i>
-      Refresh
+      {{ 'common.refresh' | t }}
     </button>
   </div>
 
   <p class="text-body-secondary small">
-    The certificate Postfix serves, read from the path it actually uses.
+    {{ 'tls.intro' | t }}
   </p>
 
   @if (error(); as msg) {
-    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-danger py-2" role="alert">{{ msg | t }}</div>
   }
   @if (loading()) {
     <div class="text-center text-body-secondary py-5">
       <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-      Loading the certificate…
+      {{ 'tls.loading' | t }}
     </div>
   } @else if (certificate(); as cert) {
     @if (!cert.configured) {
       @if (cert.ssl_type === 'letsencrypt') {
         <div class="alert alert-warning" role="alert">
-          <code>SSL_TYPE</code> is set to <code>letsencrypt</code>, but Postfix found no certificate
-          to serve. Check that:
+          <code>SSL_TYPE</code> {{ 'tls.isSetTo' | t }} <code>letsencrypt</code
+          >{{ 'tls.noCertificate' | t }}
           <ul class="mb-0">
             <li>
-              the local <code>/etc/letsencrypt</code> folder is mounted into the container, with
-              certificates present under <code>/etc/letsencrypt/live/&lt;FQDN&gt;/</code> (<code
-                >fullchain.pem</code
-              >
-              and <code>privkey.pem</code>), or
+              {{ 'tls.mountLocal' | t }} <code>/etc/letsencrypt</code> {{ 'tls.mountFolder' | t }}
+              <code>/etc/letsencrypt/live/&lt;FQDN&gt;/</code> (<code>fullchain.pem</code>
+              {{ 'common.and' | t }} <code>privkey.pem</code>){{ 'tls.mountOr' | t }}
             </li>
             <li>
-              when using Traefik, its <code>acme.json</code> file is mounted at
-              <code>/etc/letsencrypt/acme.json</code>, and at least one router/service actually
-              requests a certificate for the mail hostname (Traefik only issues certificates it is
-              asked for).
+              {{ 'tls.traefik1' | t }} <code>acme.json</code> {{ 'tls.traefik2' | t }}
+              <code>/etc/letsencrypt/acme.json</code>{{ 'tls.traefik3' | t }}
             </li>
           </ul>
         </div>
       } @else {
         <div class="alert alert-warning" role="alert">
-          No TLS certificate is configured: the mailserver started with
-          <code>SSL_TYPE</code> empty, so mail is exchanged in clear text. Set
-          <code>SSL_TYPE</code> on the container to enable TLS.
+          {{ 'tls.noTls' | t }}
+          <code>SSL_TYPE</code> {{ 'tls.noTls2' | t }} <code>SSL_TYPE</code> {{ 'tls.noTls3' | t }}
         </div>
       }
     } @else {
       <div class="card shadow-sm">
         <div class="card-body">
           <dl class="row mb-0">
-            <dt class="col-12 col-sm-3 text-body-secondary fw-normal">Expires</dt>
+            <dt class="col-12 col-sm-3 text-body-secondary fw-normal">
+              {{ 'common.expires' | t }}
+            </dt>
             <dd class="col-12 col-sm-9">
               <span class="badge" [class]="expiryClass()">
                 @if (cert.days_remaining !== null && cert.days_remaining < 0) {
-                  Expired
+                  {{ 'common.expired' | t }}
                 } @else {
-                  {{ cert.days_remaining }} days left
+                  {{ 'tls.daysLeft' | t: { days: cert.days_remaining ?? '' } }}
                 }
               </span>
               <span class="font-monospace ms-2">{{ cert.not_after }}</span>
             </dd>
-            <dt class="col-12 col-sm-3 text-body-secondary fw-normal">Provisioning</dt>
-            <dd class="col-12 col-sm-9 font-monospace">{{ cert.ssl_type || 'unknown' }}</dd>
-            <dt class="col-12 col-sm-3 text-body-secondary fw-normal">Subject</dt>
+            <dt class="col-12 col-sm-3 text-body-secondary fw-normal">
+              {{ 'tls.provisioning' | t }}
+            </dt>
+            <dd class="col-12 col-sm-9 font-monospace">
+              {{ cert.ssl_type || ('tls.unknown' | t) }}
+            </dd>
+            <dt class="col-12 col-sm-3 text-body-secondary fw-normal">{{ 'tls.subject' | t }}</dt>
             <dd class="col-12 col-sm-9 font-monospace">{{ cert.subject }}</dd>
-            <dt class="col-12 col-sm-3 text-body-secondary fw-normal">Issuer</dt>
+            <dt class="col-12 col-sm-3 text-body-secondary fw-normal">{{ 'tls.issuer' | t }}</dt>
             <dd class="col-12 col-sm-9 font-monospace">{{ cert.issuer }}</dd>
-            <dt class="col-12 col-sm-3 text-body-secondary fw-normal">Valid from</dt>
+            <dt class="col-12 col-sm-3 text-body-secondary fw-normal">{{ 'tls.validFrom' | t }}</dt>
             <dd class="col-12 col-sm-9 font-monospace">{{ cert.not_before }}</dd>
-            <dt class="col-12 col-sm-3 text-body-secondary fw-normal">Domains</dt>
+            <dt class="col-12 col-sm-3 text-body-secondary fw-normal">{{ 'tls.domains' | t }}</dt>
             <dd class="col-12 col-sm-9 mb-0">
               @if (cert.domains.length === 0) {
-                <span class="text-body-secondary">None listed.</span>
+                <span class="text-body-secondary">{{ 'tls.noneListed' | t }}</span>
               } @else {
                 @for (domain of cert.domains; track domain) {
                   <span class="badge text-bg-light me-1 font-monospace">{{ domain }}</span>

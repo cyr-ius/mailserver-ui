@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 
+import { Message, msg, serverDetail } from '../../core/i18n/i18n.service';
 import { Role, User } from '../../core/auth.models';
 import { GroupWithMembers } from '../../core/group.models';
 import { GroupsService } from '../../core/groups.service';
@@ -19,11 +20,11 @@ export function roleBadge(role: Role): string {
 }
 
 /** Surfaces the API `detail` when there is one, otherwise a caller-supplied fallback. */
-export function apiErrorFor(err: unknown, fallback: string): string {
+export function apiErrorFor(err: unknown, fallback: Message): Message {
   if (err instanceof HttpErrorResponse) {
     const detail: unknown = err.error?.detail;
     if (typeof detail === 'string' && detail) {
-      return detail;
+      return serverDetail(detail);
     }
   }
   return fallback;
@@ -42,8 +43,8 @@ export class UsersPageStore {
   readonly users = signal<User[]>([]);
   readonly groups = signal<GroupWithMembers[]>([]);
   readonly loading = signal(true);
-  readonly loadError = signal<string | null>(null);
-  readonly successMessage = signal<string | null>(null);
+  readonly loadError = signal<Message | null>(null);
+  readonly successMessage = signal<Message | null>(null);
 
   async loadUsers(): Promise<void> {
     this.loading.set(true);
@@ -51,7 +52,7 @@ export class UsersPageStore {
     try {
       this.users.set(await this.usersService.list());
     } catch {
-      this.loadError.set('Unable to load users.');
+      this.loadError.set(msg('users.loadUsersFailed'));
     } finally {
       this.loading.set(false);
     }
@@ -61,7 +62,7 @@ export class UsersPageStore {
     try {
       this.groups.set(await this.groupsService.list());
     } catch {
-      this.loadError.set('Unable to load groups.');
+      this.loadError.set(msg('users.loadGroupsFailed'));
     }
   }
 

@@ -3,45 +3,49 @@
     <div class="d-flex justify-content-end">
       <button type="button" class="btn btn-sm btn-primary" (click)="startCreateGroup()">
         <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
-        Create Group
+        {{ 'users.createGroup' | t }}
       </button>
     </div>
   } @else {
     <div class="card shadow-sm mb-3">
       <div class="card-body">
         <h5 class="card-title">
-          {{ editedGroupId() === null ? 'Create New Group' : 'Edit Group' }}
+          {{ (editedGroupId() === null ? 'users.createNewGroup' : 'users.editGroup') | t }}
         </h5>
         <form class="row g-3" (submit)="submitGroup(); $event.preventDefault()" novalidate>
           <div class="col-12 col-md-4">
-            <label for="groupName" class="form-label small mb-1">Group name *</label>
+            <label for="groupName" class="form-label small mb-1">{{ 'users.groupName' | t }}</label>
             <input
               #groupNameInput
               id="groupName"
               type="text"
               class="form-control form-control-sm"
-              placeholder="e.g., Sales Team"
+              [placeholder]="'users.eGSalesTeam' | t"
               [formField]="groupForm.name"
             />
           </div>
           <div class="col-12 col-md-5">
-            <label for="groupDesc" class="form-label small mb-1">Description</label>
+            <label for="groupDesc" class="form-label small mb-1">{{
+              'users.description' | t
+            }}</label>
             <input
               id="groupDesc"
               type="text"
               class="form-control form-control-sm"
-              placeholder="Optional description"
+              [placeholder]="'users.optionalDescription' | t"
               [formField]="groupForm.description"
             />
           </div>
           <div class="col-12 col-md-3">
-            <label for="groupRole" class="form-label small mb-1">Granted role</label>
+            <label for="groupRole" class="form-label small mb-1">{{
+              'users.grantedRole' | t
+            }}</label>
             <select id="groupRole" class="form-select form-select-sm" [formField]="groupForm.role">
               @for (role of roleOptions; track role) {
-                <option [value]="role">{{ roleLabel(role) }}</option>
+                <option [value]="role">{{ roleLabel(role) | t }}</option>
               }
             </select>
-            <div class="form-text">Every member gets at least this role.</div>
+            <div class="form-text">{{ 'users.everyMemberGetsAtLeast' | t }}</div>
           </div>
           <div class="col-12 d-flex justify-content-end gap-2">
             <button
@@ -49,7 +53,7 @@
               class="btn btn-sm btn-outline-secondary"
               (click)="closeGroupForm()"
             >
-              Cancel
+              {{ 'common.cancel' | t }}
             </button>
             <button
               type="submit"
@@ -59,12 +63,12 @@
               @if (savingGroup()) {
                 <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
               }
-              {{ editedGroupId() === null ? 'Create' : 'Save' }}
+              {{ (editedGroupId() === null ? 'common.create' : 'common.save') | t }}
             </button>
           </div>
           @if (groupFormError(); as msg) {
             <div class="col-12">
-              <div class="text-danger small">{{ msg }}</div>
+              <div class="text-danger small">{{ msg | t }}</div>
             </div>
           }
         </form>
@@ -75,20 +79,20 @@
 
 <app-table-search
   class="mb-2"
-  label="Search groups"
+  [label]="'users.searchGroups' | t"
   [(query)]="groupQuery"
   [shown]="visibleGroups().length"
   [total]="groups().length"
 >
   <select
     class="form-select form-select-sm w-auto"
-    aria-label="Filter by granted role"
+    [attr.aria-label]="'users.filterByGrantedRole' | t"
     [value]="groupRoleFilter()"
     (change)="onGroupRoleFilter($event)"
   >
-    <option value="">All roles</option>
+    <option value="">{{ 'common.allRoles' | t }}</option>
     @for (role of roleOptions; track role) {
-      <option [value]="role">{{ roleLabel(role) }}</option>
+      <option [value]="role">{{ roleLabel(role) | t }}</option>
     }
   </select>
 </app-table-search>
@@ -99,18 +103,26 @@
       <thead>
         <tr>
           <th scope="col" [attr.aria-sort]="groupSort.aria('name')">
-            <app-sort-header [sort]="groupSort" column="name">Group Name</app-sort-header>
+            <app-sort-header [sort]="groupSort" column="name">{{
+              'users.groupNameColumn' | t
+            }}</app-sort-header>
           </th>
           <th scope="col" [attr.aria-sort]="groupSort.aria('description')">
-            <app-sort-header [sort]="groupSort" column="description"> Description </app-sort-header>
+            <app-sort-header [sort]="groupSort" column="description">
+              {{ 'users.description' | t }}
+            </app-sort-header>
           </th>
           <th scope="col" [attr.aria-sort]="groupSort.aria('role')">
-            <app-sort-header [sort]="groupSort" column="role">Granted role</app-sort-header>
+            <app-sort-header [sort]="groupSort" column="role">{{
+              'users.grantedRole' | t
+            }}</app-sort-header>
           </th>
           <th scope="col" class="text-center" [attr.aria-sort]="groupSort.aria('members')">
-            <app-sort-header [sort]="groupSort" column="members">Members</app-sort-header>
+            <app-sort-header [sort]="groupSort" column="members">{{
+              'users.members' | t
+            }}</app-sort-header>
           </th>
-          <th scope="col" class="text-end">Actions</th>
+          <th scope="col" class="text-end">{{ 'common.actions' | t }}</th>
         </tr>
       </thead>
       <tbody>
@@ -119,7 +131,7 @@
             <td class="fw-medium">{{ g.name }}</td>
             <td class="text-body-secondary">{{ g.description || '—' }}</td>
             <td>
-              <span class="badge" [class]="roleBadge(g.role)">{{ roleLabel(g.role) }}</span>
+              <span class="badge" [class]="roleBadge(g.role)">{{ roleLabel(g.role) | t }}</span>
             </td>
             <td class="text-center">
               <span class="badge text-bg-info">{{ g.member_count }}</span>
@@ -131,7 +143,7 @@
                 (click)="startEditGroup(g)"
               >
                 <i class="bi bi-pencil me-1" aria-hidden="true"></i>
-                Edit
+                {{ 'common.edit' | t }}
               </button>
               <button
                 type="button"
@@ -139,7 +151,7 @@
                 (click)="startEditingGroup(g.id)"
               >
                 <i class="bi bi-person-plus me-1" aria-hidden="true"></i>
-                Manage Members
+                {{ 'users.manageMembers' | t }}
               </button>
               <button
                 type="button"
@@ -148,7 +160,7 @@
                 [disabled]="saving()"
               >
                 <i class="bi bi-trash me-1" aria-hidden="true"></i>
-                Delete
+                {{ 'common.delete' | t }}
               </button>
             </td>
           </tr>
@@ -156,22 +168,22 @@
             <tr class="table-active">
               <td colspan="5">
                 <div class="py-3">
-                  <h6 class="mb-3">Manage members of {{ g.name }}</h6>
+                  <h6 class="mb-3">{{ 'users.manageMembersOf' | t: { name: g.name } }}</h6>
 
                   @if (membersError(); as msg) {
-                    <div class="alert alert-danger py-2 small" role="alert">{{ msg }}</div>
+                    <div class="alert alert-danger py-2 small" role="alert">{{ msg | t }}</div>
                   }
 
-                  <div class="form-label small">Add members</div>
+                  <div class="form-label small">{{ 'users.addMembers' | t }}</div>
                   <div class="row g-2 align-items-start">
                     <div class="col-12 col-lg-8">
                       <app-user-multi-select
                         [users]="assignableUsers()"
                         [(selectedIds)]="selectedUserIds"
                         [disabled]="addingMembers()"
-                        placeholder="Search a user by name…"
-                        emptyLabel="Every user is already a member"
-                        [ariaLabel]="'Search and select users to add to ' + g.name"
+                        [placeholder]="'users.searchAUserByName' | t"
+                        [emptyLabel]="'users.everyUserAlreadyMember' | t"
+                        [ariaLabel]="'users.searchSelectUsersToAdd' | t: { name: g.name }"
                       />
                     </div>
                     <div class="col-12 col-lg-4 d-flex gap-2">
@@ -187,14 +199,17 @@
                             aria-hidden="true"
                           ></span>
                         }
-                        Add {{ selectedUserIds().length || '' }} selected
+                        {{
+                          'users.addSelected'
+                            | t: { selectedUserIds: selectedUserIds().length || '' }
+                        }}
                       </button>
                       <button
                         type="button"
                         class="btn btn-sm btn-outline-secondary"
                         (click)="cancelEditingGroup()"
                       >
-                        Close
+                        {{ 'common.close' | t }}
                       </button>
                     </div>
                   </div>
@@ -202,12 +217,12 @@
                   <hr class="my-3" />
 
                   <h6 class="small text-body-secondary text-uppercase mb-2">
-                    Current members ({{ groupMembers().length }})
+                    {{ 'users.currentMembers' | t: { groupMembers: groupMembers().length } }}
                   </h6>
                   @if (loadingMembers()) {
                     <div class="text-body-secondary small">
                       <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                      Loading members…
+                      {{ 'users.loadingMembers' | t }}
                     </div>
                   } @else {
                     <div class="d-flex flex-wrap gap-2">
@@ -219,13 +234,17 @@
                           <button
                             type="button"
                             class="btn-close btn-close-white"
-                            [attr.aria-label]="'Remove ' + m.username + ' from ' + g.name"
+                            [attr.aria-label]="
+                              'users.removeFromGroup' | t: { username: m.username, name: g.name }
+                            "
                             [disabled]="removingMemberId() !== null"
                             (click)="removeMember(m)"
                           ></button>
                         </span>
                       } @empty {
-                        <span class="text-body-secondary small">This group has no member yet.</span>
+                        <span class="text-body-secondary small">{{
+                          'users.thisGroupHasNoMember' | t
+                        }}</span>
                       }
                     </div>
                   }
@@ -236,7 +255,7 @@
         } @empty {
           <tr>
             <td colspan="5" class="text-center text-body-secondary py-4">
-              {{ groups().length ? 'No group matches.' : 'No groups found.' }}
+              {{ (groups().length ? 'users.noGroupMatches' : 'users.noGroupsFound') | t }}
             </td>
           </tr>
         }

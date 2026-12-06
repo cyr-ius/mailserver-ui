@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 
@@ -13,7 +12,15 @@ import { Role, User, roleLabel } from '../../core/auth.models';
 import { SortHeader } from '../../shared/sort-header/sort-header';
 import { TableSearch } from '../../shared/table-search/table-search';
 import { TableSort, compareDates, compareText, matchesQuery } from '../../shared/table-sort';
-import { I18nService } from '../../core/i18n/i18n.service';
+import {
+  I18nService,
+  Message,
+  fieldMessage,
+  msg,
+  serverDetail,
+} from '../../core/i18n/i18n.service';
+import { MessageKey } from '../../core/i18n/messages';
+import { LocalDatePipe, TranslatePipe } from '../../core/i18n/translate.pipe';
 
 type PatColumn = 'name' | 'created' | 'expires' | 'last_used';
 
@@ -37,11 +44,11 @@ function comparePats(column: PatColumn, a: Pat, b: Pat): number {
 }
 
 /** Lifetimes offered when issuing a token; `null` never expires. */
-const EXPIRY_OPTIONS: readonly { readonly label: string; readonly days: number | null }[] = [
-  { label: '30 days', days: 30 },
-  { label: '90 days', days: 90 },
-  { label: '1 year', days: 365 },
-  { label: 'Never', days: null },
+const EXPIRY_OPTIONS: readonly { readonly label: MessageKey; readonly days: number | null }[] = [
+  { label: 'profile.expiry30', days: 30 },
+  { label: 'profile.expiry90', days: 90 },
+  { label: 'profile.expiry365', days: 365 },
+  { label: 'profile.expiryNever', days: null },
 ];
 
 /** Bootstrap contextual colour per role, most privileged first in the UI. */
@@ -54,7 +61,7 @@ const ROLE_BADGE: Record<Role, string> = {
 /** Self-service page: account details and password rotation for the current user. */
 @Component({
   selector: 'app-profile',
-  imports: [PasswordPolicy, FormField, DatePipe, SortHeader, TableSearch],
+  imports: [TranslatePipe, PasswordPolicy, FormField, LocalDatePipe, SortHeader, TableSearch],
   templateUrl: './profile.html',
   styleUrl: './profile.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,11 +79,11 @@ export class Profile {
 
   protected readonly profile = signal<User | null>(null);
   protected readonly loading = signal(true);
-  protected readonly loadError = signal<string | null>(null);
+  protected readonly loadError = signal<Message | null>(null);
 
   protected readonly saving = signal(false);
-  protected readonly formError = signal<string | null>(null);
-  protected readonly successMessage = signal<string | null>(null);
+  protected readonly formError = signal<Message | null>(null);
+  protected readonly successMessage = signal<Message | null>(null);
 
   protected readonly roleLabel = roleLabel;
 
@@ -85,9 +92,9 @@ export class Profile {
 
   protected readonly model = signal({ current: '', password: '', confirm: '' });
   protected readonly passwordForm = form(this.model, path => {
-    required(path.current, { message: 'Your current password is required' });
-    required(path.password, { message: 'A new password is required' });
-    required(path.confirm, { message: 'Please confirm the new password' });
+    required(path.current, fieldMessage('profile.currentRequired'));
+    required(path.password, fieldMessage('profile.newRequired'));
+    required(path.confirm, fieldMessage('profile.confirmRequired'));
   });
 
   // ── Personal access tokens ─────────────────────────────────────────────────
@@ -113,11 +120,11 @@ export class Profile {
     return this.patSort.apply(rows, comparePats);
   });
   protected readonly loadingPats = signal(true);
-  protected readonly patsError = signal<string | null>(null);
+  protected readonly patsError = signal<Message | null>(null);
 
   protected readonly showPatForm = signal(false);
   protected readonly creatingPat = signal(false);
-  protected readonly patFormError = signal<string | null>(null);
+  protected readonly patFormError = signal<Message | null>(null);
   protected readonly revokingPatId = signal<number | null>(null);
   protected readonly expiresInDays = signal<number | null>(EXPIRY_OPTIONS[0].days);
 
@@ -128,7 +135,7 @@ export class Profile {
 
   protected readonly patModel = signal({ name: '' });
   protected readonly patForm = form(this.patModel, path => {
-    required(path.name, { message: 'A name is required' });
+    required(path.name, fieldMessage('profile.nameRequired'));
   });
 
   constructor() {
@@ -171,7 +178,7 @@ export class Profile {
     submit(this.patForm, async () => {
       const name = this.patModel().name.trim();
       if (!name) {
-        this.patFormError.set('A name is required.');
+        this.patFormError.set(msg('profile.nameRequired'));
         return;
       }
       this.creatingPat.set(true);
@@ -183,7 +190,7 @@ export class Profile {
         this.patModel.set({ name: '' });
         await this.loadPats();
       } catch (err) {
-        this.patFormError.set(this.apiErrorFor(err, 'Unable to create the token.'));
+        this.patFormError.set(this.apiErrorFor(err, msg('profile.createFailed')));
       } finally {
         this.creatingPat.set(false);
       }
@@ -191,7 +198,7 @@ export class Profile {
   }
 
   protected async revokePat(pat: Pat): Promise<void> {
-    if (!confirm(`Revoke the token "${pat.name}"? Calls using it will stop working.`)) {
+    if (!confirm(this.i18n.translate('profile.confirmRevoke', { name: pat.name }))) {
       return;
     }
     this.patsError.set(null);
@@ -203,7 +210,7 @@ export class Profile {
       }
       await this.loadPats();
     } catch (err) {
-      this.patsError.set(this.apiErrorFor(err, `Unable to revoke "${pat.name}".`));
+      this.patsError.set(this.apiErrorFor(err, msg('profile.revokeFailed', { name: pat.name })));
     } finally {
       this.revokingPatId.set(null);
     }
@@ -219,7 +226,7 @@ export class Profile {
       await navigator.clipboard.writeText(secret);
       this.copiedSecret.set(true);
     } catch {
-      this.patsError.set('Unable to copy the token. Select it and copy it manually.');
+      this.patsError.set(msg('profile.copyFailed'));
     }
   }
 
@@ -233,7 +240,7 @@ export class Profile {
     try {
       this.pats.set(await this.patsService.list());
     } catch {
-      this.patsError.set('Unable to load your access tokens.');
+      this.patsError.set(msg('profile.patLoadFailed'));
     } finally {
       this.loadingPats.set(false);
     }
@@ -249,7 +256,7 @@ export class Profile {
     try {
       this.profile.set(await this.usersService.me());
     } catch {
-      this.loadError.set('Unable to load your profile.');
+      this.loadError.set(msg('profile.loadFailed'));
     } finally {
       this.loading.set(false);
     }
@@ -262,11 +269,11 @@ export class Profile {
       const { current, password, confirm } = this.model();
       const policyError = passwordPolicyError(password);
       if (policyError) {
-        this.formError.set(this.i18n.translate(policyError));
+        this.formError.set(policyError);
         return;
       }
       if (password !== confirm) {
-        this.formError.set('Passwords do not match.');
+        this.formError.set(msg('profile.passwordsMismatch'));
         return;
       }
       this.saving.set(true);
@@ -274,7 +281,7 @@ export class Profile {
         await this.usersService.changeOwnPassword(current, password);
         // Clears the forced change, which unlocks the rest of the application.
         await this.auth.refreshSession();
-        this.successMessage.set('Your password has been updated.');
+        this.successMessage.set(msg('profile.passwordUpdated'));
         this.model.set({ current: '', password: '', confirm: '' });
       } catch (err) {
         this.formError.set(this.messageFor(err));
@@ -284,25 +291,25 @@ export class Profile {
     });
   }
 
-  private messageFor(err: unknown): string {
+  private messageFor(err: unknown): Message {
     if (err instanceof HttpErrorResponse) {
       const detail: unknown = err.error?.detail;
       if (typeof detail === 'string' && detail) {
-        return detail;
+        return serverDetail(detail);
       }
       if (err.status === 422) {
-        return 'The password does not meet the password policy.';
+        return msg('profile.policyFailed');
       }
     }
-    return 'Unable to update the password. Please try again.';
+    return msg('profile.updateFailed');
   }
 
   /** Surfaces the API `detail` when there is one, otherwise a caller-supplied fallback. */
-  private apiErrorFor(err: unknown, fallback: string): string {
+  private apiErrorFor(err: unknown, fallback: Message): Message {
     if (err instanceof HttpErrorResponse) {
       const detail: unknown = err.error?.detail;
       if (typeof detail === 'string' && detail) {
-        return detail;
+        return serverDetail(detail);
       }
     }
     return fallback;

@@ -31,6 +31,7 @@ import { EnvironmentCard } from './environment-card/environment-card';
 import { MailActivityCard } from './mail-activity-card/mail-activity-card';
 import { ServicesCard } from './services-card/services-card';
 import { Tile } from './tile';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 /** How many mailboxes the storage breakdown lists. */
 const TOP_MAILBOXES = 5;
@@ -47,7 +48,7 @@ interface AccountsOverview {
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, ServicesCard, MailActivityCard, EnvironmentCard],
+  imports: [RouterLink, ServicesCard, MailActivityCard, EnvironmentCard, TranslatePipe],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -7,24 +7,25 @@
   </div>
 
   <p class="text-body-secondary small">
-    Dovecot master accounts can log in to any mailbox for administration or migration
-    (<code>dovecot-masters.cf</code>).
+    {{ 'dovecot.intro' | t }} (<code>dovecot-masters.cf</code>).
   </p>
 
   @if (success(); as msg) {
-    <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-success py-2" role="alert">{{ msg | t }}</div>
   }
   @if (error(); as msg) {
-    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-danger py-2" role="alert">{{ msg | t }}</div>
   }
 
   <div class="card shadow-sm mb-4">
     <div class="card-body">
-      <h2 class="h6 text-uppercase text-body-secondary mb-3">Add a master account</h2>
+      <h2 class="h6 text-uppercase text-body-secondary mb-3">
+        {{ 'dovecot.addAMasterAccount' | t }}
+      </h2>
       <form (submit)="onCreateMaster(); $event.preventDefault()" novalidate>
         <div class="row g-3">
           <div class="col-12 col-lg-5">
-            <label for="master-name" class="form-label small mb-1">Name</label>
+            <label for="master-name" class="form-label small mb-1">{{ 'common.name' | t }}</label>
             <input
               id="master-name"
               type="text"
@@ -33,10 +34,12 @@
               placeholder="admin"
               [formField]="masterForm.name"
             />
-            <div class="form-text">A bare name without <code>&#64;</code>.</div>
+            <div class="form-text">{{ 'dovecot.aBareNameWithout' | t }} <code>&#64;</code>.</div>
           </div>
           <div class="col-12 col-lg-4">
-            <label for="master-password" class="form-label small mb-1">Password</label>
+            <label for="master-password" class="form-label small mb-1">{{
+              'common.password' | t
+            }}</label>
             <input
               id="master-password"
               type="password"
@@ -57,7 +60,7 @@
               @if (creatingMaster()) {
                 <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
               }
-              Add
+              {{ 'common.add' | t }}
             </button>
           </div>
         </div>
@@ -68,14 +71,16 @@
   @if (loading()) {
     <div class="text-center text-body-secondary py-5">
       <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-      Loading master accounts…
+      {{ 'dovecot.loadingMasterAccounts' | t }}
     </div>
   } @else if (masters().length === 0) {
-    <div class="text-center text-body-secondary py-4">No Dovecot master account.</div>
+    <div class="text-center text-body-secondary py-4">
+      {{ 'dovecot.noDovecotMasterAccount' | t }}
+    </div>
   } @else {
     <app-table-search
       class="mb-2"
-      label="Search master accounts"
+      [label]="'dovecot.searchMasterAccounts' | t"
       [(query)]="masterQuery"
       [shown]="visibleMasters().length"
       [total]="masters().length"
@@ -85,9 +90,11 @@
         <thead>
           <tr>
             <th scope="col" [attr.aria-sort]="masterSort.aria('name')">
-              <app-sort-header [sort]="masterSort" column="name">Name</app-sort-header>
+              <app-sort-header [sort]="masterSort" column="name">{{
+                'common.name' | t
+              }}</app-sort-header>
             </th>
-            <th scope="col" class="text-end">Actions</th>
+            <th scope="col" class="text-end">{{ 'common.actions' | t }}</th>
           </tr>
         </thead>
         <tbody>
@@ -112,7 +119,7 @@
           } @empty {
             <tr>
               <td colspan="2" class="text-center text-body-secondary py-4">
-                No master account matches.
+                {{ 'dovecot.noMasterAccountMatches' | t }}
               </td>
             </tr>
           }
@@ -123,17 +130,19 @@
 
   <div class="card shadow-sm mt-4">
     <div class="card-body">
-      <h2 class="h6 text-uppercase text-body-secondary mb-3">Configuration override</h2>
+      <h2 class="h6 text-uppercase text-body-secondary mb-3">
+        {{ 'dovecot.configurationOverride' | t }}
+      </h2>
       <p class="text-body-secondary small">
-        The contents of <code>dovecot.cf</code>, copied verbatim to
-        <code>/etc/dovecot/local.conf</code> when the mailserver starts. Nothing is validated here:
-        a syntax error will only surface on restart, and may prevent Dovecot from starting.
+        {{ 'dovecot.overrideIntro' | t }} <code>dovecot.cf</code>,
+        {{ 'dovecot.overrideCopied' | t }} <code>/etc/dovecot/local.conf</code>
+        {{ 'dovecot.overrideEnd' | t }}
       </p>
       <textarea
         class="form-control font-monospace"
         rows="10"
         spellcheck="false"
-        aria-label="Dovecot configuration override"
+        [attr.aria-label]="'dovecot.dovecotConfigurationOverride' | t"
         placeholder="mail_max_userip_connections = 100"
         [value]="config()"
         (input)="onConfig($event)"
@@ -148,7 +157,7 @@
           @if (savingConfig()) {
             <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
           }
-          Save configuration
+          {{ 'common.saveConfiguration' | t }}
         </button>
       </div>
     </div>

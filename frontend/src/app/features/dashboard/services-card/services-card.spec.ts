@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { serverDetail } from '../../../core/i18n/i18n.service';
 import { ServiceStatus } from '../../../core/mailserver.models';
 import { ServicesCard } from './services-card';
 
@@ -35,7 +36,11 @@ describe('ServicesCard', () => {
 
   it('shows the error of a tile that could not load', async () => {
     const fixture = TestBed.createComponent(ServicesCard);
-    fixture.componentRef.setInput('tile', { loading: false, error: 'Unreachable', data: null });
+    fixture.componentRef.setInput('tile', {
+      loading: false,
+      error: serverDetail('Unreachable'),
+      data: null,
+    });
     await fixture.whenStable();
 
     expect(fixture.nativeElement.querySelector('.text-danger')?.textContent).toContain(

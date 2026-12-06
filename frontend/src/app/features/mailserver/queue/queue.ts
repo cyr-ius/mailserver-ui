@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
+import { I18nService, Message, msg } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { MailserverService } from '../../../core/mailserver.service';
 import { QueueMessage } from '../../../core/mailserver.models';
 import { mailserverErrorMessage } from '../mailserver.utils';
@@ -28,19 +30,20 @@ function compareMessages(column: QueueColumn, a: QueueMessage, b: QueueMessage):
 /** Messages Postfix has accepted but not yet delivered. */
 @Component({
   selector: 'app-mailserver-queue',
-  imports: [SortHeader, TableSearch],
+  imports: [SortHeader, TableSearch, TranslatePipe],
   templateUrl: './queue.html',
   styleUrl: './queue.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Queue {
   private readonly mailserver = inject(MailserverService);
+  private readonly i18n = inject(I18nService);
 
   protected readonly queue = signal<QueueMessage[]>([]);
   protected readonly counts = signal<Record<string, number>>({});
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
+  protected readonly error = signal<Message | null>(null);
+  protected readonly success = signal<Message | null>(null);
   protected readonly flushing = signal(false);
   protected readonly deletingQueueId = signal<string | null>(null);
 
@@ -99,7 +102,7 @@ export class Queue {
     this.flushing.set(true);
     try {
       await this.mailserver.flushQueue();
-      this.success.set('Delivery attempted for every deferred message.');
+      this.success.set(msg('queue.flushed'));
       await this.load();
     } catch (err) {
       this.error.set(mailserverErrorMessage(err));
@@ -109,7 +112,7 @@ export class Queue {
   }
 
   protected async onDelete(message: QueueMessage): Promise<void> {
-    if (!confirm(`Delete the queued message ${message.queue_id}? This cannot be undone.`)) {
+    if (!confirm(this.i18n.translate('queue.confirmDelete', { id: message.queue_id }))) {
       return;
     }
     this.error.set(null);
@@ -117,7 +120,7 @@ export class Queue {
     this.deletingQueueId.set(message.queue_id);
     try {
       await this.mailserver.deleteQueuedMessage(message.queue_id);
-      this.success.set(`Message ${message.queue_id} deleted.`);
+      this.success.set(msg('queue.deleted', { id: message.queue_id }));
       await this.load();
     } catch (err) {
       this.error.set(mailserverErrorMessage(err));
@@ -127,7 +130,7 @@ export class Queue {
   }
 
   protected async onDeleteAll(): Promise<void> {
-    if (!confirm('Delete every message in the queue? This cannot be undone.')) {
+    if (!confirm(this.i18n.translate('queue.confirmDeleteAll'))) {
       return;
     }
     this.error.set(null);
@@ -135,7 +138,7 @@ export class Queue {
     this.flushing.set(true);
     try {
       await this.mailserver.deleteAllQueued();
-      this.success.set('The queue was emptied.');
+      this.success.set(msg('queue.emptied'));
       await this.load();
     } catch (err) {
       this.error.set(mailserverErrorMessage(err));

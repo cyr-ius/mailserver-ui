@@ -10,6 +10,8 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
 import { AuthService } from '../../core/auth.service';
+import { Message, msg } from '../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 /** Body of `/api/health`. */
 interface HealthResponse {
@@ -27,7 +29,7 @@ interface GitHubRelease {
 
 @Component({
   selector: 'app-about',
-  imports: [],
+  imports: [TranslatePipe],
   templateUrl: './about.html',
   styleUrl: './about.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,7 +45,7 @@ export class About implements OnInit {
 
   protected readonly appVersion = signal('Development');
   protected readonly checkingUpdate = signal(false);
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal<Message | null>(null);
   protected readonly latestRelease = signal<GitHubRelease | null>(null);
 
   protected readonly repo = signal('cyr-ius/mailserver-ui');
@@ -86,7 +88,7 @@ export class About implements OnInit {
       const data = (await resp.json()) as GitHubRelease;
       this.latestRelease.set(data);
     } catch (err) {
-      this.error.set('Unable to check latest release on GitHub.');
+      this.error.set(msg('about.updateCheckFailed'));
     } finally {
       this.checkingUpdate.set(false);
     }

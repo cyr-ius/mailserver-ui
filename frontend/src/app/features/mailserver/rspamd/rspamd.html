@@ -2,50 +2,48 @@
   <div class="d-flex align-items-center justify-content-between mb-3">
     <h1 class="h4 mb-0">
       <i class="bi bi-funnel text-primary me-2" aria-hidden="true"></i>
-      Rspamd overrides
+      {{ 'rspamd.rspamdOverrides' | t }}
     </h1>
   </div>
 
   <p class="text-body-secondary small">
-    Simple <code>option = value</code> overrides, stored in
-    <code>rspamd/custom-commands.conf</code> and applied to
-    <code>/etc/rspamd/override.d/</code> when the mailserver starts: restart the container to apply
-    a change. For anything the directives below cannot express, drop a UCL file into
-    <code>rspamd/override.d/</code> instead.
+    {{ 'rspamd.intro1' | t }} <code>option = value</code> {{ 'rspamd.intro2' | t }}
+    <code>rspamd/custom-commands.conf</code> {{ 'rspamd.intro3' | t }}
+    <code>/etc/rspamd/override.d/</code> {{ 'rspamd.intro4' | t }} <code>rspamd/override.d/</code>
+    {{ 'rspamd.intro5' | t }}
   </p>
 
   @if (success(); as msg) {
-    <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-success py-2" role="alert">{{ msg | t }}</div>
   }
   @if (error(); as msg) {
-    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-danger py-2" role="alert">{{ msg | t }}</div>
   }
   @if (!loading() && !rspamdEnabled()) {
     <div class="alert alert-warning py-2" role="alert">
       <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
-      Rspamd is disabled on this container (<code>ENABLE_RSPAMD=0</code>). These commands are stored
-      but never read.
+      {{ 'rspamd.disabled' | t }} (<code>ENABLE_RSPAMD=0</code>). {{ 'rspamd.disabledEnd' | t }}
     </div>
   }
   @if (loading()) {
     <div class="text-center text-body-secondary py-5">
       <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-      Loading the Rspamd commands…
+      {{ 'rspamd.loadingTheRspamdCommands' | t }}
     </div>
   } @else {
     <div class="card shadow-sm">
       <div class="card-body">
         @if (!hasCommands()) {
-          <p class="text-body-secondary mb-3">No Rspamd command defined yet.</p>
+          <p class="text-body-secondary mb-3">{{ 'rspamd.noRspamdCommandDefinedYet' | t }}</p>
         } @else {
           <div class="table-responsive">
             <table class="table align-middle">
               <thead>
                 <tr>
-                  <th scope="col" class="col-w-22">Directive</th>
-                  <th scope="col" class="col-w-20">Module / file</th>
-                  <th scope="col" class="col-w-20">Option</th>
-                  <th scope="col">Value</th>
+                  <th scope="col" class="col-w-22">{{ 'rspamd.directive' | t }}</th>
+                  <th scope="col" class="col-w-20">{{ 'rspamd.moduleFile' | t }}</th>
+                  <th scope="col" class="col-w-20">{{ 'rspamd.option' | t }}</th>
+                  <th scope="col">{{ 'common.value' | t }}</th>
                   <th scope="col" class="col-fit text-end"></th>
                 </tr>
               </thead>
@@ -55,7 +53,7 @@
                     <td>
                       <select
                         class="form-select form-select-sm font-monospace"
-                        aria-label="Directive"
+                        [attr.aria-label]="'rspamd.directive' | t"
                         [value]="command.kind"
                         (change)="onKind($index, $event)"
                       >
@@ -71,7 +69,7 @@
                         <input
                           type="text"
                           class="form-control form-control-sm font-monospace"
-                          [attr.aria-label]="target.label"
+                          [attr.aria-label]="target.label | t"
                           [placeholder]="target.placeholder"
                           [value]="command.target"
                           (input)="onField($index, 'target', $event)"
@@ -85,7 +83,7 @@
                         <input
                           type="text"
                           class="form-control form-control-sm font-monospace"
-                          aria-label="Option"
+                          [attr.aria-label]="'rspamd.option' | t"
                           [placeholder]="option.placeholder"
                           [value]="command.option"
                           (input)="onField($index, 'option', $event)"
@@ -99,7 +97,7 @@
                         <input
                           type="text"
                           class="form-control form-control-sm font-monospace"
-                          aria-label="Value"
+                          [attr.aria-label]="'common.value' | t"
                           [placeholder]="value.placeholder"
                           [value]="command.value"
                           (input)="onField($index, 'value', $event)"
@@ -112,7 +110,7 @@
                       <button
                         type="button"
                         class="btn btn-sm btn-outline-danger"
-                        aria-label="Remove the command"
+                        [attr.aria-label]="'rspamd.removeTheCommand' | t"
                         (click)="removeCommand($index)"
                       >
                         <i class="bi bi-trash" aria-hidden="true"></i>
@@ -128,7 +126,7 @@
         <div class="d-flex justify-content-between gap-2 mt-2">
           <button type="button" class="btn btn-sm btn-outline-secondary" (click)="addCommand()">
             <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
-            Add command
+            {{ 'rspamd.addCommand' | t }}
           </button>
           <button
             type="button"
@@ -139,7 +137,7 @@
             @if (saving()) {
               <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
             }
-            Save changes
+            {{ 'common.saveChanges' | t }}
           </button>
         </div>
       </div>
@@ -147,7 +145,9 @@
 
     <div class="card shadow-sm mt-4">
       <div class="card-body">
-        <h2 class="h6 text-uppercase text-body-secondary mb-3">What each directive writes</h2>
+        <h2 class="h6 text-uppercase text-body-secondary mb-3">
+          {{ 'rspamd.whatEachDirectiveWrites' | t }}
+        </h2>
         <dl class="row mb-0 small">
           @for (entry of kinds; track entry.kind) {
             <dt class="col-sm-5 col-lg-4 font-monospace fw-normal">{{ entry.kind }}</dt>
@@ -161,15 +161,18 @@
 
     <div class="card shadow-sm mt-4">
       <div class="card-body">
-        <h2 class="h6 text-uppercase text-body-secondary mb-3">Files under override.d/</h2>
+        <h2 class="h6 text-uppercase text-body-secondary mb-3">
+          {{ 'rspamd.filesUnderOverrideD' | t }}
+        </h2>
         <p class="text-body-secondary small">
-          What is currently on disk at <code>/etc/rspamd/override.d/</code>. These files are
-          (re)generated from the commands above (and any manual drop-in) when the mailserver starts,
-          so an edit here is overwritten on the next restart unless
-          <code>custom-commands.conf</code> does not also produce this file.
+          {{ 'rspamd.filesIntro' | t }} <code>/etc/rspamd/override.d/</code>.
+          {{ 'rspamd.filesIntroEnd' | t }} <code>custom-commands.conf</code>
+          {{ 'rspamd.filesIntroLast' | t }}
         </p>
         @if (overrideFiles().length === 0) {
-          <p class="text-body-secondary mb-0">No file found under <code>override.d/</code> yet.</p>
+          <p class="text-body-secondary mb-0">
+            {{ 'rspamd.noFileFound' | t }} <code>override.d/</code>.
+          </p>
         } @else {
           @for (file of overrideFiles(); track file.name) {
             <details class="mb-2" open>
@@ -191,7 +194,7 @@
                   @if (deletingFile() === file.name) {
                     <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
                   }
-                  Delete
+                  {{ 'common.delete' | t }}
                 </button>
                 <button
                   type="button"
@@ -202,7 +205,7 @@
                   @if (savingFile() === file.name) {
                     <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
                   }
-                  Save
+                  {{ 'common.save' | t }}
                 </button>
               </div>
             </details>
@@ -211,13 +214,13 @@
 
         <hr class="my-3" />
 
-        <h3 class="h6 text-body-secondary mb-2">New file</h3>
+        <h3 class="h6 text-body-secondary mb-2">{{ 'rspamd.newFile' | t }}</h3>
         <div class="row g-2 align-items-start">
           <div class="col-sm-4">
             <input
               type="text"
               class="form-control form-control-sm font-monospace"
-              aria-label="New file name"
+              [attr.aria-label]="'rspamd.newFileName' | t"
               placeholder="logging.inc"
               [value]="newFileName()"
               (input)="onNewFileName($event)"
@@ -227,7 +230,7 @@
             <textarea
               class="form-control form-control-sm font-monospace"
               rows="4"
-              aria-label="New file content"
+              [attr.aria-label]="'rspamd.newFileContent' | t"
               placeholder='level = "silly";'
               [value]="newFileContent()"
               (input)="onNewFileContent($event)"
@@ -244,7 +247,7 @@
             @if (creatingFile()) {
               <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
             }
-            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Create file
+            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> {{ 'rspamd.createFile' | t }}
           </button>
         </div>
       </div>

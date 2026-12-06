@@ -68,6 +68,18 @@ export const common = defineMessages({
     'common.containerUnreachable':
       'The mailserver container could not be reached. Check the Docker socket mount.',
     'common.somethingWentWrong': 'Something went wrong. Please try again.',
+    'common.entryExists': 'This entry already exists.',
+    'common.entryGone': 'This entry no longer exists.',
+    'common.invalidRequest': 'Invalid request. Check the values and the mailserver config volume.',
+    'common.invalidInput': 'Invalid input. Check the fields and try again.',
+    'common.unableToSaveConfiguration': 'Unable to save the configuration. Please try again.',
+    'common.unableToUpdatePassword': 'Unable to update the password. Please try again.',
+    'common.copied': 'Copied',
+    'common.noValue': '—',
+    'common.justNow': 'just now',
+    'common.minutesAgo': '{count}m ago',
+    'common.hoursAgo': '{count}h ago',
+    'common.daysAgo': '{count}d ago',
   },
   fr: {
     'common.actions': 'Actions',
@@ -136,5 +148,18 @@ export const common = defineMessages({
     'common.containerUnreachable':
       'Le conteneur du serveur de messagerie est injoignable. Vérifiez le montage du socket Docker.',
     'common.somethingWentWrong': "Une erreur s'est produite. Réessayez.",
+    'common.entryExists': 'Cette entrée existe déjà.',
+    'common.entryGone': "Cette entrée n'existe plus.",
+    'common.invalidRequest':
+      'Requête invalide. Vérifiez les valeurs et le volume de configuration du serveur de messagerie.',
+    'common.invalidInput': 'Saisie invalide. Vérifiez les champs et réessayez.',
+    'common.unableToSaveConfiguration': "Impossible d'enregistrer la configuration. Réessayez.",
+    'common.unableToUpdatePassword': 'Impossible de modifier le mot de passe. Réessayez.',
+    'common.copied': 'Copié',
+    'common.noValue': '—',
+    'common.justNow': "à l'instant",
+    'common.minutesAgo': 'il y a {count} min',
+    'common.hoursAgo': 'il y a {count} h',
+    'common.daysAgo': 'il y a {count} j',
   },
 });

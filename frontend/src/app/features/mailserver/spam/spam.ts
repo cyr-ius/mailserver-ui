@@ -1,13 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
+import { Message, msg } from '../../../core/i18n/i18n.service';
+import { MessageKey } from '../../../core/i18n/messages';
 import { MailserverService } from '../../../core/mailserver.service';
 import { SpamConfigScope } from '../../../core/mailserver.models';
 import { mailserverErrorMessage } from '../mailserver.utils';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 /** What each editable spam-filtering file is, keyed by its scope. */
 interface ScopeDescriptor {
   scope: SpamConfigScope;
-  label: string;
+  label: MessageKey;
   filename: string;
   /** The component reading the file, named as the warning names it. */
   feature: string;
@@ -17,7 +20,7 @@ interface ScopeDescriptor {
 const SCOPES: readonly ScopeDescriptor[] = [
   {
     scope: 'rules',
-    label: 'SpamAssassin rules',
+    label: 'spam.scopeRules',
     filename: 'spamassassin-rules.cf',
     feature: 'SpamAssassin',
     placeholder:
@@ -25,21 +28,21 @@ const SCOPES: readonly ScopeDescriptor[] = [
   },
   {
     scope: 'whitelist-clients',
-    label: 'Postgrey clients',
+    label: 'spam.scopeClients',
     filename: 'whitelist_clients.local',
     feature: 'Postgrey',
     placeholder: 'example.com\nmail.partner.example\n/^smtp[0-9]+\\.bulk\\.example$/',
   },
   {
     scope: 'whitelist-recipients',
-    label: 'Postgrey recipients',
+    label: 'spam.scopeRecipients',
     filename: 'whitelist_recipients',
     feature: 'Postgrey',
     placeholder: 'postmaster@example.com\nsupport@example.com',
   },
   {
     scope: 'amavis',
-    label: 'Amavis',
+    label: 'spam.scopeAmavis',
     filename: 'amavis.cf',
     feature: 'Amavis',
     placeholder:
@@ -50,6 +53,7 @@ const SCOPES: readonly ScopeDescriptor[] = [
 /** The spam-filtering files docker-mailserver reads from the config volume. */
 @Component({
   selector: 'app-mailserver-spam',
+  imports: [TranslatePipe],
   templateUrl: './spam.html',
   styleUrl: './spam.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,8 +68,8 @@ export class Spam {
   protected readonly featureVariable = signal('');
   protected readonly featureEnabled = signal(true);
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
+  protected readonly error = signal<Message | null>(null);
+  protected readonly success = signal<Message | null>(null);
   protected readonly saving = signal(false);
 
   /** The descriptor of the file currently open; SCOPES always holds the scope. */
@@ -112,7 +116,7 @@ export class Spam {
     try {
       const config = await this.mailserver.setSpamConfig(this.scope(), this.content());
       this.content.set(config.content);
-      this.success.set(`${this.current().filename} was saved. Restart the mailserver to apply it.`);
+      this.success.set(msg('spam.saved', { filename: this.current().filename }));
     } catch (err) {
       this.error.set(mailserverErrorMessage(err));
     } finally {

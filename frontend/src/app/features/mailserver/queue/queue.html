@@ -2,7 +2,7 @@
   <div class="d-flex align-items-center justify-content-between mb-3">
     <h1 class="h4 mb-0">
       <i class="bi bi-list-task text-primary me-2" aria-hidden="true"></i>
-      Mail queue
+      {{ 'nav.mailQueue' | t }}
     </h1>
     <div class="d-flex gap-2">
       <button
@@ -12,7 +12,7 @@
         [disabled]="loading()"
       >
         <i class="bi bi-arrow-clockwise me-1" [class.spin]="loading()" aria-hidden="true"></i>
-        Refresh
+        {{ 'common.refresh' | t }}
       </button>
       <button
         type="button"
@@ -23,7 +23,7 @@
         @if (flushing()) {
           <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
         }
-        Flush
+        {{ 'queue.flush' | t }}
       </button>
       <button
         type="button"
@@ -31,21 +31,20 @@
         (click)="onDeleteAll()"
         [disabled]="flushing() || queue().length === 0"
       >
-        Delete all
+        {{ 'queue.deleteAll' | t }}
       </button>
     </div>
   </div>
 
   <p class="text-body-secondary small">
-    Messages Postfix has accepted but not yet delivered. Deferred mail is retried automatically;
-    flushing only asks Postfix to try again now.
+    {{ 'queue.intro' | t }}
   </p>
 
   @if (success(); as msg) {
-    <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-success py-2" role="alert">{{ msg | t }}</div>
   }
   @if (error(); as msg) {
-    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-danger py-2" role="alert">{{ msg | t }}</div>
   }
   @if (countEntries().length > 0) {
     <div class="mb-3">
@@ -57,25 +56,25 @@
   @if (loading()) {
     <div class="text-center text-body-secondary py-5">
       <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-      Loading the queue…
+      {{ 'queue.loading' | t }}
     </div>
   } @else if (queue().length === 0) {
-    <div class="text-center text-body-secondary py-4">The mail queue is empty.</div>
+    <div class="text-center text-body-secondary py-4">{{ 'queue.empty' | t }}</div>
   } @else {
     <app-table-search
       class="mb-2"
-      label="Search the queue"
+      [label]="'queue.search' | t"
       [(query)]="query"
       [shown]="visibleQueue().length"
       [total]="queue().length"
     >
       <select
         class="form-select form-select-sm w-auto"
-        aria-label="Filter by queue"
+        [attr.aria-label]="'queue.filterByQueue' | t"
         [value]="queueFilter()"
         (change)="onQueueFilter($event)"
       >
-        <option value="">All queues</option>
+        <option value="">{{ 'queue.allQueues' | t }}</option>
         @for (name of queueNames(); track name) {
           <option [value]="name">{{ name }}</option>
         }
@@ -86,21 +85,31 @@
         <thead>
           <tr>
             <th scope="col" [attr.aria-sort]="sort.aria('queue_id')">
-              <app-sort-header [sort]="sort" column="queue_id">Queue ID</app-sort-header>
+              <app-sort-header [sort]="sort" column="queue_id">{{
+                'queue.queueId' | t
+              }}</app-sort-header>
             </th>
             <th scope="col" [attr.aria-sort]="sort.aria('sender')">
-              <app-sort-header [sort]="sort" column="sender">Sender</app-sort-header>
+              <app-sort-header [sort]="sort" column="sender">{{
+                'common.sender' | t
+              }}</app-sort-header>
             </th>
             <th scope="col" [attr.aria-sort]="sort.aria('recipients')">
-              <app-sort-header [sort]="sort" column="recipients">Recipients</app-sort-header>
+              <app-sort-header [sort]="sort" column="recipients">{{
+                'common.recipients' | t
+              }}</app-sort-header>
             </th>
             <th scope="col" [attr.aria-sort]="sort.aria('arrived')">
-              <app-sort-header [sort]="sort" column="arrived">Arrived</app-sort-header>
+              <app-sort-header [sort]="sort" column="arrived">{{
+                'queue.arrived' | t
+              }}</app-sort-header>
             </th>
             <th scope="col" [attr.aria-sort]="sort.aria('reason')">
-              <app-sort-header [sort]="sort" column="reason">Reason</app-sort-header>
+              <app-sort-header [sort]="sort" column="reason">{{
+                'queue.reason' | t
+              }}</app-sort-header>
             </th>
-            <th scope="col" class="text-end">Actions</th>
+            <th scope="col" class="text-end">{{ 'common.actions' | t }}</th>
           </tr>
         </thead>
         <tbody>
@@ -131,7 +140,9 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="6" class="text-center text-body-secondary py-4">No message matches.</td>
+              <td colspan="6" class="text-center text-body-secondary py-4">
+                {{ 'queue.noMatch' | t }}
+              </td>
             </tr>
           }
         </tbody>

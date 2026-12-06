@@ -7,8 +7,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
 
+import { Message, msg } from '../../core/i18n/i18n.service';
 import { AuditService } from '../../core/audit.service';
 import {
   AUDIT_CATEGORIES,
@@ -19,6 +19,7 @@ import {
 } from '../../core/audit.models';
 import { SortHeader } from '../../shared/sort-header/sort-header';
 import { TableSort } from '../../shared/table-sort';
+import { LocalDatePipe, TranslatePipe } from '../../core/i18n/translate.pipe';
 
 /** Entries per page. The backend caps a page at 200. */
 const PAGE_SIZE = 50;
@@ -26,7 +27,7 @@ const PAGE_SIZE = 50;
 /** Read-only view of the audit trail, with filters and paging. */
 @Component({
   selector: 'app-audit',
-  imports: [DatePipe, SortHeader],
+  imports: [LocalDatePipe, SortHeader, TranslatePipe],
   templateUrl: './audit.html',
   styleUrl: './audit.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,7 +38,7 @@ export class Audit {
   protected readonly entries = signal<AuditEntry[]>([]);
   protected readonly total = signal(0);
   protected readonly loading = signal(true);
-  protected readonly loadError = signal<string | null>(null);
+  protected readonly loadError = signal<Message | null>(null);
 
   // Filters. Each is applied server-side; an empty value means "no filter".
   protected readonly search = signal('');
@@ -92,7 +93,7 @@ export class Audit {
       this.entries.set(result.items);
       this.total.set(result.total);
     } catch {
-      this.loadError.set('Unable to load the audit trail.');
+      this.loadError.set(msg('audit.loadFailed'));
     } finally {
       this.loading.set(false);
     }

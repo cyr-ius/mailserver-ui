@@ -2,7 +2,7 @@
   <div class="d-flex align-items-center justify-content-between mb-3">
     <h1 class="h4 mb-0">
       <i class="bi bi-journal-text text-primary me-2" aria-hidden="true"></i>
-      Mail log
+      {{ 'nav.mailLog' | t }}
     </h1>
     <button
       type="button"
@@ -11,25 +11,24 @@
       [disabled]="loading()"
     >
       <i class="bi bi-arrow-clockwise me-1" [class.spin]="loading()" aria-hidden="true"></i>
-      Refresh
+      {{ 'common.refresh' | t }}
     </button>
   </div>
 
   <p class="text-body-secondary small">
-    Latest lines of the mailserver mail log (<code>/var/log/mail/mail.log</code>). Requires a
-    mounted Docker socket.
+    {{ 'logs.intro' | t }}<code>/var/log/mail/mail.log</code>{{ 'logs.introTail' | t }}
   </p>
 
   @if (error(); as msg) {
-    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-danger py-2" role="alert">{{ msg | t }}</div>
   }
   @if (loading()) {
     <div class="text-center text-body-secondary py-5">
       <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-      Loading mail log…
+      {{ 'logs.loading' | t }}
     </div>
   } @else if (lines().length === 0) {
-    <div class="text-center text-body-secondary py-4">The mail log is empty.</div>
+    <div class="text-center text-body-secondary py-4">{{ 'logs.empty' | t }}</div>
   } @else {
     <div class="d-flex align-items-center gap-2 mb-2">
       <div class="input-group input-group-sm flex-grow-1 mail-log-search">
@@ -39,20 +38,20 @@
         <input
           type="search"
           class="form-control"
-          placeholder="Search the log…"
-          aria-label="Search the mail log"
+          [placeholder]="'common.searchLog' | t"
+          [attr.aria-label]="'logs.search' | t"
           aria-describedby="log-search-icon"
           [value]="filter()"
           (input)="onFilterInput($event)"
         />
       </div>
       <span class="text-body-secondary small flex-shrink-0">
-        {{ filtered().length }} / {{ entries().length }} lines
+        {{ 'logs.lines' | t: { filtered: filtered().length, entries: entries().length } }}
       </span>
     </div>
 
     @if (filtered().length === 0) {
-      <div class="text-center text-body-secondary py-4">No line matches this search.</div>
+      <div class="text-center text-body-secondary py-4">{{ 'common.noLineMatches' | t }}</div>
     } @else {
       <div class="table-responsive mail-log border rounded flex-fill">
         <table class="table table-sm table-hover align-middle mb-0">
@@ -64,7 +63,7 @@
                   class="btn btn-link btn-sm p-0 text-reset text-decoration-none"
                   (click)="sort.toggle('date')"
                 >
-                  Date
+                  {{ 'common.date' | t }}
                   <i [class]="sort.icon('date')" class="ms-1" aria-hidden="true"></i>
                 </button>
               </th>
@@ -74,7 +73,7 @@
                   class="btn btn-link btn-sm p-0 text-reset text-decoration-none"
                   (click)="sort.toggle('product')"
                 >
-                  Product
+                  {{ 'common.product' | t }}
                   <i [class]="sort.icon('product')" class="ms-1" aria-hidden="true"></i>
                 </button>
               </th>
@@ -84,7 +83,7 @@
                   class="btn btn-link btn-sm p-0 text-reset text-decoration-none"
                   (click)="sort.toggle('process')"
                 >
-                  Process
+                  {{ 'logs.process' | t }}
                   <i [class]="sort.icon('process')" class="ms-1" aria-hidden="true"></i>
                 </button>
               </th>
@@ -98,7 +97,7 @@
                   <i [class]="sort.icon('pid')" class="ms-1" aria-hidden="true"></i>
                 </button>
               </th>
-              <th scope="col">Message</th>
+              <th scope="col">{{ 'common.message' | t }}</th>
             </tr>
           </thead>
           <tbody>
@@ -106,7 +105,7 @@
               <tr>
                 <td class="font-monospace text-nowrap">
                   @if (entry.date) {
-                    {{ entry.date | date: 'yyyy-MM-dd HH:mm:ss' }}
+                    {{ entry.date | localDate: 'yyyy-MM-dd HH:mm:ss' }}
                   } @else {
                     {{ entry.timestamp }}
                   }

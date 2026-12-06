@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { form, FormField, required, submit } from '@angular/forms/signals';
@@ -7,6 +6,8 @@ import { form, FormField, required, submit } from '@angular/forms/signals';
 import { AuthService } from '../../core/auth.service';
 import { Fail2banService } from '../../core/fail2ban.service';
 import { BannedIp, Fail2banJail } from '../../core/fail2ban.models';
+import { I18nService, Message, fieldMessage, msg } from '../../core/i18n/i18n.service';
+import { LocalDatePipe, TranslatePipe } from '../../core/i18n/translate.pipe';
 import { SortHeader } from '../../shared/sort-header/sort-header';
 import { TableSearch } from '../../shared/table-search/table-search';
 import { TableSort, compareText, matchesQuery } from '../../shared/table-sort';
@@ -87,7 +88,7 @@ function parseLogLine(raw: string): Fail2banLogEntry {
 
 @Component({
   selector: 'app-fail2ban',
-  imports: [DatePipe, FormField, SortHeader, TableSearch],
+  imports: [LocalDatePipe, FormField, SortHeader, TableSearch, TranslatePipe],
   templateUrl: './fail2ban.html',
   styleUrl: './fail2ban.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -96,6 +97,7 @@ export class Fail2ban {
   private readonly auth = inject(AuthService);
   private readonly fail2ban = inject(Fail2banService);
   private readonly router = inject(Router);
+  private readonly i18n = inject(I18nService);
 
   protected readonly user = this.auth.user;
   protected readonly loggingOut = signal(false);
@@ -107,9 +109,9 @@ export class Fail2ban {
   /** False when the mailserver started with ENABLE_FAIL2BAN=0: no daemon runs. */
   protected readonly fail2banEnabled = signal(true);
   protected readonly statusLoading = signal(true);
-  protected readonly statusError = signal<string | null>(null);
-  protected readonly actionSuccess = signal<string | null>(null);
-  protected readonly actionError = signal<string | null>(null);
+  protected readonly statusError = signal<Message | null>(null);
+  protected readonly actionSuccess = signal<Message | null>(null);
+  protected readonly actionError = signal<Message | null>(null);
   protected readonly banning = signal(false);
   protected readonly unbanningIp = signal<string | null>(null);
 
@@ -143,22 +145,22 @@ export class Fail2ban {
 
   protected readonly banModel = signal({ ip: '' });
   protected readonly banForm = form(this.banModel, path => {
-    required(path.ip, { message: 'An IP address is required' });
+    required(path.ip, fieldMessage('fail2ban.ipRequired'));
   });
 
   // ── Ban policy ──────────────────────────────────────────────────────────────
   protected readonly policyLoading = signal(false);
   protected readonly policyLoaded = signal(false);
-  protected readonly policyError = signal<string | null>(null);
-  protected readonly policySuccess = signal<string | null>(null);
+  protected readonly policyError = signal<Message | null>(null);
+  protected readonly policySuccess = signal<Message | null>(null);
   protected readonly savingPolicy = signal(false);
   /** False while no fail2ban-jail.cf exists: the form shows the shipped defaults. */
   protected readonly policyConfigured = signal(false);
   protected readonly policyModel = signal({ bantime: 604800, findtime: 604800, maxretry: 6 });
   protected readonly policyForm = form(this.policyModel, path => {
-    required(path.bantime, { message: 'A ban duration is required' });
-    required(path.findtime, { message: 'A detection window is required' });
-    required(path.maxretry, { message: 'A retry count is required' });
+    required(path.bantime, fieldMessage('fail2ban.bantimeRequired'));
+    required(path.findtime, fieldMessage('fail2ban.findtimeRequired'));
+    required(path.maxretry, fieldMessage('fail2ban.maxretryRequired'));
   });
 
   /** The raw fail2ban-fail2ban.cf, shown next to the policy it does not overlap. */
@@ -169,7 +171,7 @@ export class Fail2ban {
   protected readonly logLines = signal<string[]>([]);
   protected readonly logLoading = signal(false);
   protected readonly logLoaded = signal(false);
-  protected readonly logError = signal<string | null>(null);
+  protected readonly logError = signal<Message | null>(null);
 
   protected readonly logFilter = signal('');
   protected readonly logSort = new TableSort<LogColumn>({
@@ -242,7 +244,7 @@ export class Fail2ban {
       this.banning.set(true);
       try {
         await this.fail2ban.banIp(ip);
-        this.actionSuccess.set(`IP ${ip} banned.`);
+        this.actionSuccess.set(msg('fail2ban.ipBanned', { ip }));
         this.banModel.set({ ip: '' });
         await this.loadStatus();
       } catch (err) {
@@ -254,7 +256,7 @@ export class Fail2ban {
   }
 
   protected async onUnban(ip: string): Promise<void> {
-    if (!confirm(`Unban ${ip}?`)) {
+    if (!confirm(this.i18n.translate('fail2ban.confirmUnban', { ip }))) {
       return;
     }
     this.actionError.set(null);
@@ -262,7 +264,7 @@ export class Fail2ban {
     this.unbanningIp.set(ip);
     try {
       await this.fail2ban.unbanIp(ip);
-      this.actionSuccess.set(`IP ${ip} unbanned.`);
+      this.actionSuccess.set(msg('fail2ban.ipUnbanned', { ip }));
       await this.loadStatus();
     } catch (err) {
       this.actionError.set(this.messageFor(err));
@@ -305,18 +307,18 @@ export class Fail2ban {
       const findtime = Number(value.findtime);
       const maxretry = Number(value.maxretry);
       if (![bantime, findtime].every(seconds => Number.isInteger(seconds) && seconds >= 60)) {
-        this.policyError.set('The ban duration and detection window must be at least 60 seconds.');
+        this.policyError.set(msg('fail2ban.windowTooShort'));
         return;
       }
       if (!Number.isInteger(maxretry) || maxretry < 1 || maxretry > 100) {
-        this.policyError.set('The retry count must be between 1 and 100.');
+        this.policyError.set(msg('fail2ban.retryOutOfRange'));
         return;
       }
       this.savingPolicy.set(true);
       try {
         const policy = await this.fail2ban.setPolicy({ bantime, findtime, maxretry });
         this.policyConfigured.set(policy.configured);
-        this.policySuccess.set('Policy saved. Restart the mailserver to apply it.');
+        this.policySuccess.set(msg('fail2ban.policySaved'));
       } catch (err) {
         this.policyError.set(this.messageFor(err));
       } finally {
@@ -338,7 +340,7 @@ export class Fail2ban {
     try {
       const config = await this.fail2ban.setConfig(this.daemonConfig());
       this.daemonConfig.set(config.content);
-      this.policySuccess.set('Daemon configuration saved. Restart the mailserver to apply it.');
+      this.policySuccess.set(msg('fail2ban.daemonSaved'));
     } catch (err) {
       this.policyError.set(this.messageFor(err));
     } finally {
@@ -393,18 +395,18 @@ export class Fail2ban {
     }
   }
 
-  private messageFor(err: unknown): string {
+  private messageFor(err: unknown): Message {
     if (err instanceof HttpErrorResponse) {
       if (err.status === 400) {
-        return 'Invalid request. Fail2ban may be disabled — check ENABLE_FAIL2BAN and the IP.';
+        return msg('fail2ban.invalidRequest');
       }
       if (err.status === 502) {
-        return 'The mailserver container could not be reached. Check the Docker socket mount.';
+        return msg('common.containerUnreachable');
       }
       if (err.status === 422) {
-        return 'Invalid input. Check the IP address and try again.';
+        return msg('fail2ban.invalidIp');
       }
     }
-    return 'Something went wrong. Please try again.';
+    return msg('common.somethingWentWrong');
   }
 }

@@ -1,3 +1,4 @@
+import { msg } from '../core/i18n/i18n.service';
 import { formatAge, formatBytes } from './format';
 
 describe('formatBytes', () => {
@@ -16,13 +17,13 @@ describe('formatAge', () => {
   const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 
   it.each([
-    [null, '—'],
-    ['not a date', '—'],
-    [ago(10_000), 'just now'],
-    [ago(5 * 60_000), '5m ago'],
-    [ago(3 * 3_600_000), '3h ago'],
-    [ago(2 * 86_400_000), '2d ago'],
-  ])('%s → %s', (iso, expected) => {
-    expect(formatAge(iso)).toBe(expected);
+    [null, msg('common.noValue')],
+    ['not a date', msg('common.noValue')],
+    [ago(10_000), msg('common.justNow')],
+    [ago(5 * 60_000), msg('common.minutesAgo', { count: 5 })],
+    [ago(3 * 3_600_000), msg('common.hoursAgo', { count: 3 })],
+    [ago(2 * 86_400_000), msg('common.daysAgo', { count: 2 })],
+  ])('%s → %o', (iso, expected) => {
+    expect(formatAge(iso)).toEqual(expected);
   });
 });
