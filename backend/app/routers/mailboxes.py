@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, status
 from fastapi.concurrency import run_in_threadpool
 
 from ..auth import SessionUser
-from ..depends import PageDep, require_mailbox_manager
+from ..depends import PageDep, PathText, require_mailbox_manager
 from ..models.mailbox_models import (
     Alias,
     AliasCreate,
@@ -74,7 +74,7 @@ async def create_mailbox(payload: MailboxCreate, _manager: ManagerDep) -> Mailbo
 
 @router.patch("/{email}/password", response_model=Mailbox)
 async def reset_password(
-    email: str,
+    email: PathText,
     payload: MailboxPasswordUpdate,
     _manager: ManagerDep,
 ) -> Mailbox:
@@ -83,7 +83,7 @@ async def reset_password(
 
 
 @router.put("/{email}/quota", response_model=Mailbox)
-async def set_quota(email: str, payload: QuotaUpdate, _manager: ManagerDep) -> Mailbox:
+async def set_quota(email: PathText, payload: QuotaUpdate, _manager: ManagerDep) -> Mailbox:
     """Set or clear the quota of a mail account (mailbox manager).
 
     An empty/omitted ``quota`` clears any existing limit.
@@ -92,7 +92,7 @@ async def set_quota(email: str, payload: QuotaUpdate, _manager: ManagerDep) -> M
 
 
 @router.delete("/{email}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_mailbox(email: str, _manager: ManagerDep) -> None:
+async def delete_mailbox(email: PathText, _manager: ManagerDep) -> None:
     """Delete a mail account with its quota and inbound aliases (mailbox manager).
 
     The maildir is left on disk.
@@ -104,19 +104,19 @@ async def delete_mailbox(email: str, _manager: ManagerDep) -> None:
 
 
 @router.get("/{email}/aliases", response_model=list[Alias])
-async def list_aliases(email: str, _manager: ManagerDep, page: PageDep) -> list[Alias]:
+async def list_aliases(email: PathText, _manager: ManagerDep, page: PageDep) -> list[Alias]:
     """List the aliases forwarding to a mail account (mailbox manager, paginated)."""
     return page.apply(await run_in_threadpool(mailbox_service.list_aliases_for, email))
 
 
 @router.post("/{email}/aliases", response_model=Alias, status_code=status.HTTP_201_CREATED)
-async def add_alias(email: str, payload: AliasCreate, _manager: ManagerDep) -> Alias:
+async def add_alias(email: PathText, payload: AliasCreate, _manager: ManagerDep) -> Alias:
     """Add an alias forwarding to a mail account (mailbox manager)."""
     return await run_in_threadpool(mailbox_service.add_alias, email, str(payload.alias))
 
 
 @router.delete("/{email}/aliases/{alias}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_alias(email: str, alias: str, _manager: ManagerDep) -> None:
+async def delete_alias(email: PathText, alias: PathText, _manager: ManagerDep) -> None:
     """Remove an alias forwarding to a mail account (mailbox manager)."""
     await run_in_threadpool(mailbox_service.delete_alias, email, alias)
 
@@ -125,14 +125,14 @@ async def delete_alias(email: str, alias: str, _manager: ManagerDep) -> None:
 
 
 @router.get("/{email}/sieve", response_model=MailboxSieveScript)
-async def get_sieve_script(email: str, _manager: ManagerDep) -> MailboxSieveScript:
+async def get_sieve_script(email: PathText, _manager: ManagerDep) -> MailboxSieveScript:
     """Return the personal Sieve filter of a mail account (mailbox manager)."""
     return await run_in_threadpool(mailbox_service.get_sieve_script, email)
 
 
 @router.put("/{email}/sieve", response_model=MailboxSieveScript)
 async def set_sieve_script(
-    email: str,
+    email: PathText,
     payload: MailboxSieveScriptUpdate,
     _manager: ManagerDep,
 ) -> MailboxSieveScript:
@@ -144,6 +144,6 @@ async def set_sieve_script(
 
 
 @router.delete("/{email}/sieve", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_sieve_script(email: str, _manager: ManagerDep) -> None:
+async def delete_sieve_script(email: PathText, _manager: ManagerDep) -> None:
     """Remove the personal Sieve filter of a mail account (mailbox manager)."""
     await run_in_threadpool(mailbox_service.delete_sieve_script, email)

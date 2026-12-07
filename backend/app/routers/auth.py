@@ -4,7 +4,7 @@ import logging
 import secrets
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -29,6 +29,8 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 _OIDC_STATE_COOKIE = "pc_oidc_state"
+# Longest code, state or error the provider may send back to the callback.
+_MAX_CALLBACK_PARAM_LENGTH = 2048
 
 
 # ── Schemas ──────────────────────────────────────────────────────────────────
@@ -193,9 +195,9 @@ async def oidc_login(request: Request, session: SessionDep) -> RedirectResponse:
 async def oidc_callback(
     request: Request,
     session: SessionDep,
-    code: str | None = None,
-    state: str | None = None,
-    error: str | None = None,
+    code: Annotated[str | None, Query(max_length=_MAX_CALLBACK_PARAM_LENGTH)] = None,
+    state: Annotated[str | None, Query(max_length=_MAX_CALLBACK_PARAM_LENGTH)] = None,
+    error: Annotated[str | None, Query(max_length=_MAX_CALLBACK_PARAM_LENGTH)] = None,
 ) -> RedirectResponse:
     """Handle the provider redirect and start a session.
 

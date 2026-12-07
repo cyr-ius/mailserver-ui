@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, status
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import SessionUser
-from ..depends import get_session, require_admin
+from ..depends import PathText, get_session, require_admin
 from ..models.pending_action_models import PendingActionsSummary
 from ..services import pending_action_service
 
@@ -38,6 +38,6 @@ async def clear_all_pending_actions(session: SessionDep, _admin: AdminDep) -> No
 
 
 @router.delete("/{key}", status_code=status.HTTP_204_NO_CONTENT)
-async def clear_pending_action(key: str, session: SessionDep, _admin: AdminDep) -> None:
+async def clear_pending_action(key: PathText, session: SessionDep, _admin: AdminDep) -> None:
     """Dismiss a single pending action (admin only)."""
     await pending_action_service.clear(session, key)

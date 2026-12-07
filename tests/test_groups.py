@@ -7,6 +7,8 @@ last-administrator rule in ``tests/test_group_service.py``.
 import httpx
 import pytest
 
+from app.depends import MAX_PAGE_SIZE
+
 from .conftest import MakeUser, login_as
 
 pytestmark = pytest.mark.anyio
@@ -31,6 +33,11 @@ async def test_a_group_grants_its_role_to_its_members(
         f"/api/groups/{group_id}/members/batch", json={"user_ids": [alice.id, bob.id]}
     )
     assert added.status_code == 204
+    oversized = await admin.post(
+        f"/api/groups/{group_id}/members/batch",
+        json={"user_ids": [alice.id] * (MAX_PAGE_SIZE + 1)},
+    )
+    assert oversized.status_code == 422
     members = (await admin.get(f"/api/groups/{group_id}/members")).json()
     assert {m["username"]: m["effective_role"] for m in members} == {
         "alice": "mailbox_manager",

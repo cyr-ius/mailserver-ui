@@ -13,7 +13,7 @@ import logging
 from collections.abc import AsyncGenerator, Sequence
 from typing import Annotated
 
-from fastapi import Depends, Query, Request, Response, Security
+from fastapi import Depends, Path, Query, Request, Response, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -182,3 +182,15 @@ class Page:
 
 
 PageDep = Annotated[Page, Depends()]
+
+
+# ── Free-text parameters ─────────────────────────────────────────────────────
+
+#: Longest free-text path or query parameter: a regex alias pattern, the longest key.
+MAX_TEXT_PARAM_LENGTH = 1024
+
+#: A free-text path segment (address, name...), bounded like the request bodies.
+PathText = Annotated[str, Path(min_length=1, max_length=MAX_TEXT_PARAM_LENGTH)]
+
+#: A free-text query parameter that identifies a resource, bounded the same way.
+QueryText = Annotated[str, Query(min_length=1, max_length=MAX_TEXT_PARAM_LENGTH)]
