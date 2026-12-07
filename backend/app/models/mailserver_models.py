@@ -352,7 +352,8 @@ class RspamdOverrideFileUpdate(BaseModel):
 class RspamdOverrides(BaseModel):
     """The Rspamd custom commands, plus whether Rspamd is the active filter."""
 
-    commands: list[RspamdCommand] = Field(default_factory=list, max_length=_MAX_RSPAMD_COMMANDS)
+    # A response: read from the file as it is, so no bound here (unlike the PUT).
+    commands: list[RspamdCommand] = Field(default_factory=list)
     # False when ``ENABLE_RSPAMD=0``: the file is written but nothing reads it.
     rspamd_enabled: bool = False
     # ``custom-commands.conf`` is only applied when the mailserver starts.
