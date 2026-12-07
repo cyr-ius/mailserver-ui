@@ -6,14 +6,11 @@
   height: 100dvh;
 }
 
-.login-main {
-  min-height: 100dvh;
-}
-
 /* `min-height: 0` lets the pane shrink below its content so it, rather than the
    window, carries the scrollbar. `flex-fill` in the template stretches it to
    whatever room the header leaves. */
-.app-main {
+.app-main,
+.login-main {
   min-width: 0;
   min-height: 0;
   overflow-y: auto;

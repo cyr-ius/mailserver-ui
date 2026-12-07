@@ -7,7 +7,15 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  NavigationCancel,
+  NavigationEnd,
+  NavigationError,
+  Router,
+  RouterOutlet,
+} from '@angular/router';
+import { filter, map } from 'rxjs';
 
 import { AuthService } from './core/auth.service';
 import { BackendUnavailable } from './shared/backend-unavailable/backend-unavailable';
@@ -16,6 +24,9 @@ import { SessionExpiredModal } from './layout/session-expired-modal/session-expi
 import { TranslatePipe } from './core/i18n/translate.pipe';
 import { Sidebar } from './layout/sidebar/sidebar';
 import { UserMenu } from './layout/user-menu/user-menu';
+
+/** The only page drawn without the sidebar and header. */
+const LOGIN_PATH = '/login';
 
 const SIDEBAR_STORAGE_KEY = 'mailserver-ui-sidebar-collapsed';
 
@@ -40,9 +51,32 @@ const DESKTOP_MIN_WIDTH = 768;
 })
 export class App {
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   private readonly window = inject(DOCUMENT).defaultView;
 
-  protected readonly isAuthenticated = computed(() => this.auth.user() !== null);
+  /**
+   * Whether the settled route is the login page; null until a navigation settles.
+   * Read once the navigation is over, so the chrome changes with the page it
+   * frames: never while a sign-in or a sign-out is still moving to it.
+   */
+  private readonly onLoginPage = toSignal(
+    this.router.events.pipe(
+      filter(
+        event =>
+          event instanceof NavigationEnd ||
+          event instanceof NavigationCancel ||
+          event instanceof NavigationError
+      ),
+      map(() => this.router.url.split(/[?#]/)[0] === LOGIN_PATH)
+    ),
+    { initialValue: null }
+  );
+
+  /** The sidebar and header frame every page but the login page. */
+  protected readonly showShell = computed(() => {
+    const onLogin = this.onLoginPage();
+    return onLogin === null ? this.auth.user() !== null : !onLogin;
+  });
   protected readonly isAdmin = this.auth.isAdmin;
   protected readonly sidebarCollapsed = signal(this.readCollapsed());
 

@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 
 import { App } from './app';
 import { AuthService } from './core/auth.service';
@@ -25,6 +25,15 @@ class AuthServiceStub {
   async logout(): Promise<void> {}
 }
 
+/** Counts its instances, to tell a page kept by the outlet from one built again. */
+@Component({ template: '' })
+class Page {
+  static created = 0;
+  constructor() {
+    Page.created++;
+  }
+}
+
 describe('App', () => {
   let fixture: ComponentFixture<App>;
 
@@ -42,7 +51,10 @@ describe('App', () => {
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
-        provideRouter([]),
+        provideRouter([
+          { path: 'login', component: Page },
+          { path: 'dashboard', component: Page },
+        ]),
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: AuthService, useClass: AuthServiceStub },
@@ -118,5 +130,29 @@ describe('App', () => {
 
     const aside = (restored.nativeElement as HTMLElement).querySelector('#app-sidebar');
     expect(aside?.classList.contains('collapsed')).toBe(true);
+  });
+
+  it('keeps the chrome off the login page', async () => {
+    await TestBed.inject(Router).navigateByUrl('/login');
+    fixture.detectChanges();
+
+    expect(sidebar()).toBeNull();
+    expect(el().querySelector('.login-main')).not.toBeNull();
+  });
+
+  it('frames the next page without building the login page again', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/login');
+    fixture.detectChanges();
+    const outlet = el().querySelector('router-outlet');
+    Page.created = 0;
+
+    // The session is already set, as after a sign-in, when the dashboard loads.
+    await router.navigateByUrl('/dashboard');
+    fixture.detectChanges();
+
+    expect(sidebar()).not.toBeNull();
+    expect(el().querySelector('router-outlet')).toBe(outlet);
+    expect(Page.created).toBe(1);
   });
 });

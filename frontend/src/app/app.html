@@ -1,8 +1,15 @@
-@if (isAuthenticated()) {
-  <div class="app-root d-flex">
+<!--
+  A single outlet that is never destroyed: only the chrome around it follows the
+  session. Two outlets swapped by an @if made the new one re-activate the
+  route being left (the login page inside the shell, the dashboard outside it).
+-->
+<div class="app-root d-flex">
+  @if (showShell()) {
     <app-sidebar [collapsed]="sidebarCollapsed()" (collapseToggled)="toggleSidebar()" />
+  }
 
-    <div class="app-content flex-fill d-flex flex-column">
+  <div class="app-content flex-fill d-flex flex-column">
+    @if (showShell()) {
       <header
         class="app-header d-flex align-items-center justify-content-between px-3 py-2 border-bottom"
       >
@@ -31,17 +38,18 @@
           <app-user-menu />
         </div>
       </header>
+    }
 
-      <main class="app-main flex-fill p-4">
-        <router-outlet />
-      </main>
-    </div>
+    <main
+      class="flex-fill"
+      [class.app-main]="showShell()"
+      [class.p-4]="showShell()"
+      [class.login-main]="!showShell()"
+    >
+      <router-outlet />
+    </main>
   </div>
-} @else {
-  <main class="login-main">
-    <router-outlet />
-  </main>
-}
+</div>
 
 <!-- Outside the shell: an expiry can surface from any route, authenticated or not. -->
 <app-session-expired-modal />
