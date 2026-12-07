@@ -63,6 +63,7 @@ that breaks one must not weaken its test: fix the change.
 | State-changing requests with the session cookie, and the login, require the CSRF header.           | `tests/test_security.py`        |
 | The Content-Security-Policy allows no inline code: inline elements carry a per-response nonce.    | `tests/test_security.py`        |
 | Rate limits, login block included, are shared by every worker and per client address.              | `tests/test_security.py`        |
+| `X-Forwarded-*` headers are honoured only when the direct peer is in `TRUSTED_PROXIES`.            | `tests/test_client_ip.py`       |
 | Secrets (`SECRET_KEY`, OIDC client secret, SMTP password) never show in a repr or a log.           | `tests/test_config.py`          |
 | A generated `SECRET_KEY` is written once, `0600`, and shared by the workers; startup stops if it cannot be stored. | `tests/test_config.py` |
 | OIDC sign-in sends a PKCE `S256` challenge and accepts an ID token only signed by a provider key, with its nonce, issuer, audience and expiry. | `tests/test_oidc.py` |

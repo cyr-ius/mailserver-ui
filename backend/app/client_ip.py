@@ -56,14 +56,15 @@ def is_secure_request(request: Request) -> bool:
 def get_client_ip(request: Request) -> str | None:
     """Return the originating client IP.
 
-    When no trusted proxies are configured the peer address is returned as-is.
-    Otherwise the rightmost ``X-Forwarded-For`` entry that is *not* a trusted
-    proxy is treated as the real client, preventing header spoofing from
-    untrusted callers.
+    The ``X-Forwarded-For`` header is honoured only when the direct peer is a
+    configured trusted proxy; otherwise the peer address is returned as-is, so
+    a caller reaching the app directly cannot choose the address it is rate
+    limited under. Behind a trusted proxy, the rightmost entry that is *not* a
+    trusted proxy is treated as the real client.
     """
     peer = request.client.host if request.client else None
     trusted = _parse_trusted_proxies(get_settings().trusted_proxies)
-    if not trusted:
+    if not trusted or not _peer_is_trusted(request, trusted):
         return peer
 
     forwarded = request.headers.get("x-forwarded-for", "")
