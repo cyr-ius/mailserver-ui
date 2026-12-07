@@ -134,3 +134,53 @@ describe('Mailboxes field errors', () => {
     expect(root.querySelector('[id="al-error-ann@a.example"]')?.textContent?.trim()).toBeTruthy();
   });
 });
+
+describe('Mailboxes refresh', () => {
+  it('keeps the open panel and what is typed in it when the list reloads', async () => {
+    localStorage.clear();
+    // The reload stays pending until `release` is called, so the page renders
+    // while it is in flight.
+    let release: () => void = () => undefined;
+    const list = vi
+      .fn()
+      .mockResolvedValueOnce(MAILBOXES)
+      .mockImplementationOnce(
+        () => new Promise<Mailbox[]>(resolve => (release = () => resolve([...MAILBOXES])))
+      );
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: MailboxesService,
+          useValue: {
+            list,
+            features: vi.fn(async () => ({ quotas_enabled: true })),
+            listAliases: vi.fn(async () => []),
+            getSieveScript: vi.fn(async () => ({ content: '', configured: false })),
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(Mailboxes);
+    await fixture.whenStable();
+    const page = fixture.componentInstance;
+    page['toggleManage'](MAILBOXES[1]);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const password = root.querySelector<HTMLInputElement>('[id="rpw-ann@a.example"]')!;
+    password.value = 'typed-but-not-saved';
+    password.dispatchEvent(new Event('input'));
+
+    const reload = page['loadMailboxes']();
+    fixture.detectChanges();
+    release();
+    await reload;
+    await fixture.whenStable();
+
+    const after = root.querySelector<HTMLInputElement>('[id="rpw-ann@a.example"]');
+    expect(after).toBe(password);
+    expect(after?.value).toBe('typed-but-not-saved');
+  });
+});

@@ -126,7 +126,10 @@ export class Mailboxes {
   }
 
   protected async loadMailboxes(): Promise<void> {
-    this.loading.set(true);
+    // Only the first load swaps the table for a spinner. A refresh after a
+    // change keeps the rows (tracked by email), so an open management panel and
+    // what is typed in it survive.
+    this.loading.set(this.mailboxes().length === 0);
     this.loadError.set(null);
     try {
       this.mailboxes.set(await this.mailboxesService.list());
