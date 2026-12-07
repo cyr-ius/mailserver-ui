@@ -14,10 +14,12 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+import sqlalchemy as sa
 from alembic import command
 from alembic.config import Config
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
 from sqlalchemy import inspect
-from sqlalchemy import text as sql_text
 from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.engine import Connection
@@ -35,15 +37,16 @@ _MIGRATION_LOCK_FILE = ".migrations.lock"
 # the steps below (guarded by existence checks) before Alembic takes over.
 # Never extend these lists: a schema change is a new Alembic revision.
 
-# New columns, with the DDL fragment used to append them.
-_ADDED_COLUMNS: dict[str, dict[str, str]] = {
-    "group": {"role": "VARCHAR(32) NOT NULL DEFAULT 'guest'"},
-    "oidcsettings": {
-        "manager_group_claim": "VARCHAR NOT NULL DEFAULT ''",
-        "manager_group": "VARCHAR NOT NULL DEFAULT ''",
-    },
+# New ``NOT NULL`` columns, as ``(name, type, server default)``: the default gives
+# the existing rows a value.
+_ADDED_COLUMNS: dict[str, tuple[tuple[str, sa.types.TypeEngine[Any], Any], ...]] = {
+    "group": (("role", sa.String(32), "guest"),),
+    "oidcsettings": (
+        ("manager_group_claim", sa.String(), ""),
+        ("manager_group", sa.String(), ""),
+    ),
     # Accounts that predate deactivation are active, which is what they were.
-    "user": {"is_active": "BOOLEAN NOT NULL DEFAULT 1"},
+    "user": (("is_active", sa.Boolean(), sa.true()),),
 }
 
 # Columns renamed as part of the three-role model, as ``(table, old, new)``. The
@@ -92,29 +95,35 @@ def _upgrade_legacy_schema(connection: Connection) -> None:
     inspector = inspect(connection)
     tables = set(inspector.get_table_names())
     columns = {table: {c["name"] for c in inspector.get_columns(table)} for table in tables}
+    # Alembic's operations build the DDL with quoted identifiers: no SQL is
+    # assembled from strings.
+    operations = Operations(MigrationContext.configure(connection))
 
     for table, additions in _ADDED_COLUMNS.items():
         if table not in tables:
             continue
-        for name, ddl in additions.items():
+        for name, type_, default in additions:
             if name in columns[table]:
                 continue
-            connection.execute(sql_text(f'ALTER TABLE "{table}" ADD COLUMN {name} {ddl}'))
+            operations.add_column(
+                table, sa.Column(name, type_, nullable=False, server_default=default)
+            )
             columns[table].add(name)
             logger.info("Added column %s.%s", table, name)
 
     for table, old, new in _RENAMED_COLUMNS:
         if table not in tables or old not in columns[table]:
             continue
-        connection.execute(sql_text(f'UPDATE "{table}" SET {new} = {old}'))
-        connection.execute(sql_text(f'ALTER TABLE "{table}" DROP COLUMN {old}'))
+        reflected = sa.Table(table, sa.MetaData(), autoload_with=connection)
+        connection.execute(reflected.update().values({new: reflected.c[old]}))
+        operations.drop_column(table, old)
         columns[table].discard(old)
         logger.info("Migrated column %s.%s to %s", table, old, new)
 
     for table in _DROPPED_TABLES:
         if table not in tables:
             continue
-        connection.execute(sql_text(f'DROP TABLE "{table}"'))
+        operations.drop_table(table)
         logger.warning(
             "Dropped obsolete table %s: its credentials must be reissued as personal "
             "access tokens from the profile page",
