@@ -37,6 +37,12 @@ Le client docker (`docker`) et le répertoire de configuration dans le conteneur
 du serveur de mail (`/tmp/docker-mailserver`) sont des constantes, pas des
 réglages.
 
+`docker-compose.yml` lit aussi `DOCKER_GID` (défaut `999`) : le groupe
+propriétaire de `/var/run/docker.sock` sur l'hôte, donné au proxy du socket
+Docker pour qu'il puisse l'atteindre. C'est une variable de Compose, pas un
+réglage de l'application : fixez-la avec
+`echo "DOCKER_GID=$(stat -c %g /var/run/docker.sock)" >> .env`.
+
 ## Fail2ban
 
 Les vues fail2ban suivent l'option `ENABLE_FAIL2BAN` du serveur de mail : si le
