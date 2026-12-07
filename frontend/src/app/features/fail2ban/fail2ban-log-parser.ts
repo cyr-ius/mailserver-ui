@@ -33,6 +33,11 @@ const LEVEL_RANK: Record<string, number> = {
   CRITICAL: 5,
 };
 
+/** Compare two levels by severity; an unknown level sorts below DEBUG. */
+export function compareLevels(a: string, b: string): number {
+  return (LEVEL_RANK[a] ?? -1) - (LEVEL_RANK[b] ?? -1);
+}
+
 /** Compare two entries on a column, ascending. Dates, PIDs and levels sort numerically. */
 export function compareOn(column: LogColumn, a: Fail2banLogEntry, b: Fail2banLogEntry): number {
   switch (column) {
@@ -43,7 +48,7 @@ export function compareOn(column: LogColumn, a: Fail2banLogEntry, b: Fail2banLog
       return Number(a.pid || 0) - Number(b.pid || 0);
     case 'level':
       // An unknown level sorts below DEBUG rather than between two known levels.
-      return (LEVEL_RANK[a.level] ?? -1) - (LEVEL_RANK[b.level] ?? -1);
+      return compareLevels(a.level, b.level);
     default:
       return a[column].localeCompare(b[column]);
   }

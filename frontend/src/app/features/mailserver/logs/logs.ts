@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Message } from '../../../core/i18n/i18n.service';
 import { LocalDatePipe, TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { MailserverService } from '../../../core/mailserver.service';
-import { TableSort } from '../../../shared/table-sort';
+import { TableSort, compareText } from '../../../shared/table-sort';
 import { mailserverErrorMessage } from '../../../shared/mailserver-error';
 
 /** Sortable columns; the message column is free text and stays unsorted. */
@@ -75,6 +75,8 @@ export class Logs {
   protected readonly error = signal<Message | null>(null);
 
   protected readonly filter = signal('');
+  /** Product (postfix, dovecot, amavis…) the table is narrowed to; empty keeps them all. */
+  protected readonly productFilter = signal('');
   protected readonly sort = new TableSort<LogColumn>({
     key: 'mail-log',
     columns: ['date', 'product', 'process', 'pid'],
@@ -83,13 +85,18 @@ export class Logs {
 
   protected readonly entries = computed(() => this.lines().map(parseLogLine));
 
+  protected readonly products = computed(() =>
+    [...new Set(this.entries().map(entry => entry.product))].filter(Boolean).sort(compareText)
+  );
+
   protected readonly filtered = computed(() => {
     const needle = this.filter().trim().toLowerCase();
-    const entries = this.entries();
-    if (!needle) {
-      return entries;
-    }
-    return entries.filter(entry => entry.raw.toLowerCase().includes(needle));
+    const product = this.productFilter();
+    return this.entries().filter(
+      entry =>
+        (!product || entry.product === product) &&
+        (!needle || entry.raw.toLowerCase().includes(needle))
+    );
   });
 
   protected readonly visible = computed(() => this.sort.apply(this.filtered(), compareOn));
@@ -112,6 +119,10 @@ export class Logs {
 
   protected refresh(): void {
     void this.load();
+  }
+
+  protected onProductFilter(event: Event): void {
+    this.productFilter.set((event.target as HTMLSelectElement).value);
   }
 
   protected onFilterInput(event: Event): void {

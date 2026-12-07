@@ -9,6 +9,8 @@ export const logs = defineMessages({
     'logs.search': 'Search the mail log',
     'logs.lines': '{filtered} / {entries} lines',
     'logs.process': 'Process',
+    'logs.filterByProduct': 'Filter by product',
+    'logs.allProducts': 'All products',
   },
   fr: {
     'logs.intro': 'Dernières lignes du journal de messagerie du serveur (',
@@ -18,5 +20,7 @@ export const logs = defineMessages({
     'logs.search': 'Rechercher dans le journal de messagerie',
     'logs.lines': '{filtered} / {entries} lignes',
     'logs.process': 'Processus',
+    'logs.filterByProduct': 'Filtrer par produit',
+    'logs.allProducts': 'Tous les produits',
   },
 });

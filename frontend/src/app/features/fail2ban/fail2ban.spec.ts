@@ -49,4 +49,30 @@ describe('Fail2ban', () => {
     expect(page.querySelector('#policy-bantime-error')?.textContent?.trim()).not.toBe('');
     httpMock.verify();
   });
+
+  it('narrows the log to the level picked in the filter', async () => {
+    const { fixture, httpMock, page } = await setup();
+
+    page.querySelectorAll<HTMLButtonElement>('.nav-link')[2].click();
+    httpMock.expectOne('/api/fail2ban/log').flush({
+      lines: [
+        '2025-07-09 12:34:56,789 fail2ban.filter [143]: INFO [postfix] Found 203.0.113.42',
+        '2025-07-09 12:34:57,001 fail2ban.actions [143]: NOTICE [postfix] Ban 203.0.113.42',
+        '2025-07-09 12:34:58,002 fail2ban.filter [143]: INFO [dovecot] Found 198.51.100.7',
+      ],
+    });
+    await fixture.whenStable();
+
+    const select = page.querySelector<HTMLSelectElement>('select')!;
+    expect([...select.options].map(option => option.value)).toEqual(['', 'INFO', 'NOTICE']);
+
+    select.value = 'NOTICE';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    const rows = page.querySelectorAll('tbody tr');
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toContain('Ban 203.0.113.42');
+    httpMock.verify();
+  });
 });

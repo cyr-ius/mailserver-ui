@@ -45,6 +45,17 @@
           (input)="onFilterInput($event)"
         />
       </div>
+      <select
+        class="form-select form-select-sm w-auto"
+        [attr.aria-label]="'logs.filterByProduct' | t"
+        [value]="productFilter()"
+        (change)="onProductFilter($event)"
+      >
+        <option value="">{{ 'logs.allProducts' | t }}</option>
+        @for (product of products(); track product) {
+          <option [value]="product">{{ product }}</option>
+        }
+      </select>
       <span class="text-body-secondary small flex-shrink-0">
         {{ 'logs.lines' | t: { filtered: filtered().length, entries: entries().length } }}
       </span>

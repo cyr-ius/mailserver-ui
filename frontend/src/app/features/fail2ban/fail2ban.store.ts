@@ -6,7 +6,7 @@ import { Fail2banService } from '../../core/fail2ban.service';
 import { BannedIp, Fail2banJail } from '../../core/fail2ban.models';
 import { I18nService, Message, fieldMessage, msg } from '../../core/i18n/i18n.service';
 import { TableSort, compareText, matchesQuery } from '../../shared/table-sort';
-import { LogColumn, compareOn, parseLogLine } from './fail2ban-log-parser';
+import { LogColumn, compareLevels, compareOn, parseLogLine } from './fail2ban-log-parser';
 
 /** Displayed sections. */
 export type Tab = 'overview' | 'policy' | 'log';
@@ -88,6 +88,8 @@ export class Fail2banStore {
   readonly logError = signal<Message | null>(null);
 
   readonly logFilter = signal('');
+  /** Level (INFO, WARNING…) the log is narrowed to; empty keeps every level. */
+  readonly logLevelFilter = signal('');
   readonly logSort = new TableSort<LogColumn>({
     key: 'fail2ban-log',
     columns: ['date', 'logger', 'pid', 'level'],
@@ -96,13 +98,18 @@ export class Fail2banStore {
 
   readonly logEntries = computed(() => this.logLines().map(parseLogLine));
 
+  /** Levels present in the log, in severity order. */
+  readonly logLevels = computed(() =>
+    [...new Set(this.logEntries().map(entry => entry.level))].filter(Boolean).sort(compareLevels)
+  );
+
   readonly filteredLog = computed(() => {
     const needle = this.logFilter().trim().toLowerCase();
-    const entries = this.logEntries();
-    if (!needle) {
-      return entries;
-    }
-    return entries.filter(entry => entry.raw.toLowerCase().includes(needle));
+    const level = this.logLevelFilter();
+    return this.logEntries().filter(
+      entry =>
+        (!level || entry.level === level) && (!needle || entry.raw.toLowerCase().includes(needle))
+    );
   });
 
   readonly visibleLog = computed(() => this.logSort.apply(this.filteredLog(), compareOn));
