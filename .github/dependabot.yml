@@ -10,11 +10,19 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # Conventional Commits: CI actions do not ship with the application.
+    commit-message:
+      prefix: "chore(deps)"
   - package-ecosystem: "uv"
     target-branch: "dev"
     directory: "/"
     schedule:
       interval: "weekly"
+    # Conventional Commits: a production dependency update is a fix, so
+    # Release Please ships it in a patch release; development tooling is a chore.
+    commit-message:
+      prefix: "fix(deps)"
+      prefix-development: "chore(deps-dev)"
     groups:
       fastapi-pydantic:
         patterns:
@@ -31,6 +39,11 @@ updates:
     directory: "/frontend"
     schedule:
       interval: "weekly"
+    # Conventional Commits: a production dependency update is a fix, so
+    # Release Please ships it in a patch release; development tooling is a chore.
+    commit-message:
+      prefix: "fix(deps)"
+      prefix-development: "chore(deps-dev)"
     ignore:
       - dependency-name: "typescript"
         update-types:
