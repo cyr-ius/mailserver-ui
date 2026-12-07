@@ -1,5 +1,21 @@
 # Changelog
 
+## [3.2.0](https://github.com/cyr-ius/mailserver-ui/compare/3.1.0...3.2.0) (2026-12-07)
+
+
+### Features
+
+* **ui:** filter the mail log by product and the Fail2ban log by level ([0a65d3e](https://github.com/cyr-ius/mailserver-ui/commit/0a65d3ed1a4d53e726829a4696334d610ada1621))
+
+
+### Bug Fixes
+
+* **api:** bound every list and free-text parameter ([f031cb9](https://github.com/cyr-ius/mailserver-ui/commit/f031cb940aa8fd906afb67009add9c2711e2ab3f))
+* **mailserver:** refuse a multi-line Postfix override value ([4c79720](https://github.com/cyr-ius/mailserver-ui/commit/4c79720a746ac32803cd8291abae72707354d73e))
+* **security:** honour X-Forwarded-For only from a trusted proxy ([1e232f9](https://github.com/cyr-ius/mailserver-ui/commit/1e232f905cd936b4fdc022b15ed23fefab4e38f2))
+* **security:** never show the DATABASE_URL password ([d9e9b66](https://github.com/cyr-ius/mailserver-ui/commit/d9e9b66d18a2d61cfec0519ad468607e2189b114))
+* **ui:** give the Postfix override fields an accessible name ([ba3dcb3](https://github.com/cyr-ius/mailserver-ui/commit/ba3dcb382b08b077c4090c545fbd6e414995dc93))
+
 ## [3.1.0](https://github.com/cyr-ius/mailserver-ui/compare/3.0.0...3.1.0) (2026-12-07)
 
 
