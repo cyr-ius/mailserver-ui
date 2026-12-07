@@ -60,11 +60,18 @@ def new_pkce_pair() -> tuple[str, str]:
     return verifier, challenge
 
 
-async def _request_json(method: str, url: str, **kwargs: Any) -> dict[str, Any]:
+async def _request_json(
+    method: str,
+    url: str,
+    *,
+    data: dict[str, str] | None = None,
+    auth: tuple[str, str] | None = None,
+    headers: dict[str, str] | None = None,
+) -> dict[str, Any]:
     """Send a request to the provider and return its JSON object, size-bounded."""
     async with (
         httpx.AsyncClient(timeout=DEFAULT_TIMEOUT) as client,
-        client.stream(method, url, **kwargs) as resp,
+        client.stream(method, url, data=data, auth=auth, headers=headers) as resp,
     ):
         if resp.status_code != httpx.codes.OK:
             raise OIDCError(f"{method} {url} failed: HTTP {resp.status_code}")

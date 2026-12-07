@@ -1,5 +1,5 @@
-"""
-Docker Mailserver UI - FastAPI Backend
+"""Docker Mailserver UI: FastAPI backend.
+
 Copyright (C) 2021-2024  Cyr-ius (github.com/cyr-ius)
 """
 
@@ -149,15 +149,13 @@ FRONTEND_DIST = (Path(__file__).resolve().parent / "webui").resolve()
 
 @app.get("/{full_path:path}", include_in_schema=False)
 async def serve_spa(full_path: str, request: Request) -> Response:
-    """
-    Serve Angular static files with path traversal protection.
+    """Serve Angular static files with path traversal protection.
 
     Requests for existing static assets (JS, CSS, images) are served directly.
     All other paths fall back to index.html to support client-side SPA routing.
     Unknown or unsafe paths also fall back to index.html rather than 404-ing,
     letting the Angular router handle the error page.
     """
-
     frontend_dist = FRONTEND_DIST
     frontend_index = frontend_dist / "index.html"
 

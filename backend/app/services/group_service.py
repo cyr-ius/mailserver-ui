@@ -3,7 +3,6 @@
 import logging
 from collections.abc import Sequence
 from datetime import UTC, datetime
-from typing import Any
 
 from sqlalchemy import delete, func, or_
 from sqlmodel import col, select
@@ -168,7 +167,7 @@ async def delete_group(session: AsyncSession, group_id: int) -> None:
         logger.info("Deleted group: %r (id=%s)", group.name, group.id)
 
 
-def _add_member(group_id: int, user_id: int) -> Any:
+def _add_member(group_id: int, user_id: int) -> database.DialectInsert:
     """Return the statement adding ``user_id`` to ``group_id``, a no-op if already a member."""
     return (
         database.dialect_insert()(UserGroupLink)

@@ -348,7 +348,7 @@ def _parse_sasl() -> dict[str, tuple[str, str]]:
 
 
 def _write_relaymap(relays: dict[str, tuple[str, int] | None]) -> None:
-    """Persist the relay map, one ``sender\t[host]:port`` line per entry.
+    r"""Persist the relay map, one ``sender\t[host]:port`` line per entry.
 
     Senders mapped to ``None`` are written as a lone sender key, preserving the
     global-relay exclusions ``setup relay exclude-domain`` creates.
@@ -1129,7 +1129,7 @@ def list_regex_aliases() -> list[RegexAlias]:
 
 
 def _write_regex_aliases(aliases: list[RegexAlias]) -> None:
-    """Persist the regex aliases, one ``/pattern/\ttarget`` line per entry."""
+    r"""Persist the regex aliases, one ``/pattern/\ttarget`` line per entry."""
     _write_managed(
         _REGEX_ALIASES_FILENAME,
         [f"{alias.pattern}\t{','.join(alias.targets)}" for alias in aliases],

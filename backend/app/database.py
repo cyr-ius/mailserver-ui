@@ -9,7 +9,7 @@ dependency lives in :mod:`app.depends`.
 
 import fcntl
 import logging
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -20,7 +20,9 @@ from alembic.config import Config
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from sqlalchemy import inspect
+from sqlalchemy.dialects.postgresql import Insert as PostgresqlInsert
 from sqlalchemy.dialects.postgresql import insert as postgresql_insert
+from sqlalchemy.dialects.sqlite import Insert as SqliteInsert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
@@ -70,7 +72,11 @@ engine = create_async_engine(
 )
 
 
-def dialect_insert() -> Any:
+#: An ``INSERT`` of one of the supported dialects, both with ``ON CONFLICT`` support.
+type DialectInsert = PostgresqlInsert | SqliteInsert
+
+
+def dialect_insert() -> Callable[..., DialectInsert]:
     """Return the ``insert`` construct of the engine's dialect, with ``ON CONFLICT`` support."""
     if engine.dialect.name == "postgresql":
         return postgresql_insert

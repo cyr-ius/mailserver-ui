@@ -99,7 +99,9 @@ def _align_with_env(config: OidcSettings | MailSettings, env: dict[str, Any]) ->
     return changed
 
 
-def _refuse_locked_changes(payload: Any, env: dict[str, Any], secret: str) -> None:
+def _refuse_locked_changes(
+    payload: OidcSettingsUpdate | MailSettingsUpdate, env: dict[str, Any], secret: str
+) -> None:
     """Refuse an update that changes a field an environment variable defines."""
     for field, value in env.items():
         sent = getattr(payload, field)
