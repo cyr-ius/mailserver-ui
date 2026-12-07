@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.1.0](https://github.com/cyr-ius/mailserver-ui/compare/3.0.0...3.1.0) (2026-12-07)
+
+
+### Features
+
+* **debug:** Add CLI configuration to launch settings ([c5da0b8](https://github.com/cyr-ius/mailserver-ui/commit/c5da0b8e5a752368d2df42c9ac5086ad401497a2))
+
+
+### Bug Fixes
+
+* **mailboxes:** Keep the open panel and its input when the list refreshes ([90313c4](https://github.com/cyr-ius/mailserver-ui/commit/90313c4de8307e6e18f84dd6d6bad2c1c698f734))
+* **mailserver:** Keep the Rspamd response model unbounded ([f7db24d](https://github.com/cyr-ius/mailserver-ui/commit/f7db24dcdb6afa4fa0986f66be87c920406b6747))
+* **shell:** Keep a single router outlet across sign-in and sign-out ([b82a08e](https://github.com/cyr-ius/mailserver-ui/commit/b82a08e90041fcbffca00184c4ae0cf0ff1eb8da))
+
 ## [3.0.0](https://github.com/cyr-ius/mailserver-ui/compare/2.0.1...3.0.0) (2026-12-06)
 
 
