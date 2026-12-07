@@ -11,7 +11,10 @@ This means:
 
 - the UI needs access to the Docker API, but only to `exec` into and `restart`
   the mailserver container;
-- `MAILSERVER_CONTAINER` must name the docker-mailserver container;
+- `MAILSERVER_CONTAINER` must name the docker-mailserver container. With the
+  provided `docker-compose.yml`, set it in `.env`, not in a service's
+  `environment:`: the proxy builds its allowlist from it, and a name the
+  proxy does not know is refused (403, every mailserver page returns 502);
 - the provided `docker-compose.yml` never mounts the Docker socket into the UI:
   the UI reaches Docker through
   [`wollomatic/socket-proxy`](https://github.com/wollomatic/socket-proxy)

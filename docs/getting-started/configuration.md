@@ -40,6 +40,13 @@ container (`/tmp/docker-mailserver`) are constants, not settings.
 can reach the socket. It is a Compose variable, not an application setting:
 set it with `echo "DOCKER_GID=$(stat -c %g /var/run/docker.sock)" >> .env`.
 
+With that file, `MAILSERVER_CONTAINER` is read by Compose too: the proxy only
+allows exec into and restart of the container it names. Set it in `.env`
+(`echo "MAILSERVER_CONTAINER=mail" >> .env`), never in the `environment:` of
+`mailserver-ui` alone: the proxy would keep allowing `mailserver`, refuse the
+UI's requests (`blocked request ... path not allowed` in its log) and every
+mailserver page would return 502. Recreate both services after a change.
+
 ## Fail2ban
 
 The fail2ban views follow the mailserver's own `ENABLE_FAIL2BAN` toggle: when
