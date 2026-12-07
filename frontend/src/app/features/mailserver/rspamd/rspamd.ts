@@ -9,7 +9,7 @@ import {
   RspamdOverrideFile,
 } from '../../../core/mailserver.models';
 import { Keyed, withRowId, withRowIds, withoutRowId } from '../../../shared/row-id';
-import { mailserverErrorMessage } from '../mailserver.utils';
+import { mailserverErrorMessage } from '../../../shared/mailserver-error';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 /** Which arguments a directive takes, and how to label them in the table. */

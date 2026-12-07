@@ -4,7 +4,8 @@ import { form, FormField, required, submit, validate } from '@angular/forms/sign
 import { I18nService, Message, fieldMessage, msg } from '../../../core/i18n/i18n.service';
 import { MailserverService } from '../../../core/mailserver.service';
 import { RegexAlias, SystemAlias } from '../../../core/mailserver.models';
-import { mailserverErrorMessage, parseTargets } from '../mailserver.utils';
+import { mailserverErrorMessage } from '../../../shared/mailserver-error';
+import { parseTargets } from '../mailserver.utils';
 import { FieldError } from '../../../shared/field-error/field-error';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 

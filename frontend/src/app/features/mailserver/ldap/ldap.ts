@@ -5,7 +5,7 @@ import { MessageKey } from '../../../core/i18n/messages';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { MailserverService } from '../../../core/mailserver.service';
 import { LdapScope } from '../../../core/mailserver.models';
-import { mailserverErrorMessage } from '../mailserver.utils';
+import { mailserverErrorMessage } from '../../../shared/mailserver-error';
 
 /** What each Postfix LDAP map answers, keyed by its scope. */
 interface ScopeDescriptor {

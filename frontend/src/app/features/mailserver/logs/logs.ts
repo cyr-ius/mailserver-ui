@@ -4,7 +4,7 @@ import { Message } from '../../../core/i18n/i18n.service';
 import { LocalDatePipe, TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { MailserverService } from '../../../core/mailserver.service';
 import { TableSort } from '../../../shared/table-sort';
-import { mailserverErrorMessage } from '../mailserver.utils';
+import { mailserverErrorMessage } from '../../../shared/mailserver-error';
 
 /** Sortable columns; the message column is free text and stays unsorted. */
 type LogColumn = 'date' | 'product' | 'process' | 'pid';
