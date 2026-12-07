@@ -1,44 +1,22 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { form, FormField, max, min } from '@angular/forms/signals';
+import { form, FormField, max, min, submit, validate } from '@angular/forms/signals';
 
-import { MailSettings, MailSettingsUpdate } from '../../../core/settings.models';
+import { LockedFields, MailSettings, MailSettingsUpdate } from '../../../core/settings.models';
 import { SettingsService } from '../../../core/settings.service';
-
-/** Form shape for the mail page (mirrors MailSettingsUpdate). */
-interface MailForm {
-  enabled: boolean;
-  host: string;
-  port: number;
-  username: string;
-  /** Left empty keeps the stored password unchanged. */
-  password: string;
-  use_tls: boolean;
-  use_ssl: boolean;
-  from_address: string;
-  recipients: string;
-  notify_auth_events: boolean;
-  notify_audit_events: boolean;
-}
-
-const EMPTY_MAIL: MailForm = {
-  enabled: false,
-  host: '',
-  port: 587,
-  username: '',
-  password: '',
-  use_tls: true,
-  use_ssl: false,
-  from_address: '',
-  recipients: '',
-  notify_auth_events: false,
-  notify_audit_events: false,
-};
+import { fieldMessage, Message, msg, serverDetail } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { disableLockedFields } from '../locked-fields';
+import { EMPTY_MAIL, MailForm } from './mail-form';
+import { MailMessages } from './mail-messages';
+import { MailNotifications } from './mail-notifications';
+import { MailSmtp } from './mail-smtp';
+import { MailTest } from './mail-test';
 
 /** Outgoing mail (SMTP) connector: notifications and the test message. */
 @Component({
   selector: 'app-settings-mail',
-  imports: [FormField],
+  imports: [FormField, TranslatePipe, MailSmtp, MailMessages, MailNotifications, MailTest],
   templateUrl: './mail.html',
   styleUrl: './mail.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,24 +25,41 @@ export class Mail {
   private readonly settings = inject(SettingsService);
 
   protected readonly loading = signal(true);
-  protected readonly loadError = signal<string | null>(null);
+  protected readonly loadError = signal<Message | null>(null);
   protected readonly saving = signal(false);
-  protected readonly formError = signal<string | null>(null);
-  protected readonly successMessage = signal<string | null>(null);
+  protected readonly formError = signal<Message | null>(null);
+  protected readonly successMessage = signal<Message | null>(null);
 
   /** Whether an SMTP password is already stored (drives the placeholder). */
   protected readonly passwordStored = signal(false);
+
+  /** Fields set by an environment variable, read-only here. */
+  protected readonly locked = signal<LockedFields>({});
 
   // Test-send state. The result is reported in place: a failure here is a
   // diagnosis, not an error to swallow.
   protected readonly testing = signal(false);
   protected readonly testRecipient = signal('');
-  protected readonly testResult = signal<{ sent: boolean; detail: string } | null>(null);
+  protected readonly testResult = signal<{ sent: boolean; detail: Message } | null>(null);
 
   protected readonly model = signal<MailForm>({ ...EMPTY_MAIL });
-  protected readonly mailForm = form(this.model, (schemaPath) => {
-    min(schemaPath.port, 1);
-    max(schemaPath.port, 65535);
+  protected readonly mailForm = form(this.model, schemaPath => {
+    // Host and sender are only mandatory once the connector is enabled.
+    validate(schemaPath.host, ({ value, valueOf }) =>
+      valueOf(schemaPath.enabled) && !value().trim()
+        ? { kind: 'required', ...fieldMessage('mailSettings.hostRequired') }
+        : undefined
+    );
+    validate(schemaPath.from_address, ({ value, valueOf }) =>
+      valueOf(schemaPath.enabled) && !value().trim()
+        ? { kind: 'required', ...fieldMessage('mailSettings.senderRequired') }
+        : undefined
+    );
+    min(schemaPath.port, 1, fieldMessage('mailSettings.portInvalid'));
+    max(schemaPath.port, 65535, fieldMessage('mailSettings.portInvalid'));
+    disableLockedFields(schemaPath, Object.keys(EMPTY_MAIL) as (keyof MailForm)[], field =>
+      this.lockedBy(field)
+    );
   });
 
   /** Testing an unsaved form would test the *stored* config, which misleads. */
@@ -74,50 +69,52 @@ export class Mail {
     void this.load();
   }
 
+  /** The environment variable that sets ``field``, if one does. */
+  protected lockedBy(field: keyof MailForm): string | undefined {
+    return this.locked()[field];
+  }
+
   private async load(): Promise<void> {
     this.loading.set(true);
     this.loadError.set(null);
     try {
       const cfg = await this.settings.getMail();
       this.passwordStored.set(cfg.password_set);
+      this.locked.set(cfg.locked_fields);
       this.model.set(this.toForm(cfg));
     } catch {
-      this.loadError.set('Unable to load the mail configuration.');
+      this.loadError.set(msg('mailSettings.loadFailed'));
     } finally {
       this.loading.set(false);
     }
   }
 
-  protected async onSubmit(): Promise<void> {
+  protected onSubmit(): Promise<boolean> {
     this.formError.set(null);
     this.successMessage.set(null);
     this.testResult.set(null);
 
-    const value = this.model();
-    if (value.enabled && !value.host.trim()) {
-      this.formError.set('An SMTP host is required when the connector is enabled.');
-      return;
-    }
-    if (value.enabled && !value.from_address.trim()) {
-      this.formError.set('A sender address is required when the connector is enabled.');
-      return;
-    }
-    if (value.use_tls && value.use_ssl) {
-      this.formError.set('Choose either implicit TLS (SSL) or STARTTLS, not both.');
-      return;
-    }
+    // `submit()` touches every field, so the field errors show under them.
+    return submit(this.mailForm, async () => {
+      const value = this.model();
+      if (value.use_tls && value.use_ssl) {
+        this.formError.set(msg('mailSettings.tlsExclusive'));
+        return;
+      }
 
-    this.saving.set(true);
-    try {
-      const updated = await this.settings.updateMail(this.toPayload(value));
-      this.passwordStored.set(updated.password_set);
-      this.model.set(this.toForm(updated));
-      this.successMessage.set('Mail configuration saved.');
-    } catch (err) {
-      this.formError.set(this.messageFor(err));
-    } finally {
-      this.saving.set(false);
-    }
+      this.saving.set(true);
+      try {
+        const updated = await this.settings.updateMail(this.toPayload(value));
+        this.passwordStored.set(updated.password_set);
+        this.locked.set(updated.locked_fields);
+        this.model.set(this.toForm(updated));
+        this.successMessage.set(msg('mailSettings.saveSucceeded'));
+      } catch (err) {
+        this.formError.set(this.messageFor(err));
+      } finally {
+        this.saving.set(false);
+      }
+    });
   }
 
   /** Send a test message with the *stored* configuration. */
@@ -126,7 +123,7 @@ export class Mail {
     this.testing.set(true);
     try {
       const result = await this.settings.testMail(this.testRecipient().trim());
-      this.testResult.set(result);
+      this.testResult.set({ sent: result.sent, detail: serverDetail(result.detail) });
     } catch (err) {
       this.testResult.set({ sent: false, detail: this.messageFor(err) });
     } finally {
@@ -136,7 +133,7 @@ export class Mail {
 
   /** Implicit TLS and STARTTLS are exclusive: turning one on turns the other off. */
   protected onTlsModeChange(mode: 'starttls' | 'ssl' | 'none'): void {
-    this.model.update((value) => ({
+    this.model.update(value => ({
       ...value,
       use_tls: mode === 'starttls',
       use_ssl: mode === 'ssl',
@@ -177,12 +174,12 @@ export class Mail {
     return payload;
   }
 
-  private messageFor(err: unknown): string {
+  private messageFor(err: unknown): Message {
     if (err instanceof HttpErrorResponse && err.status === 400) {
       return typeof err.error?.detail === 'string'
-        ? err.error.detail
-        : 'The configuration is invalid.';
+        ? serverDetail(err.error.detail)
+        : msg('mailSettings.configurationInvalid');
     }
-    return 'Unable to save the configuration. Please try again.';
+    return msg('common.unableToSaveConfiguration');
   }
 }

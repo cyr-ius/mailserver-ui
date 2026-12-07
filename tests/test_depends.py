@@ -18,7 +18,7 @@ from app import depends
 from app.main import app
 from app.services import pat_service
 
-from .conftest import MakeUser, login_as
+from .conftest import TEST_PASSWORD, MakeUser, login_as
 
 pytestmark = pytest.mark.anyio
 
@@ -138,6 +138,40 @@ async def test_deactivated_account_session_is_rejected(
     with caplog.at_level("INFO", logger="app.depends"):
         assert (await client.get("/api/auth/me")).status_code == 401
     assert caplog.messages and not any("\n" in message for message in caplog.messages)
+
+
+async def test_forced_password_change_blocks_everything_but_the_change(
+    client: httpx.AsyncClient, session: AsyncSession, make_user: MakeUser
+) -> None:
+    user = await make_user("reset-by-admin", "admin")
+    user.must_change_password = True
+    session.add(user)
+    await session.commit()
+    login_as(client, user)
+
+    assert (await client.get("/api/users")).status_code == 403
+    me = await client.get("/api/auth/me")
+    assert me.status_code == 200 and me.json()["must_change_password"] is True
+    change = await client.patch(
+        "/api/users/me/password",
+        json={"current_password": TEST_PASSWORD, "new_password": "Brand-new-Passw0rd!"},
+    )
+    assert change.status_code == 200
+    assert (await client.get("/api/users")).status_code == 200
+
+
+async def test_list_route_paginates_only_when_asked(
+    client: httpx.AsyncClient, make_user: MakeUser
+) -> None:
+    login_as(client, await make_user("admin", "admin"))
+    for name in ("bob", "carol", "dave"):
+        await make_user(name)
+
+    everything = await client.get("/api/users")
+    assert len(everything.json()) == 4 and everything.headers["x-total-count"] == "4"
+    page = await client.get("/api/users", params={"limit": 2, "offset": 1})
+    assert [u["username"] for u in page.json()] == ["bob", "carol"]
+    assert page.headers["x-total-count"] == "4"
 
 
 def test_route_inventory_is_not_empty() -> None:

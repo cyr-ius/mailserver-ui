@@ -1,0 +1,38 @@
+<a class="card h-100 shadow-sm text-decoration-none text-reset" routerLink="/users">
+  <div class="card-body">
+    <h6 class="card-title text-muted mb-3">
+      <i class="bi bi-people me-1" aria-hidden="true"></i>
+      {{ 'dashboard.applicationAccounts' | t }}
+    </h6>
+    @if (tile().loading) {
+      <p class="placeholder-glow mb-0">
+        <span class="placeholder col-12"></span>
+        <span class="placeholder col-6"></span>
+      </p>
+    } @else if (tile().error; as err) {
+      <p class="small text-danger mb-0">
+        <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
+        {{ err | t }}
+      </p>
+    } @else if (tile().data; as overview) {
+      <div class="row text-center g-3">
+        <div class="col">
+          <div class="h4 mb-0 text-primary">{{ overview.users.length }}</div>
+          <div class="small text-body-secondary">{{ 'nav.users' | t }}</div>
+        </div>
+        <div class="col">
+          <div class="h4 mb-0 text-info">{{ oidcUserCount() }}</div>
+          <div class="small text-body-secondary">{{ 'dashboard.viaOidc' | t }}</div>
+        </div>
+        <div class="col">
+          <div class="h4 mb-0 text-warning">{{ adminCount() }}</div>
+          <div class="small text-body-secondary">{{ 'dashboard.administrators' | t }}</div>
+        </div>
+        <div class="col">
+          <div class="h4 mb-0 text-body-secondary">{{ overview.groupCount }}</div>
+          <div class="small text-body-secondary">{{ 'nav.groups' | t }}</div>
+        </div>
+      </div>
+    }
+  </div>
+</a>

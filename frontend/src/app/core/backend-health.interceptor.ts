@@ -19,6 +19,6 @@ export const backendHealthInterceptor: HttpInterceptorFn = (req, next) => {
         health.reportUnreachable();
       }
       return throwError(() => error);
-    }),
+    })
   );
 };

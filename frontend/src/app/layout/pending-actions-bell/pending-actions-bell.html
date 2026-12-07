@@ -1,0 +1,93 @@
+<div class="dropdown pending-actions-bell">
+  <button
+    type="button"
+    class="btn btn-sm pending-actions-trigger position-relative"
+    data-bs-toggle="dropdown"
+    data-bs-display="static"
+    data-bs-auto-close="outside"
+    aria-expanded="false"
+    [attr.aria-label]="'layout.pendingActions' | t"
+    [title]="'layout.pendingActions' | t"
+    (click)="onOpen()"
+  >
+    <i
+      class="bi"
+      [class.bi-bell]="count() === 0"
+      [class.bi-bell-fill]="count() > 0"
+      aria-hidden="true"
+    ></i>
+    @if (count() > 0) {
+      <span class="badge rounded-pill bg-danger position-absolute pending-actions-badge">
+        {{ count() > 99 ? '99+' : count() }}
+        <span class="visually-hidden">{{ 'layout.pendingActions2' | t }}</span>
+      </span>
+    }
+  </button>
+
+  <div class="dropdown-menu dropdown-menu-end pending-actions-menu p-0">
+    <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
+      <h6 class="dropdown-header p-0 m-0">{{ 'layout.pendingActions' | t }}</h6>
+      @if (count() > 0) {
+        <button
+          type="button"
+          class="btn btn-link btn-sm p-0"
+          [disabled]="restarting()"
+          (click)="onDismissAll()"
+        >
+          {{ 'layout.clearAll' | t }}
+        </button>
+      }
+    </div>
+
+    @if (count() === 0) {
+      <div class="px-3 py-3 text-body-secondary small">
+        {{ 'layout.noPendingActionEverythingIs' | t }}
+      </div>
+    } @else {
+      <ul class="list-unstyled m-0 pending-actions-list">
+        @for (item of items(); track item.key) {
+          <li class="px-3 py-2 border-bottom pending-actions-item">
+            <div class="d-flex align-items-start gap-2">
+              <i class="bi bi-arrow-repeat text-warning mt-1" aria-hidden="true"></i>
+              <div class="flex-fill">
+                <div class="fw-semibold small">{{ item.title }}</div>
+                <div class="text-body-secondary small">
+                  {{ item.updated_at | localDate: 'short' }}
+                </div>
+              </div>
+              <button
+                type="button"
+                class="btn btn-sm p-0 text-body-secondary"
+                [attr.aria-label]="'common.dismiss' | t"
+                [title]="'common.dismiss' | t"
+                [disabled]="restarting()"
+                (click)="onDismiss(item.key)"
+              >
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+      <div class="px-3 py-2 border-top">
+        @if (restartError(); as err) {
+          <div class="text-danger small mb-2">{{ err | t }}</div>
+        }
+        <button
+          type="button"
+          class="btn btn-sm btn-warning w-100"
+          [disabled]="restarting()"
+          (click)="onRestart()"
+        >
+          @if (restarting()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+            {{ 'layout.restarting' | t }}
+          } @else {
+            <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>
+            {{ 'layout.restartMailserverNow' | t }}
+          }
+        </button>
+      </div>
+    }
+  </div>
+</div>

@@ -42,7 +42,7 @@ export class Fail2banService {
   /** Remove any ban for an IP address across all jails. */
   async unbanIp(ip: string): Promise<Fail2banActionResult> {
     return firstValueFrom(
-      this.http.delete<Fail2banActionResult>(`/api/fail2ban/banned/${encodeURIComponent(ip)}`),
+      this.http.delete<Fail2banActionResult>(`/api/fail2ban/banned/${encodeURIComponent(ip)}`)
     );
   }
 

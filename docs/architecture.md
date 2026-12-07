@@ -70,6 +70,12 @@ frontend/src/app/
 └── shared/     # Reusable components (theme toggle, pending-actions bell, ...)
 ```
 
+The Content-Security-Policy allows no inline code and no third-party script or
+style: everything is served by the backend. The `<style>` elements Angular adds
+carry a nonce drawn for each page (`ngCspNonce` on `<app-root>`), and so does the
+start-up script of Swagger UI. A template therefore never uses a `style="..."`
+attribute: use a class.
+
 ## Authentication
 
 Two schemes are supported side by side:

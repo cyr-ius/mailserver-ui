@@ -8,12 +8,19 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import SessionUser
 from ..client_ip import get_client_ip
-from ..depends import get_session, require_admin, require_session_login, require_user
+from ..depends import (
+    PageDep,
+    get_session,
+    require_admin,
+    require_session_login,
+    require_user,
+)
 from ..exceptions import ConflictException, NotFoundException
 from ..models.pat_models import Pat, PatCreate, PatCreated, PatPublic
 from ..models.user_models import (
     PasswordChangeRequest,
     SelfPasswordChangeRequest,
+    ThemeUpdate,
     User,
     UserCreate,
     UserPublic,
@@ -36,9 +43,11 @@ InteractiveDep = Annotated[SessionUser, Depends(require_session_login)]
 async def list_users(
     session: SessionDep,
     _admin: AdminDep,
+    page: PageDep,
 ) -> list[UserPublic]:
-    """List all local and OIDC users (admin only)."""
-    return await user_service.to_public_many(session, await user_service.list_users(session))
+    """List the local and OIDC users (admin only, paginated)."""
+    users = page.apply(await user_service.list_users(session))
+    return await user_service.to_public_many(session, users)
 
 
 @router.post("", response_model=UserPublic, status_code=status.HTTP_201_CREATED)
@@ -108,6 +117,14 @@ async def change_own_password(
     return await user_service.to_public(session, updated)
 
 
+@router.patch("/me/theme", response_model=UserPublic)
+async def set_own_theme(payload: ThemeUpdate, session: SessionDep, user: UserDep) -> UserPublic:
+    """Store the caller's theme, applied on every device they sign in from."""
+    account = await _own_account(session, user)
+    account = await user_service.set_theme(session, account, payload.theme)
+    return await user_service.to_public(session, account)
+
+
 # ── Personal access tokens ───────────────────────────────────────────────────
 # Bearer credentials the caller issues to itself to drive the REST API from a
 # script. A token inherits the effective role of its owner; it grants nothing
@@ -115,10 +132,10 @@ async def change_own_password(
 
 
 @router.get("/me/pats", response_model=list[PatPublic])
-async def list_own_pats(session: SessionDep, user: UserDep) -> list[Pat]:
-    """List the tokens owned by the caller. Secrets are never returned."""
+async def list_own_pats(session: SessionDep, user: UserDep, page: PageDep) -> list[Pat]:
+    """List the tokens owned by the caller (paginated). Secrets are never returned."""
     account = await _own_account(session, user)
-    return await pat_service.list_for_user(session, account.id or 0)
+    return page.apply(await pat_service.list_for_user(session, account.id or 0))
 
 
 @router.post("/me/pats", response_model=PatCreated, status_code=status.HTTP_201_CREATED)
@@ -196,8 +213,6 @@ async def delete_user(
         raise NotFoundException("User", user_id)
     if user.username == admin.username:
         raise ConflictException("You cannot delete your own account")
-    if await user_service.is_last_admin(session, user):
-        raise ConflictException("The last active administrator account cannot be deleted")
     username = user.username
     await user_service.delete_user(session, user)
     await audit_service.record(
@@ -256,14 +271,17 @@ async def change_password(
     """Set a new password for a local user (admin only).
 
     OIDC accounts are managed by the identity provider and cannot be changed
-    here.
+    here. The owner of the account must replace the password at the next
+    sign-in: only they should know it.
     """
     user = await user_service.get_user(session, user_id)
     if user is None:
         raise NotFoundException("User", user_id)
     if user.provider != "local":
         raise ConflictException("Password is managed by the identity provider for OIDC users")
-    updated = await user_service.set_password(session, user, payload.new_password)
+    updated = await user_service.set_password(
+        session, user, payload.new_password, must_change=user.username != admin.username
+    )
     await audit_service.record(
         session,
         ip=get_client_ip(request),

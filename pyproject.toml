@@ -12,11 +12,11 @@ dependencies = [
     "cryptography>=50.0.2",
     "fastapi[standard]>=0.165.0",
     "packaging>=26.4",
-    "passlib[bcrypt]==1.9.5",
-    "pydantic-settings==2.16.3",
+    "passlib[bcrypt]==1.9.6",
+    "pydantic-settings==2.16.4",
     "python-multipart==0.0.34",
     "sqlmodel>=0.0.50",
-    "sqlalchemy[asyncio]",
+    "sqlalchemy[asyncio]>=2.1",
     "alembic>=1.16",
     "pyjwt>=2.10",
 ]
@@ -56,7 +56,7 @@ select = ["E", "F", "W", "I", "B", "C4", "UP", "D1"]
 "tests/**" = ["D1"]
 
 [tool.codespell]
-skip = "./.git,*.fr.md,*.json,*.csv,*.lock,package-lock.json,.devcontainer,.vscode,./backend/app/static/swagger,./backend/app/webui,./frontend/node_modules,./frontend/dist,./frontend/.angular,./.mypy_cache,./.ruff_cache,./.pytest_cache,./.venv,./site"
+skip = "./.git,*.fr.md,./frontend/src/app/core/i18n/messages,*.json,*.csv,*.lock,package-lock.json,.devcontainer,.vscode,./backend/app/static/swagger,./backend/app/webui,./frontend/node_modules,./frontend/dist,./frontend/.angular,./.mypy_cache,./.ruff_cache,./.pytest_cache,./.venv,./site"
 # te: test-only identifier; dependant: FastAPI's Dependant class;
 # nd: Unicode category \p{Nd}; optionel: the optionEl template variable.
 ignore-words-list = "te,dependant,nd,optionel"

@@ -19,7 +19,7 @@ describe('TableSort', () => {
   it('sorts on the default column from the start, with its arrow shown', () => {
     const sort = create();
 
-    expect(sort.apply(rows, compare).map((row) => row.name)).toEqual(['item2', 'item10']);
+    expect(sort.apply(rows, compare).map(row => row.name)).toEqual(['item2', 'item10']);
     expect(sort.aria('name')).toBe('ascending');
     expect(sort.aria('size')).toBe('none');
   });
@@ -31,13 +31,13 @@ describe('TableSort', () => {
 
     const restored = create();
     expect([restored.column(), restored.direction()]).toEqual(['size', 'desc']);
-    expect(restored.apply(rows, compare).map((row) => row.size)).toEqual([3, 1]);
+    expect(restored.apply(rows, compare).map(row => row.size)).toEqual([3, 1]);
   });
 
   it('ignores a stored column the table no longer has', () => {
     localStorage.setItem(
       'mailserver-ui-sort-spec',
-      JSON.stringify({ column: 'gone', direction: 'desc' }),
+      JSON.stringify({ column: 'gone', direction: 'desc' })
     );
 
     expect(create().column()).toBe('name');

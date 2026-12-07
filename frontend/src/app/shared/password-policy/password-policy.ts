@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 import { PASSWORD_RULES } from '../../core/password-policy';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 /**
  * Live checklist of the password policy, plus whether the confirmation matches.
@@ -10,6 +11,7 @@ import { PASSWORD_RULES } from '../../core/password-policy';
  */
 @Component({
   selector: 'app-password-policy',
+  imports: [TranslatePipe],
   templateUrl: './password-policy.html',
   styleUrl: './password-policy.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,7 +26,7 @@ export class PasswordPolicy {
 
   protected readonly rules = computed(() => {
     const password = this.password();
-    return PASSWORD_RULES.map((rule) => ({ ...rule, met: rule.test(password) }));
+    return PASSWORD_RULES.map(rule => ({ ...rule, met: rule.test(password) }));
   });
 
   protected readonly confirmState = computed<'empty' | 'match' | 'mismatch'>(() => {

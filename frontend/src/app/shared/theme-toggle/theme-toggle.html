@@ -22,7 +22,7 @@
           (click)="select(option.mode)"
         >
           <i class="bi" [class]="option.icon" aria-hidden="true"></i>
-          <span>{{ option.label }}</span>
+          <span>{{ option.label | t }}</span>
           @if (mode() === option.mode) {
             <i class="bi bi-check2 ms-auto" aria-hidden="true"></i>
           }

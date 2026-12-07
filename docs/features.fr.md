@@ -19,6 +19,9 @@
   page de profil. Le dernier administrateur actif ne peut être ni supprimé ni
   désactivé, et une identité OIDC ne peut jamais prendre la place d'un compte
   local du même nom.
+- **API REST** : chaque route de liste accepte les paramètres facultatifs
+  `limit` (1000 au plus) et `offset` ; sans `limit`, toute la liste est renvoyée.
+  La taille de la liste complète est envoyée dans l'en-tête `X-Total-Count`.
 - **Journal d'audit** : chaque connexion, déconnexion, modification de compte,
   modification de paramètre et opération sur un jeton est ajoutée à un journal
   immuable, consultable dans Paramètres → Journal d'audit avec des filtres sur

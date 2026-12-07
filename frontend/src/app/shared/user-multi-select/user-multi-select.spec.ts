@@ -38,8 +38,7 @@ describe('UserMultiSelect', () => {
   const el = () => fixture.nativeElement as HTMLElement;
   const search = () => el().querySelector('input[role="combobox"]') as HTMLInputElement;
   const options = () => Array.from(el().querySelectorAll('[role="option"]')) as HTMLElement[];
-  const optionNames = () =>
-    options().map((o) => o.querySelector('span')?.textContent?.trim() ?? '');
+  const optionNames = () => options().map(o => o.querySelector('span')?.textContent?.trim() ?? '');
 
   const type = (value: string) => {
     search().value = value;

@@ -1,13 +1,15 @@
 """Settings service: persistence for runtime-editable configuration.
 
-The OIDC configuration and the mail connector each live in a single database row.
-On first access a row is seeded from the matching environment variables so
-existing deployments keep working without any change; afterwards the database is
-authoritative and the UI edits it directly.
+The OIDC configuration and the mail connector each live in a single database row,
+edited from the UI. An environment variable that is defined wins over the stored
+value: the row is brought in line with it whenever it is read, the field is
+reported as locked to the UI, and an update that would change it is refused.
+On first access the row is created from the environment-backed settings.
 """
 
 import logging
 from datetime import UTC, datetime
+from typing import Any
 
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -19,9 +21,98 @@ from ..services import oidc
 
 logger = logging.getLogger(__name__)
 
+# Environment-backed setting → the stored fields it defines.
+_OIDC_ENV_FIELDS: dict[str, tuple[str, ...]] = {
+    "oidc_enabled": ("enabled",),
+    "oidc_issuer": ("issuer",),
+    "oidc_client_id": ("client_id",),
+    "oidc_client_secret": ("client_secret",),
+    "oidc_redirect_uri": ("redirect_uri",),
+    "oidc_post_logout_redirect_uri": ("post_logout_redirect_uri",),
+    "oidc_scope": ("scope",),
+    "oidc_only": ("oidc_only",),
+    "oidc_admin_group_claim": ("admin_group_claim",),
+    "oidc_admin_group": ("admin_group",),
+    "oidc_manager_group_claim": ("manager_group_claim",),
+    "oidc_manager_group": ("manager_group",),
+    "oidc_restrict_to_groups": ("restrict_to_groups",),
+}
+_MAIL_ENV_FIELDS: dict[str, tuple[str, ...]] = {
+    "smtp_enabled": ("enabled",),
+    "smtp_host": ("host",),
+    "smtp_port": ("port",),
+    "smtp_username": ("username",),
+    "smtp_password": ("password",),
+    "smtp_security": ("use_tls", "use_ssl"),
+    "smtp_from": ("from_address",),
+    "smtp_recipients": ("recipients",),
+    "smtp_notify_auth_events": ("notify_auth_events",),
+    "smtp_notify_audit_events": ("notify_audit_events",),
+}
+# Write-only fields: an empty value in an update keeps the stored one.
+_OIDC_SECRET = "client_secret"
+_MAIL_SECRET = "password"
+
+
+def _env_values(
+    seed: OidcSettings | MailSettings, fields: dict[str, tuple[str, ...]]
+) -> dict[str, Any]:
+    """Return the stored fields that a defined environment variable sets, with their value."""
+    return {field: getattr(seed, field) for field in _locked_fields(fields)}
+
+
+def _locked_fields(fields: dict[str, tuple[str, ...]]) -> dict[str, str]:
+    """Return the stored fields that a defined environment variable sets, with its name."""
+    defined = settings.model_fields_set
+    return {
+        field: env.upper() for env, stored in fields.items() if env in defined for field in stored
+    }
+
+
+def oidc_locked_fields() -> dict[str, str]:
+    """Return the OIDC fields locked by an environment variable, with the variable name."""
+    return _locked_fields(_OIDC_ENV_FIELDS)
+
+
+def mail_locked_fields() -> dict[str, str]:
+    """Return the mail connector fields locked by an environment variable, with its name."""
+    return _locked_fields(_MAIL_ENV_FIELDS)
+
+
+def oidc_env_values() -> dict[str, Any]:
+    """Return the OIDC fields locked by an environment variable, with their value."""
+    return _env_values(_seed_from_env(), _OIDC_ENV_FIELDS)
+
+
+def mail_env_values() -> dict[str, Any]:
+    """Return the mail connector fields locked by an environment variable, with their value."""
+    return _env_values(_seed_mail_from_env(), _MAIL_ENV_FIELDS)
+
+
+def _align_with_env(config: OidcSettings | MailSettings, env: dict[str, Any]) -> bool:
+    """Give ``config`` the values of the environment; return True when one changed."""
+    changed = False
+    for field, value in env.items():
+        if getattr(config, field) != value:
+            setattr(config, field, value)
+            changed = True
+    return changed
+
+
+def _refuse_locked_changes(payload: Any, env: dict[str, Any], secret: str) -> None:
+    """Refuse an update that changes a field an environment variable defines."""
+    for field, value in env.items():
+        sent = getattr(payload, field)
+        if field == secret:
+            changed = bool(sent)
+        else:
+            changed = sent != value
+        if changed:
+            raise BadRequestException(f"{field} is set by an environment variable")
+
 
 async def get_oidc_settings(session: AsyncSession) -> OidcSettings:
-    """Return the OIDC settings singleton, seeding it from env on first access."""
+    """Return the OIDC settings singleton, the environment variables winning."""
     config = await session.get(OidcSettings, OIDC_SETTINGS_ID)
     if config is None:
         config = _seed_from_env()
@@ -29,6 +120,13 @@ async def get_oidc_settings(session: AsyncSession) -> OidcSettings:
         await session.commit()
         await session.refresh(config)
         logger.info("OIDC settings initialised from environment variables")
+    elif _align_with_env(config, oidc_env_values()):
+        config.updated_at = datetime.now(UTC)
+        session.add(config)
+        await session.commit()
+        await session.refresh(config)
+        oidc.reset_discovery_cache()
+        logger.info("OIDC settings aligned with the environment variables")
     return config
 
 
@@ -36,9 +134,11 @@ async def update_oidc_settings(session: AsyncSession, payload: OidcSettingsUpdat
     """Apply an update to the OIDC settings and persist it.
 
     The client secret is preserved when the payload omits it (write-only field).
-    Changing the issuer invalidates the cached discovery document.
+    Changing the issuer invalidates the cached discovery document. A field set
+    by an environment variable cannot be changed.
     """
     config = await get_oidc_settings(session)
+    _refuse_locked_changes(payload, oidc_env_values(), _OIDC_SECRET)
     _validate(payload)
 
     previous_issuer = config.issuer
@@ -64,7 +164,7 @@ async def update_oidc_settings(session: AsyncSession, payload: OidcSettingsUpdat
 
 
 async def get_mail_settings(session: AsyncSession) -> MailSettings:
-    """Return the mail settings singleton, seeding it from env on first access."""
+    """Return the mail settings singleton, the environment variables winning."""
     config = await session.get(MailSettings, MAIL_SETTINGS_ID)
     if config is None:
         config = _seed_mail_from_env()
@@ -72,15 +172,23 @@ async def get_mail_settings(session: AsyncSession) -> MailSettings:
         await session.commit()
         await session.refresh(config)
         logger.info("Mail settings initialised from environment variables")
+    elif _align_with_env(config, mail_env_values()):
+        config.updated_at = datetime.now(UTC)
+        session.add(config)
+        await session.commit()
+        await session.refresh(config)
+        logger.info("Mail settings aligned with the environment variables")
     return config
 
 
 async def update_mail_settings(session: AsyncSession, payload: MailSettingsUpdate) -> MailSettings:
     """Apply an update to the mail connector and persist it.
 
-    The password is preserved when the payload omits it (write-only field).
+    The password is preserved when the payload omits it (write-only field). A
+    field set by an environment variable cannot be changed.
     """
     config = await get_mail_settings(session)
+    _refuse_locked_changes(payload, mail_env_values(), _MAIL_SECRET)
     _validate_mail(payload)
 
     data = payload.model_dump(exclude={"password"})
@@ -149,7 +257,6 @@ def _seed_from_env() -> OidcSettings:
         client_secret=settings.oidc_client_secret.get_secret_value(),
         redirect_uri=settings.oidc_redirect_uri,
         post_logout_redirect_uri=settings.oidc_post_logout_redirect_uri,
-        response_type=settings.oidc_response_type,
         scope=settings.oidc_scope,
         oidc_only=settings.oidc_only,
         admin_group_claim=settings.oidc_admin_group_claim,

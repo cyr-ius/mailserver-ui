@@ -11,9 +11,20 @@
       "name": "FastAPI",
       "type": "debugpy",
       "request": "launch",
+      "python": "${workspaceFolder}/.venv/bin/python",
       "module": "uvicorn",
       "args": ["app.main:app", "--reload", "--log-level", "debug"],
       "jinja": true,
+      "cwd": "${workspaceFolder}/backend"
+    },
+    {
+      "name": "CLI",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "module": "app.cli",
+      "args": "${input:cliCommand}",
+      "console": "integratedTerminal",
       "cwd": "${workspaceFolder}/backend"
     },
     {
@@ -31,6 +42,14 @@
       "preLaunchTask": "mkdocs: serve",
       "url": "http://localhost:8001/mailserver-ui/",
       "webRoot": "${workspaceFolder}/docs"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "cliCommand",
+      "type": "promptString",
+      "description": "mailserver-ui-cli command (reset-password <user>, create-admin <user>, revoke-tokens <user>, db-upgrade)",
+      "default": "reset-password admin"
     }
   ]
 }

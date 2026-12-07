@@ -1,0 +1,53 @@
+<!-- Sends with the stored configuration, so it only makes sense once saved. -->
+<div class="card shadow-sm settings-card mt-4">
+  <div class="card-body">
+    <h2 class="h6 text-uppercase text-body-secondary mb-3">{{ 'mailSettings.test' | t }}</h2>
+    <p class="text-body-secondary small">
+      {{ 'mailSettings.testHint' | t }}
+    </p>
+
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-lg-6">
+        <label for="mail-test-recipient" class="form-label small mb-1">{{
+          'mailSettings.recipientOptional' | t
+        }}</label>
+        <input
+          id="mail-test-recipient"
+          type="email"
+          class="form-control form-control-sm"
+          [placeholder]="'mailSettings.defaultsToTheConfiguredRecipients' | t"
+          [value]="recipient()"
+          (input)="recipient.set(eventValue($event))"
+        />
+      </div>
+      <div class="col-12 col-lg-auto">
+        <button
+          type="button"
+          class="btn btn-outline-primary"
+          [disabled]="!canTest() || testing()"
+          (click)="send.emit()"
+        >
+          @if (testing()) {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          }
+          <i class="bi bi-send me-1" aria-hidden="true"></i>
+          {{ 'mailSettings.sendATestMessage' | t }}
+        </button>
+      </div>
+    </div>
+
+    @if (!canTest()) {
+      <div class="form-text mt-2">{{ 'mailSettings.enableAndSaveTheConnector' | t }}</div>
+    }
+    @if (result(); as result) {
+      <div
+        class="alert py-2 mt-3 mb-0"
+        [class.alert-success]="result.sent"
+        [class.alert-danger]="!result.sent"
+        role="alert"
+      >
+        {{ result.detail | t }}
+      </div>
+    }
+  </div>
+</div>

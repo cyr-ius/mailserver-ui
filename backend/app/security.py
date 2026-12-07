@@ -1,14 +1,12 @@
 """HTTP middlewares: security headers, rate limiting and CSRF protection."""
 
 import logging
+import math
 import secrets
 import time
-from typing import Any
 
 from fastapi import Request, status
 from sqlalchemy import Table, case, delete
-from sqlalchemy.dialects.postgresql import insert as postgresql_insert
-from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.responses import JSONResponse, Response
@@ -22,25 +20,45 @@ from .models.rate_limit_models import RateLimitBucket
 logger = logging.getLogger(__name__)
 
 
-class SecurityHeadersMiddleware(BaseHTTPMiddleware):
-    """Add security headers to every HTTP response."""
+def csp_nonce(request: Request) -> str:
+    """Return the Content-Security-Policy nonce of ``request``, created on first use.
 
-    JSDELIVR = "https://cdn.jsdelivr.net/npm/"
-    FONT_GOOGLE = "https://fonts.gstatic.com"
-    GITHUB = "https://api.github.com"  # for GitHub API calls (avatars, etc.)
+    A page that carries inline ``<script>`` or ``<style>`` elements marks them with
+    this nonce; :class:`SecurityHeadersMiddleware` then allows exactly those.
+    """
+    nonce: str | None = getattr(request.state, "csp_nonce", None)
+    if nonce is None:
+        nonce = secrets.token_urlsafe(18)
+        request.state.csp_nonce = nonce
+    return nonce
 
-    # Build CSP once at class level — one directive per list entry, auditable.
-    _CSP_DIRECTIVES: list[str] = [
+
+def content_security_policy(nonce: str | None = None) -> str:
+    """Return the Content-Security-Policy, allowing the inline elements of ``nonce``.
+
+    No ``'unsafe-inline'`` and no third-party origin for scripts and styles: the
+    SPA and Swagger UI are served from here, and their inline elements carry the
+    per-response nonce (Angular reads it from ``ngCspNonce`` on its root element).
+    """
+    inline = f" 'nonce-{nonce}'" if nonce else ""
+    directives = [
         "default-src 'self'",
-        f"script-src 'self' 'unsafe-inline' {JSDELIVR}",  # Angular requires unsafe-inline
-        f"style-src 'self' 'unsafe-inline' {JSDELIVR}",  # Bootstrap inline styles
+        f"script-src 'self'{inline}",
+        f"style-src 'self'{inline}",
         "img-src 'self' data: https:",  # logos, QR codes base64
-        f"font-src 'self' data: {FONT_GOOGLE}",  # Bootstrap Icons embedded font
-        f"connect-src 'self' {GITHUB}",  # API calls + Azure endpoints
-        "worker-src 'self'",  # Angular Service Worker (PWA)
+        "font-src 'self' data:",  # Bootstrap Icons, bundled
+        "connect-src 'self'",  # the browser calls this server only
+        "worker-src 'self'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "object-src 'none'",
         "frame-ancestors 'none'",  # replaces X-Frame-Options
     ]
-    _CSP: str = "; ".join(_CSP_DIRECTIVES) + ";"
+    return "; ".join(directives) + ";"
+
+
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    """Add security headers to every HTTP response."""
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         """Add the security headers to every response."""
@@ -53,7 +71,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             "camera=(), microphone=(), geolocation=(), payment=()"
         )
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-        response.headers["Content-Security-Policy"] = self._CSP
+        response.headers["Content-Security-Policy"] = content_security_policy(
+            getattr(request.state, "csp_nonce", None)
+        )
         return response
 
 
@@ -61,13 +81,17 @@ _BUCKET: Table = RateLimitBucket.__table__  # type: ignore[attr-defined]
 
 
 class DatabaseRateLimiter:
-    """Fixed-window rate limiter whose counters live in the database.
+    """Sliding-window rate limiter whose counters live in the database.
 
     Every Uvicorn worker reads and writes the same rows, so the limits hold for
     the whole application instead of for each process. A hit is recorded by a
     single ``INSERT … ON CONFLICT DO UPDATE … RETURNING`` statement: concurrent
-    workers cannot lose an increment, and the count is known without a second
-    query. A bucket whose window has elapsed restarts at one.
+    workers cannot lose an increment, and the counts are known without a second
+    query.
+
+    The window slides: the hits of the previous window still count, weighted by
+    the share of it the sliding window still covers. A client cannot spend its
+    budget just before a boundary and again just after it.
 
     Expired buckets are purged at most once per :attr:`_CLEANUP_INTERVAL_S` per
     worker, so the table stays bounded as client addresses churn.
@@ -85,53 +109,72 @@ class DatabaseRateLimiter:
         """Record a hit for ``key`` and report whether it is allowed.
 
         Returns ``(allowed, retry_after)``, ``retry_after`` being the whole
-        number of seconds until the window resets (``0`` when allowed).
+        number of seconds until a new hit would be allowed (``0`` when allowed).
         """
         now = int(time.time())
         window_start = now - now % window_seconds
         bucket = _BUCKET
-        insert = _dialect_insert(database.engine.dialect.name)
+        same_window = bucket.c.window_start == window_start
+        previous_window = bucket.c.window_start == window_start - window_seconds
+        insert = database.dialect_insert()
         statement = (
             insert(bucket)
-            .values(key=key, window_start=window_start, hits=1)
+            .values(key=key, window_start=window_start, hits=1, previous_hits=0)
             .on_conflict_do_update(
                 index_elements=[bucket.c.key],
                 set_={
-                    # Both expressions read the row as it was before the update.
-                    "hits": case(
-                        (bucket.c.window_start == window_start, bucket.c.hits + 1),
-                        else_=1,
+                    # Every expression reads the row as it was before the update.
+                    "hits": case((same_window, bucket.c.hits + 1), else_=1),
+                    "previous_hits": case(
+                        (same_window, bucket.c.previous_hits),
+                        (previous_window, bucket.c.hits),
+                        else_=0,
                     ),
                     "window_start": window_start,
                 },
             )
-            .returning(bucket.c.hits)
+            .returning(bucket.c.hits, bucket.c.previous_hits)
         )
         async with database.engine.begin() as connection:
-            hits = (await connection.execute(statement)).scalar_one()
+            hits, previous_hits = (await connection.execute(statement)).one()
             await self._purge(connection, now, window_seconds)
 
-        if hits > max_requests:
-            return False, max(window_start + window_seconds - now, 1)
-        return True, 0
+        return _sliding_verdict(
+            hits, previous_hits, now - window_start, max_requests, window_seconds
+        )
 
     async def _purge(self, connection: AsyncConnection, now: int, window_seconds: int) -> None:
-        """Delete the buckets whose window has elapsed (throttled per worker)."""
+        """Delete the buckets too old to count (throttled per worker)."""
         self._max_window = max(self._max_window, window_seconds)
         if now - self._last_cleanup < self._CLEANUP_INTERVAL_S:
             return
         self._last_cleanup = now
         bucket = _BUCKET
+        # A bucket still counts during the window after its own.
         await connection.execute(
-            delete(bucket).where(bucket.c.window_start < now - self._max_window)
+            delete(bucket).where(bucket.c.window_start < now - 2 * self._max_window)
         )
 
 
-def _dialect_insert(dialect: str) -> Any:
-    """Return the ``insert`` construct supporting ``ON CONFLICT`` for ``dialect``."""
-    if dialect == "postgresql":
-        return postgresql_insert
-    return sqlite_insert
+def _sliding_verdict(
+    hits: int, previous_hits: int, elapsed: int, max_requests: int, window_seconds: int
+) -> tuple[bool, int]:
+    """Weigh the hits of both windows and return ``(allowed, retry_after)``.
+
+    ``elapsed`` is the time spent in the current window. The previous window
+    counts for the share of it the sliding window still covers.
+    """
+    remaining = window_seconds - elapsed
+    if hits + previous_hits * remaining / window_seconds <= max_requests:
+        return True, 0
+    if hits > max_requests:
+        # Over budget in this window alone: wait for the next one, then for
+        # these hits to slide out enough.
+        wait = remaining + math.ceil(window_seconds * (1 - max_requests / hits))
+    else:
+        # The previous window's share must shrink to the budget left.
+        wait = math.ceil(remaining - (max_requests - hits) * window_seconds / previous_hits)
+    return False, max(wait, 1)
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):

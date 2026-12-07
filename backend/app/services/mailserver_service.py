@@ -44,6 +44,7 @@ import json
 import logging
 import re
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.serialization import load_pem_private_key
@@ -74,6 +75,7 @@ from ..models.mailserver_models import (
     RelayHost,
     RelayHostCreate,
     Restriction,
+    RestrictionKind,
     RspamdCommand,
     RspamdOverrideFile,
     RspamdOverrides,
@@ -201,7 +203,7 @@ _MAIL_LOG_PATH = "/var/log/mail/mail.log"
 _FAILED_SERVICE_STATES = frozenset({"FATAL", "BACKOFF", "EXITED", "UNKNOWN"})
 
 # Access maps backing ``setup email restrict <send|receive>``.
-_RESTRICTION_FILENAMES = {
+_RESTRICTION_FILENAMES: dict[RestrictionKind, str] = {
     "send": "postfix-send-access.cf",
     "receive": "postfix-receive-access.cf",
 }
@@ -773,12 +775,17 @@ def generate_dkim(payload: DkimGenerateRequest) -> list[DkimKey]:
 # ── Send/receive restrictions ─────────────────────────────────────────────────
 
 
+def _restriction_kind(kind: str) -> RestrictionKind:
+    """Return ``kind`` as a restriction kind, refusing anything but ``send`` and ``receive``."""
+    for known in _RESTRICTION_FILENAMES:
+        if known == kind:
+            return known
+    raise BadRequestException("Restriction kind must be 'send' or 'receive'")
+
+
 def _restriction_filename(kind: str) -> str:
     """Return the access-map filename for ``kind`` (``send`` or ``receive``)."""
-    filename = _RESTRICTION_FILENAMES.get(kind)
-    if filename is None:
-        raise BadRequestException("Restriction kind must be 'send' or 'receive'")
-    return filename
+    return _RESTRICTION_FILENAMES[_restriction_kind(kind)]
 
 
 def _restriction_addresses(kind: str) -> list[str]:
@@ -794,7 +801,7 @@ def _restriction_addresses(kind: str) -> list[str]:
 def list_restrictions(kind: str) -> list[Restriction]:
     """Return every restricted address for ``kind``, ordered alphabetically."""
     return [
-        Restriction(kind=kind, address=address)
+        Restriction(kind=_restriction_kind(kind), address=address)
         for address in sorted(set(_restriction_addresses(kind)))
     ]
 
@@ -813,7 +820,7 @@ def add_restriction(kind: str, address: str) -> Restriction:
     addresses.append(entry)
     _write_managed(filename, [f"{addr}\t{_RESTRICTION_ACTION}" for addr in sorted(set(addresses))])
     logger.info("Added %s restriction for %s", kind, entry)
-    return Restriction(kind=kind, address=entry)
+    return Restriction(kind=_restriction_kind(kind), address=entry)
 
 
 def delete_restriction(kind: str, address: str) -> None:
@@ -1477,7 +1484,7 @@ def set_ldap_config(scope: LdapScope, content: str) -> LdapConfig:
 # ── Postfix mail queue ────────────────────────────────────────────────────────
 
 
-def _parse_queue_message(entry: dict) -> QueueMessage:
+def _parse_queue_message(entry: dict[str, Any]) -> QueueMessage:
     """Build a :class:`QueueMessage` from one ``postqueue -j`` JSON object."""
     recipients = entry.get("recipients") or []
     arrival = entry.get("arrival_time")

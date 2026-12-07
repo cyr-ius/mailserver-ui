@@ -1,0 +1,53 @@
+<h3 class="h6 text-uppercase text-body-secondary mb-2">
+  <i class="bi bi-filter me-1" aria-hidden="true"></i>
+  {{ 'mailboxes.sieveFilter' | t }}
+</h3>
+<p class="form-text mt-0 mb-2">
+  <code>{{ email() }}.dovecot.sieve</code>
+  {{ 'mailboxes.sieveDescription' | t }}
+</p>
+@if (sieveLoading()) {
+  <div class="text-body-secondary small py-2">
+    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+    {{ 'mailboxes.loadingFilter' | t }}
+  </div>
+} @else {
+  <textarea
+    class="form-control form-control-sm font-monospace"
+    rows="8"
+    spellcheck="false"
+    [attr.aria-label]="'mailboxes.sieveFilterOf' | t: { email: email() }"
+    placeholder='require ["fileinto"];&#10;&#10;if header :contains "subject" "newsletter" {&#10;  fileinto "INBOX.News";&#10;}'
+    [value]="sieveContent()"
+    (input)="sieveContent.set(eventValue($event))"
+  ></textarea>
+  <div class="d-flex justify-content-end gap-2 mt-2">
+    @if (sieveConfigured()) {
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-danger"
+        (click)="onRemoveSieve()"
+        [disabled]="savingSieve() || removingSieve()"
+      >
+        @if (removingSieve()) {
+          <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+        }
+        {{ 'mailboxes.removeFilter' | t }}
+      </button>
+    }
+    <button
+      type="button"
+      class="btn btn-sm btn-primary"
+      (click)="onSaveSieve()"
+      [disabled]="savingSieve() || removingSieve()"
+    >
+      @if (savingSieve()) {
+        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+      }
+      {{ 'mailboxes.saveFilter' | t }}
+    </button>
+  </div>
+}
+@if (sieveError(); as msg) {
+  <span class="text-danger small">{{ msg | t }}</span>
+}

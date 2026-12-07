@@ -1,0 +1,167 @@
+<p class="text-body-secondary small">
+  {{ 'fail2ban.fail2banBansHostsAfterRepeated' | t }}
+  <code>docker exec</code> {{ 'fail2ban.againstTheMailserverContainer' | t }}
+</p>
+
+@if (store.actionSuccess(); as msg) {
+  <div class="alert alert-success py-2" role="alert">{{ msg | t }}</div>
+}
+@if (store.actionError(); as msg) {
+  <div class="alert alert-danger py-2" role="alert">{{ msg | t }}</div>
+}
+
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <h2 class="h6 text-uppercase text-body-secondary mb-3">{{ 'fail2ban.banAnIp' | t }}</h2>
+    <form (submit)="store.onBan(); $event.preventDefault()" novalidate>
+      <div class="row g-3">
+        <div class="col-12 col-lg-9">
+          <label for="ban-ip" class="form-label small mb-1">{{ 'fail2ban.ipAddress' | t }}</label>
+          <input
+            id="ban-ip"
+            type="text"
+            class="form-control form-control-sm font-monospace"
+            placeholder="203.0.113.42"
+            autocomplete="off"
+            [formField]="store.banForm.ip"
+            aria-describedby="ban-ip-hint ban-ip-error"
+            [class.is-invalid]="store.banForm.ip().touched() && store.banForm.ip().invalid()"
+          />
+          <app-field-error errorId="ban-ip-error" [field]="store.banForm.ip()" />
+          <div id="ban-ip-hint" class="form-text">{{ 'fail2ban.anIpv4OrIpv6Address' | t }}</div>
+        </div>
+        <div class="col-12 col-lg-3">
+          <label class="form-label small mb-1 d-none d-lg-inline-block" aria-hidden="true"
+            >&nbsp;</label
+          >
+          <button type="submit" class="btn btn-sm btn-danger w-100" [disabled]="store.banning()">
+            @if (store.banning()) {
+              <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+            }
+            {{ 'fail2ban.ban' | t }}
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+@if (store.statusLoading()) {
+  <div class="text-center text-body-secondary py-5">
+    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+    {{ 'fail2ban.loadingFail2banStatus' | t }}
+  </div>
+} @else if (store.statusError(); as msg) {
+  <div class="alert alert-danger py-2" role="alert">{{ msg | t }}</div>
+} @else {
+  <!-- Banned IPs -->
+  <h2 class="h6 text-uppercase text-body-secondary mb-2">
+    {{ 'nav.bannedIps' | t }} <span class="badge text-bg-secondary">{{ store.totalBanned() }}</span>
+  </h2>
+  @if (store.totalBanned() === 0) {
+    <div class="text-center text-body-secondary py-4">
+      {{ 'fail2ban.noIpIsCurrentlyBanned' | t }}
+    </div>
+  } @else {
+    <app-table-search
+      class="mb-2"
+      [label]="'fail2ban.searchBannedIps' | t"
+      [(query)]="store.bannedQuery"
+      [shown]="store.visibleBanned().length"
+      [total]="store.totalBanned()"
+    >
+      <select
+        class="form-select form-select-sm w-auto"
+        [attr.aria-label]="'fail2ban.filterByJail' | t"
+        [value]="store.jailFilter()"
+        (change)="store.jailFilter.set(eventValue($event))"
+      >
+        <option value="">{{ 'fail2ban.allJails' | t }}</option>
+        @for (jail of store.jails(); track jail.name) {
+          <option [value]="jail.name">{{ jail.name }}</option>
+        }
+      </select>
+    </app-table-search>
+    <div class="table-responsive mb-4">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th scope="col" [attr.aria-sort]="store.bannedSort.aria('ip')">
+              <app-sort-header [sort]="store.bannedSort" column="ip">{{
+                'fail2ban.ipAddress' | t
+              }}</app-sort-header>
+            </th>
+            <th scope="col" [attr.aria-sort]="store.bannedSort.aria('jail')">
+              <app-sort-header [sort]="store.bannedSort" column="jail">{{
+                'fail2ban.jail' | t
+              }}</app-sort-header>
+            </th>
+            <th scope="col" class="text-end">{{ 'common.actions' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (banned of store.visibleBanned(); track banned.jail + '|' + banned.ip) {
+            <tr>
+              <td class="font-monospace">{{ banned.ip }}</td>
+              <td>
+                <span class="badge text-bg-light">{{ banned.jail }}</span>
+              </td>
+              <td class="text-end">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger"
+                  (click)="store.onUnban(banned.ip)"
+                  [disabled]="store.unbanningIp() === banned.ip"
+                >
+                  @if (store.unbanningIp() === banned.ip) {
+                    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                  }
+                  {{ 'fail2ban.unban' | t }}
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="3" class="text-center text-body-secondary py-4">
+                {{ 'fail2ban.noBannedIpMatches' | t }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <!-- Jails status: one row of counters per active jail, a summary rather than a list. -->
+  <h2 class="h6 text-uppercase text-body-secondary mb-2">{{ 'fail2ban.jails' | t }}</h2>
+  @if (store.jails().length === 0) {
+    <div class="text-center text-body-secondary py-4">
+      {{ 'fail2ban.noFail2banJailIsActive' | t }}
+    </div>
+  } @else {
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'fail2ban.jail' | t }}</th>
+            <th scope="col" class="text-end">{{ 'fail2ban.currentlyBanned' | t }}</th>
+            <th scope="col" class="text-end">{{ 'fail2ban.totalBanned' | t }}</th>
+            <th scope="col" class="text-end">{{ 'fail2ban.currentlyFailed' | t }}</th>
+            <th scope="col" class="text-end">{{ 'fail2ban.totalFailed' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (jail of store.jails(); track jail.name) {
+            <tr>
+              <td class="font-monospace">{{ jail.name }}</td>
+              <td class="text-end">{{ jail.currently_banned }}</td>
+              <td class="text-end">{{ jail.total_banned }}</td>
+              <td class="text-end">{{ jail.currently_failed }}</td>
+              <td class="text-end">{{ jail.total_failed }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}

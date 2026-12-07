@@ -7,9 +7,10 @@ are provisioned/updated automatically on each successful sign-in.
 
 from datetime import UTC, datetime
 
+from sqlalchemy import UniqueConstraint
 from sqlmodel import Field, SQLModel
 
-from ..auth import Role
+from ..auth import Role, ThemeMode
 from .password_policy import StrongPassword
 
 
@@ -43,9 +44,22 @@ class UserBase(SQLModel):
 class User(UserBase, table=True):
     """User table model — stored in the database."""
 
+    # An OIDC identity is the (issuer, subject) pair: it maps to one account only.
+    __table_args__ = (
+        UniqueConstraint("oidc_issuer", "oidc_subject", name="uq_user_oidc_identity"),
+    )
+
     id: int | None = Field(default=None, primary_key=True)
     # Present only for local users; OIDC accounts authenticate externally.
     password_hash: str | None = Field(default=None)
+    # Set when someone other than the owner chose the password (CLI reset,
+    # administrator): the owner must replace it before using the application.
+    must_change_password: bool = Field(default=False)
+    theme: str = Field(default="auto", max_length=8)
+    # Identity asserted by the OIDC provider (``iss`` and ``sub`` claims). Never
+    # the username or the email, which the provider lets users change.
+    oidc_issuer: str | None = Field(default=None, max_length=2048)
+    oidc_subject: str | None = Field(default=None, max_length=255)
     created_at: datetime = Field(default_factory=_utcnow)
     updated_at: datetime = Field(default_factory=_utcnow)
     last_login_at: datetime | None = Field(default=None)
@@ -98,3 +112,9 @@ class SelfPasswordChangeRequest(SQLModel):
 
     current_password: str = Field(min_length=1, max_length=1024)
     new_password: StrongPassword
+
+
+class ThemeUpdate(SQLModel):
+    """Request schema for the caller choosing their theme."""
+
+    theme: ThemeMode

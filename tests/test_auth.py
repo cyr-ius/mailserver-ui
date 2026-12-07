@@ -6,9 +6,12 @@ from collections.abc import Callable
 import httpx
 import jwt
 import pytest
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.auth import decode_session_token
 from app.config import settings
+from app.models.settings_models import OidcSettingsUpdate
+from app.services import settings_service
 
 from .conftest import TEST_PASSWORD, MakeUser
 
@@ -72,3 +75,20 @@ def _token(key: str | None = "", algorithm: str = "HS256", **claims: object) -> 
 def test_session_token_is_rejected_unless_signed_and_valid(token: Callable[[], str]) -> None:
     assert decode_session_token(token()) is None
     assert decode_session_token(_token()) is not None
+
+
+async def test_oidc_callback_logs_the_provider_error_on_one_line(
+    client: httpx.AsyncClient, session: AsyncSession, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A line break in the redirect's query string cannot forge a log entry."""
+    await settings_service.update_oidc_settings(
+        session, OidcSettingsUpdate(enabled=True, issuer="https://idp.example", client_id="ui")
+    )
+    forged = "denied\nINFO Local login succeeded for 'admin'"
+
+    response = await client.get("/api/auth/oidc/callback", params={"error": forged})
+
+    assert response.headers["location"] == "/login?error=oidc"
+    messages = [r.getMessage() for r in caplog.records if r.name == "app.routers.auth"]
+    assert messages
+    assert not any("\n" in message for message in messages)

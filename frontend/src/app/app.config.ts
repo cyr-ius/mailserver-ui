@@ -4,7 +4,7 @@ import {
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { TitleStrategy, provideRouter, withComponentInputBinding } from '@angular/router';
 import {
   provideHttpClient,
   withFetch,
@@ -16,6 +16,7 @@ import { routes } from './app.routes';
 import { AuthService } from './core/auth.service';
 import { backendHealthInterceptor } from './core/backend-health.interceptor';
 import { BackendHealthService } from './core/backend-health.service';
+import { I18nTitleStrategy } from './core/i18n/title.strategy';
 import { credentialsInterceptor } from './core/credentials.interceptor';
 import { sessionExpiryInterceptor } from './core/session-expiry.interceptor';
 import { ThemeService } from './core/theme.service';
@@ -23,7 +24,10 @@ import { ThemeService } from './core/theme.service';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes),
+    // Route parameters and data reach the components as their inputs.
+    provideRouter(routes, withComponentInputBinding()),
+    // Route titles are message keys, translated in the language of the interface.
+    { provide: TitleStrategy, useClass: I18nTitleStrategy },
     provideHttpClient(
       withFetch(),
       withInterceptors([
@@ -33,7 +37,7 @@ export const appConfig: ApplicationConfig = {
       ]),
       // The backend checks this double-submit token on every state-changing
       // request carrying the session cookie (CSRF protection).
-      withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' }),
+      withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' })
     ),
     // Instantiate at bootstrap so `auto` starts tracking the system preference
     // even on screens that never render the theme toggle.

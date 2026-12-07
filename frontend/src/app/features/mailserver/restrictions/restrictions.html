@@ -2,18 +2,20 @@
   <div class="d-flex align-items-center justify-content-between mb-3">
     <h1 class="h4 mb-0">
       <i class="bi bi-slash-circle text-primary me-2" aria-hidden="true"></i>
-      Restrictions
+      {{ 'nav.restrictions' | t }}
     </h1>
   </div>
 
   <p class="text-body-secondary small">
-    Block an address or a whole domain from sending or receiving mail (<code
-      >postfix-send-access.cf</code
-    >
-    and <code>postfix-receive-access.cf</code>).
+    {{ 'restrictions.intro' | t }} (<code>postfix-send-access.cf</code> {{ 'common.and' | t }}
+    <code>postfix-receive-access.cf</code>).
   </p>
 
-  <div class="btn-group btn-group-sm mb-3" role="group" aria-label="Restriction kind">
+  <div
+    class="btn-group btn-group-sm mb-3"
+    role="group"
+    [attr.aria-label]="'restrictions.kindGroup' | t"
+  >
     <button
       type="button"
       class="btn btn-outline-primary"
@@ -21,7 +23,7 @@
       (click)="setKind('send')"
     >
       <i class="bi bi-send-slash me-1" aria-hidden="true"></i>
-      Sending
+      {{ 'restrictions.sending' | t }}
     </button>
     <button
       type="button"
@@ -30,30 +32,42 @@
       (click)="setKind('receive')"
     >
       <i class="bi bi-inbox me-1" aria-hidden="true"></i>
-      Receiving
+      {{ 'restrictions.receiving' | t }}
     </button>
   </div>
 
   @if (success(); as msg) {
-    <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-success py-2" role="alert">{{ msg | t }}</div>
   }
   @if (error(); as msg) {
-    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-danger py-2" role="alert">{{ msg | t }}</div>
   }
 
   <div class="card shadow-sm mb-4">
     <div class="card-body">
-      <h2 class="h6 text-uppercase text-body-secondary mb-3">Add a restriction</h2>
+      <h2 class="h6 text-uppercase text-body-secondary mb-3">
+        {{ 'restrictions.addARestriction' | t }}
+      </h2>
       <form (submit)="onAdd(); $event.preventDefault()" novalidate>
         <div class="row g-3">
           <div class="col-12 col-lg-9">
-            <label for="restriction-address" class="form-label small mb-1">Address or domain</label>
+            <label for="restriction-address" class="form-label small mb-1">{{
+              'restrictions.addressOrDomain' | t
+            }}</label>
             <input
               id="restriction-address"
               type="text"
               class="form-control form-control-sm"
-              placeholder="user@example.com or @example.com"
+              [placeholder]="'restrictions.addressPlaceholder' | t"
               [formField]="restrictionForm.address"
+              aria-describedby="restriction-address-error"
+              [class.is-invalid]="
+                restrictionForm.address().touched() && restrictionForm.address().invalid()
+              "
+            />
+            <app-field-error
+              errorId="restriction-address-error"
+              [field]="restrictionForm.address()"
             />
           </div>
           <div class="col-12 col-lg-3 d-flex align-items-end">
@@ -61,7 +75,7 @@
               @if (adding()) {
                 <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
               }
-              Add
+              {{ 'common.add' | t }}
             </button>
           </div>
         </div>
@@ -72,27 +86,27 @@
   @if (loading()) {
     <div class="text-center text-body-secondary py-5">
       <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-      Loading restrictions…
+      {{ 'restrictions.loading' | t }}
     </div>
   } @else if (restrictions().length === 0) {
-    <div class="text-center text-body-secondary py-4">No restriction configured.</div>
+    <div class="text-center text-body-secondary py-4">{{ 'restrictions.none' | t }}</div>
   } @else {
     <app-table-search
       class="mb-2"
-      label="Search restrictions"
+      [label]="'restrictions.search' | t"
       [(query)]="query"
       [shown]="visibleRestrictions().length"
       [total]="restrictions().length"
     >
       <select
         class="form-select form-select-sm w-auto"
-        aria-label="Filter by scope"
+        [attr.aria-label]="'restrictions.filterByScope' | t"
         [value]="scopeFilter()"
         (change)="onScopeFilter($event)"
       >
-        <option value="">Domains and addresses</option>
-        <option value="domain">Domains only</option>
-        <option value="address">Addresses only</option>
+        <option value="">{{ 'restrictions.domainsAndAddresses' | t }}</option>
+        <option value="domain">{{ 'restrictions.domainsOnly' | t }}</option>
+        <option value="address">{{ 'restrictions.addressesOnly' | t }}</option>
       </select>
     </app-table-search>
     <div class="table-responsive">
@@ -100,9 +114,11 @@
         <thead>
           <tr>
             <th scope="col" [attr.aria-sort]="sort.aria('address')">
-              <app-sort-header [sort]="sort" column="address">Address</app-sort-header>
+              <app-sort-header [sort]="sort" column="address">{{
+                'restrictions.address' | t
+              }}</app-sort-header>
             </th>
-            <th scope="col" class="text-end">Actions</th>
+            <th scope="col" class="text-end">{{ 'common.actions' | t }}</th>
           </tr>
         </thead>
         <tbody>
@@ -115,6 +131,10 @@
                   class="btn btn-sm btn-outline-danger"
                   (click)="onDelete(restriction)"
                   [disabled]="deleting() === restriction.address"
+                  [attr.aria-label]="
+                    'restrictions.removeRestriction' | t: { address: restriction.address }
+                  "
+                  [title]="'restrictions.removeRestriction' | t: { address: restriction.address }"
                 >
                   @if (deleting() === restriction.address) {
                     <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
@@ -127,7 +147,7 @@
           } @empty {
             <tr>
               <td colspan="2" class="text-center text-body-secondary py-4">
-                No restriction matches.
+                {{ 'restrictions.noMatch' | t }}
               </td>
             </tr>
           }

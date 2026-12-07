@@ -1,0 +1,97 @@
+<div class="card h-100 shadow-sm">
+  <div class="card-body">
+    <h6 class="card-title text-muted mb-3">
+      <i class="bi bi-graph-up me-1" aria-hidden="true"></i>
+      {{ 'dashboard.mailActivity' | t }}
+      @if (tile().data; as counters) {
+        <span class="text-body-secondary">{{
+          'dashboard.lastH' | t: { period_hours: counters.period_hours }
+        }}</span>
+      }
+    </h6>
+    @if (tile().loading) {
+      <p class="placeholder-glow mb-0">
+        <span class="placeholder col-12"></span>
+        <span class="placeholder col-7"></span>
+      </p>
+    } @else if (tile().error; as err) {
+      <p class="small text-danger mb-0">
+        <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
+        {{ err | t }}
+      </p>
+    } @else if (tile().data; as counters) {
+      @if (!counters.parsed) {
+        <p class="small text-body-secondary mb-0">
+          {{ 'dashboard.noDatedLineInThe' | t }}
+        </p>
+      } @else {
+        <div class="row row-cols-3 row-cols-sm-5 text-center g-3">
+          <div class="col">
+            <div class="h4 mb-0 text-primary">{{ counters.received }}</div>
+            <div class="small text-body-secondary">{{ 'dashboard.received' | t }}</div>
+          </div>
+          <div class="col">
+            <div class="h4 mb-0 text-success">{{ counters.sent }}</div>
+            <div class="small text-body-secondary">{{ 'dashboard.sent' | t }}</div>
+          </div>
+          <div class="col">
+            <div
+              class="h4 mb-0"
+              [class.text-warning]="counters.deferred > 0"
+              [class.text-body-secondary]="counters.deferred === 0"
+            >
+              {{ counters.deferred }}
+            </div>
+            <div class="small text-body-secondary">{{ 'dashboard.deferred' | t }}</div>
+          </div>
+          <div class="col">
+            <div
+              class="h4 mb-0"
+              [class.text-danger]="counters.bounced > 0"
+              [class.text-body-secondary]="counters.bounced === 0"
+            >
+              {{ counters.bounced }}
+            </div>
+            <div class="small text-body-secondary">{{ 'dashboard.bounced' | t }}</div>
+          </div>
+          <div class="col">
+            <div class="h4 mb-0 text-body-secondary">{{ counters.rejected }}</div>
+            <div class="small text-body-secondary">{{ 'dashboard.rejected' | t }}</div>
+          </div>
+        </div>
+
+        <!-- Deferrals the filters caused, and why mail was refused: a rejected
+       spam is counted both here and under Rejected above -->
+        <div class="row row-cols-3 text-center g-3 mt-0 pt-3 border-top">
+          <div class="col">
+            <div class="h4 mb-0 text-body-secondary">{{ counters.greylisted }}</div>
+            <div class="small text-body-secondary">{{ 'dashboard.greylisted' | t }}</div>
+          </div>
+          <div class="col">
+            <div
+              class="h4 mb-0"
+              [class.text-warning]="counters.spam > 0"
+              [class.text-body-secondary]="counters.spam === 0"
+            >
+              {{ counters.spam }}
+            </div>
+            <div class="small text-body-secondary">{{ 'dashboard.spam' | t }}</div>
+          </div>
+          <div class="col">
+            <div
+              class="h4 mb-0"
+              [class.text-danger]="counters.virus > 0"
+              [class.text-body-secondary]="counters.virus === 0"
+            >
+              {{ counters.virus }}
+            </div>
+            <div class="small text-body-secondary">{{ 'dashboard.virus' | t }}</div>
+          </div>
+        </div>
+        <p class="small text-body-secondary mb-0 mt-3">
+          {{ 'dashboard.parsedFromTheLastMail' | t: { scanned_lines: counters.scanned_lines } }}
+        </p>
+      }
+    }
+  </div>
+</div>

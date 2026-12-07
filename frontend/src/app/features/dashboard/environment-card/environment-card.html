@@ -1,0 +1,109 @@
+<a
+  class="card h-100 shadow-sm text-decoration-none text-reset"
+  routerLink="/mailserver/environment"
+>
+  <div class="card-body">
+    <h6 class="card-title text-muted mb-3 d-flex align-items-center justify-content-between">
+      <span>
+        <i class="bi bi-gear me-1" aria-hidden="true"></i>
+        {{ 'dashboard.configuration' | t }}
+      </span>
+      @if (environmentWarnings().length) {
+        <span
+          class="badge"
+          [class.text-bg-danger]="hasDangerWarning()"
+          [class.text-bg-warning]="!hasDangerWarning()"
+        >
+          <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>
+          {{ environmentWarnings().length }}
+        </span>
+      }
+    </h6>
+    @if (tile().loading) {
+      <p class="placeholder-glow mb-0">
+        <span class="placeholder col-12"></span>
+        <span class="placeholder col-9"></span>
+      </p>
+    } @else if (tile().error; as err) {
+      <p class="small text-danger mb-0">
+        <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
+        {{ err | t }}
+      </p>
+    } @else if (tile().data; as env) {
+      <dl class="row mb-0 small">
+        <dt class="col-5 fw-normal text-body-secondary">{{ 'dashboard.postmaster' | t }}</dt>
+        <dd class="col-7 text-truncate mb-2">{{ env.postmaster_address || '—' }}</dd>
+
+        <dt class="col-5 fw-normal text-body-secondary">{{ 'dashboard.tlsMode' | t }}</dt>
+        <dd class="col-7 mb-2">{{ env.ssl_type || ('common.disabled' | t) }}</dd>
+
+        <dt class="col-5 fw-normal text-body-secondary">{{ 'dashboard.dkimBackend' | t }}</dt>
+        <dd class="col-7 mb-2">{{ env.dkim_backend }}</dd>
+
+        <dt class="col-5 fw-normal text-body-secondary">{{ 'dashboard.globalRelay' | t }}</dt>
+        <dd class="col-7 text-truncate mb-2">{{ env.global_relay_host || ('common.none' | t) }}</dd>
+
+        <dt class="col-5 fw-normal text-body-secondary">{{ 'nav.spamFilter' | t }}</dt>
+        <dd class="col-7 mb-2">
+          <span
+            class="badge"
+            [class.text-bg-success]="env.spam_filter !== 'none'"
+            [class.text-bg-secondary]="env.spam_filter === 'none'"
+          >
+            {{ env.spam_filter }}
+          </span>
+        </dd>
+
+        <dt class="col-5 fw-normal text-body-secondary">{{ 'dashboard.antivirus' | t }}</dt>
+        <dd class="col-7 mb-2">
+          <span
+            class="badge"
+            [class.text-bg-success]="env.clamav_enabled"
+            [class.text-bg-secondary]="!env.clamav_enabled"
+          >
+            {{ env.clamav_enabled ? 'ClamAV' : ('common.disabled' | t) }}
+          </span>
+        </dd>
+
+        <dt class="col-5 fw-normal text-body-secondary">{{ 'nav.greylisting' | t }}</dt>
+        <dd class="col-7 mb-2">
+          <span
+            class="badge"
+            [class.text-bg-success]="env.postgrey_enabled"
+            [class.text-bg-secondary]="!env.postgrey_enabled"
+          >
+            {{ env.postgrey_enabled ? 'Postgrey' : ('common.disabled' | t) }}
+          </span>
+        </dd>
+
+        <dt class="col-5 fw-normal text-body-secondary">{{ 'nav.quotas' | t }}</dt>
+        <dd class="col-7 mb-2">
+          <span
+            class="badge"
+            [class.text-bg-success]="env.quotas_enabled"
+            [class.text-bg-secondary]="!env.quotas_enabled"
+          >
+            {{ (env.quotas_enabled ? 'common.enabled' : 'common.disabled') | t }}
+          </span>
+        </dd>
+
+        <dt class="col-5 fw-normal text-body-secondary">ManageSieve</dt>
+        <dd class="col-7 mb-0">
+          <span
+            class="badge"
+            [class.text-bg-success]="env.managesieve_enabled"
+            [class.text-bg-secondary]="!env.managesieve_enabled"
+          >
+            {{ (env.managesieve_enabled ? 'common.enabled' : 'common.disabled') | t }}
+          </span>
+        </dd>
+      </dl>
+      @if (environmentWarnings().length) {
+        <p class="small mb-0 mt-3" [class.text-danger]="hasDangerWarning()">
+          <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
+          {{ environmentWarnings()[0].message }}
+        </p>
+      }
+    }
+  </div>
+</a>

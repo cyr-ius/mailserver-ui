@@ -105,8 +105,14 @@ the published image from GHCR — no local build required.
 ```bash
 cp backend/.env.example .env   # sensible defaults
 echo "DOCKER_GID=$(stat -c %g /var/run/docker.sock)" >> .env
+sudo install -d -o 10001 -g 10001 -m 0750 /var/lib/mailserver-ui
 docker compose up -d
 ```
+
+The UI keeps its data (SQLite database, generated `SECRET_KEY`) in the host
+folder `/var/lib/mailserver-ui`, which must belong to the image user
+`10001:10001`. On a folder that already exists, run
+`sudo chown -R 10001:10001 /var/lib/mailserver-ui` once.
 
 The UI is available on <http://localhost:8000>. The administrator account
 (`ADMIN_USERNAME`, `admin` by default) is created without a password: set it
@@ -115,6 +121,10 @@ with the administration CLI, which prints it once on your terminal:
 ```bash
 docker compose exec mailserver-ui mailserver-ui-cli reset-password admin
 ```
+
+At the first sign-in, the application asks for a new password: a password
+printed on a terminal, or set by an administrator, is replaced by its owner
+before anything else.
 
 ### Docker run (one-liner)
 
@@ -126,7 +136,7 @@ docker run -d \
   --name mailserver-ui \
   -p 8000:8000 \
   -e MAILSERVER_CONTAINER=mailserver \
-  -v mailserver-ui:/var/lib/mailserver-ui \
+  -v /var/lib/mailserver-ui:/var/lib/mailserver-ui \
   -v /var/run/docker.sock:/var/run/docker.sock:ro \
   --group-add "$(stat -c %g /var/run/docker.sock)" \
   --restart unless-stopped \
@@ -143,8 +153,10 @@ docker run -d \
 - `--group-add "$(stat -c %g /var/run/docker.sock)"`: the UI runs as an
   unprivileged user (UID/GID `10001`), which needs the group owning the Docker
   socket to use it.
-- `-v mailserver-ui:/var/lib/mailserver-ui` persists the SQLite database
-  (users, settings, audit log) across restarts.
+- `-v /var/lib/mailserver-ui:/var/lib/mailserver-ui` persists the SQLite
+  database (users, settings, audit log) across restarts. Create the host folder
+  first, owned by the image user:
+  `sudo install -d -o 10001 -g 10001 -m 0750 /var/lib/mailserver-ui`.
 
 The UI is then available on <http://localhost:8000>; set the administrator
 password with:
@@ -155,7 +167,11 @@ docker exec -it mailserver-ui mailserver-ui-cli reset-password admin
 
 The same CLI also revokes every personal access token of an account
 (`revoke-tokens <username>`) and applies the database migrations
-(`db-upgrade`).
+(`db-upgrade`). To create another local administrator, run
+`mailserver-ui-cli create-admin <username>`: it asks for the password twice (or
+reads it from the first line of stdin with `--password-stdin`), checks it against
+the password policy, refuses an existing username and, like `reset-password`,
+requires the owner to change it at the first sign-in.
 
 ### Upgrading from a release that ran as root
 
@@ -164,8 +180,23 @@ created by an older release belongs to root: hand it over once before starting
 the new image, otherwise the database cannot be written.
 
 ```bash
-docker run --rm -v mailserver-ui:/data alpine chown -R 10001:10001 /data
+sudo chown -R 10001:10001 /var/lib/mailserver-ui
 ```
+
+### Moving from the `mailserver-ui` named volume
+
+Earlier versions of the `docker-compose.yml` kept the data in a named volume.
+Copy it once to the host folder before starting the new file:
+
+```bash
+docker compose down
+sudo install -d -o 10001 -g 10001 -m 0750 /var/lib/mailserver-ui
+docker run --rm -v <project>_mailserver-ui:/from:ro -v /var/lib/mailserver-ui:/to \
+  alpine sh -c 'cp -a /from/. /to/ && chown -R 10001:10001 /to'
+```
+
+`<project>` is the Compose project name (the folder name by default):
+`docker volume ls` lists the volume.
 
 ## Configuration
 
@@ -242,7 +273,10 @@ curl -H "Authorization: Bearer pat_…" https://mail.example.com/api/mailboxes
 
 ### Mail connector
 
-Seeded on first boot, then edited from the UI (Settings → Mail connector).
+Edited from the UI (Settings → Mail connector). A defined `SMTP_*` variable
+wins over the value stored in the database: the field is shown locked, with the
+name of the variable, and cannot be changed from the UI. Remove the variable to
+edit the field again.
 
 | Variable                   | Default    | Description                                                                      |
 | -------------------------- | ---------- | -------------------------------------------------------------------------------- |
@@ -259,9 +293,12 @@ Seeded on first boot, then edited from the UI (Settings → Mail connector).
 
 ### Audit trail
 
-| Variable               | Default | Description                                                       |
-| ---------------------- | ------- | ----------------------------------------------------------------- |
-| `AUDIT_RETENTION_DAYS` | `0`     | Purge entries older than this on startup. `0` keeps them forever. |
+| Variable               | Default   | Description                                                                                                                                                                                                                                                                                                                               |
+| ---------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AUDIT_RETENTION_DAYS` | `0`       | Purge entries older than this on startup. `0` keeps them forever.                                                                                                                                                                                                                                                                         |
+| `AUDIT_MAX_EVENTS`     | `0`       | Keep only the most recent entries on startup. `0` keeps them all.                                                                                                                                                                                                                                                                         |
+| `AUDIT_SYSLOG_ADDRESS` | _(empty)_ | Also send each entry to syslog as one JSON line (facility `authpriv`): `udp://host:514`, `tcp://host:514`, `tls://host:6514` or a socket such as `/dev/log`. UDP and TCP travel in clear text: across an untrusted network, use `tls://` (RFC 5425, octet-counted framing; the certificate and host name are verified, TLS 1.2 or later). |
+| `AUDIT_SYSLOG_CA_FILE` | _(empty)_ | CA file (PEM) that signs the certificate of a `tls://` receiver. Empty: the system trust store.                                                                                                                                                                                                                                           |
 
 ### Reverse proxy & rate limiting
 
@@ -269,7 +306,7 @@ Seeded on first boot, then edited from the UI (Settings → Mail connector).
 | -------------------------------- | ----------------- | ------------------------------------------------- |
 | `TRUSTED_PROXIES`                | _(empty)_         | Trusted proxy IPs/CIDRs; enables `X-Forwarded-*`. |
 | `RATE_LIMIT_ENABLED`             | `true`            | Master switch for rate limiting.                  |
-| `RATE_LIMIT_WINDOW_SECONDS`      | `60`              | Window applied to all `/api/*` routes.            |
+| `RATE_LIMIT_WINDOW_SECONDS`      | `60`              | Sliding window applied to all `/api/*` routes.    |
 | `RATE_LIMIT_MAX_REQUESTS`        | `100`             | Requests per IP per window.                       |
 | `RATE_LIMIT_AUTH_MAX_REQUESTS`   | `5`               | Login attempts before throttling.                 |
 | `RATE_LIMIT_AUTH_WINDOW_SECONDS` | `300`             | Window for those attempts.                        |
@@ -295,14 +332,29 @@ name wins when both are set.
 | `RATE_LIMIT_LOGIN_WINDOW_SECONDS` | `RATE_LIMIT_AUTH_WINDOW_SECONDS` |
 | `RATE_LIMIT_LOGIN_PATH`           | `RATE_LIMIT_AUTH_PATH`           |
 
+### Outbound HTTP proxy
+
+The backend's own outbound calls (OIDC discovery, JWKS and token requests, and
+the update check of the About page) honour the standard proxy variables, read by
+`httpx` (`trust_env`, its default, is enabled on these clients):
+
+| Variable      | Description                                                              |
+| ------------- | ------------------------------------------------------------------------ |
+| `HTTP_PROXY`  | Proxy URL for `http://` destinations.                                    |
+| `HTTPS_PROXY` | Proxy URL for `https://` destinations (identity provider, GitHub).       |
+| `NO_PROXY`    | Comma-separated hosts that bypass the proxy (e.g. an internal OIDC IdP). |
+
 ### OIDC / SSO
 
 OIDC is managed from **Settings → OIDC / SSO** in the UI and stored in the
-database. The `OIDC_*` environment variables are read **only on the first
-startup** to seed the initial configuration (for backwards compatibility);
-afterwards the database is authoritative and changing those variables has no
-effect. Configure the issuer URL, client ID/secret, redirect URI, scopes and
-group mappings directly in the interface.
+database. A defined `OIDC_*` environment variable **wins over the stored
+value**: the field is shown locked, with the name of the variable, and cannot be
+changed from the UI. Leave a variable unset to manage its field from the
+interface (issuer URL, client ID/secret, redirect URI, scopes, group mappings).
+
+> **Upgrade note.** Earlier versions read these variables only on the first
+> startup. If your deployment still defines them, they now override what was
+> edited in the UI since: remove the ones you manage from the interface.
 
 | Variable                        | Default                       |
 | ------------------------------- | ----------------------------- |
@@ -312,7 +364,6 @@ group mappings directly in the interface.
 | `OIDC_CLIENT_SECRET`            | _(empty)_                     |
 | `OIDC_REDIRECT_URI`             | _(empty)_                     |
 | `OIDC_POST_LOGOUT_REDIRECT_URI` | _(empty)_                     |
-| `OIDC_RESPONSE_TYPE`            | `code`                        |
 | `OIDC_SCOPE`                    | `openid profile email groups` |
 | `OIDC_ONLY`                     | `false`                       |
 | `OIDC_ADMIN_GROUP_CLAIM`        | _(empty)_                     |

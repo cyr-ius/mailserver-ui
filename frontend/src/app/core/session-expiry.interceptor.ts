@@ -11,7 +11,7 @@ import { SessionExpiryService } from './session-expiry.service';
 const IGNORED_PATHS = ['/api/auth/login', '/api/auth/me', '/api/auth/config', '/api/auth/logout'];
 
 function isIgnored(url: string): boolean {
-  return IGNORED_PATHS.some((path) => url.startsWith(path));
+  return IGNORED_PATHS.some(path => url.startsWith(path));
 }
 
 /**
@@ -28,6 +28,6 @@ export const sessionExpiryInterceptor: HttpInterceptorFn = (req, next) => {
         sessionExpiry.notifyExpired();
       }
       return throwError(() => error);
-    }),
+    })
   );
 };

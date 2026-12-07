@@ -10,10 +10,10 @@ enforces roles identically whichever credential was used.
 """
 
 import logging
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Sequence
 from typing import Annotated
 
-from fastapi import Depends, Request, Security
+from fastapi import Depends, Query, Request, Response, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -85,12 +85,32 @@ async def current_user_optional(
     return await user_service.to_session_user(session, account)
 
 
+#: What an account whose password must be replaced can still reach.
+_PASSWORD_CHANGE_ROUTES = {
+    ("GET", "/api/auth/me"),
+    ("POST", "/api/auth/logout"),
+    ("GET", "/api/users/me"),
+    ("PATCH", "/api/users/me/password"),
+    ("PATCH", "/api/users/me/theme"),
+}
+
+
 def require_user(
+    request: Request,
     user: Annotated[SessionUser | None, Depends(current_user_optional)],
 ) -> SessionUser:
-    """Dependency enforcing an authenticated session."""
+    """Dependency enforcing an authenticated session.
+
+    An account whose password was set by someone else (CLI, administrator) is
+    refused everything but its own password change until it is done.
+    """
     if user is None:
         raise UnauthorizedException()
+    if (
+        user.must_change_password
+        and (request.method, request.url.path) not in _PASSWORD_CHANGE_ROUTES
+    ):
+        raise ForbiddenException("The password must be changed first")
     return user
 
 
@@ -127,3 +147,38 @@ def require_admin(
     if not role_grants(user.role, "admin"):
         raise ForbiddenException("Administrator privileges required")
     return user
+
+
+# ── Pagination ───────────────────────────────────────────────────────────────
+
+#: Largest page a list route returns when ``limit`` is given.
+MAX_PAGE_SIZE = 1000
+
+
+class Page:
+    """Optional ``limit``/``offset`` pagination of a list route.
+
+    Without ``limit`` the whole list is returned, as before pagination existed:
+    the web interface and existing scripts keep working. The size of the full
+    list is always sent in the ``X-Total-Count`` header.
+    """
+
+    def __init__(
+        self,
+        response: Response,
+        limit: Annotated[int | None, Query(ge=1, le=MAX_PAGE_SIZE)] = None,
+        offset: Annotated[int, Query(ge=0)] = 0,
+    ) -> None:
+        """Read the pagination query parameters of the request."""
+        self.response = response
+        self.limit = limit
+        self.offset = offset
+
+    def apply[T](self, items: Sequence[T]) -> list[T]:
+        """Return the requested page of ``items`` and report their total."""
+        self.response.headers["X-Total-Count"] = str(len(items))
+        end = None if self.limit is None else self.offset + self.limit
+        return list(items[self.offset : end])
+
+
+PageDep = Annotated[Page, Depends()]

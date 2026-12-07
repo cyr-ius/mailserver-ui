@@ -13,7 +13,7 @@ Two committed pieces do the work. Paths are relative to the repo root.
 
 | Piece                                         | What it does                                                                                                            |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `.agents/skills/run-mailserver-ui/launch.sh`  | Starts backend + Angular dev server on non-colliding ports, seeds a throwaway DB, captures the one-time admin password. |
+| `.agents/skills/run-mailserver-ui/launch.sh`  | Starts backend + Angular dev server on non-colliding ports, seeds a throwaway DB, sets the admin password (CLI, then API). |
 | `.agents/skills/run-mailserver-ui/driver.mjs` | Playwright: signs in, navigates, clicks, screenshots, reports card/placeholder/error counts.                            |
 
 ## Prerequisites
@@ -101,8 +101,12 @@ The API is faster to poke directly. `launch.sh start` writes the password to
 
 ```bash
 PW=$(cat /tmp/mailserver-ui-run/password)
-curl -s -c /tmp/c.jar -X POST http://127.0.0.1:8010/api/auth/login \
-  -H 'Content-Type: application/json' -d "{\"username\":\"admin\",\"password\":\"$PW\"}"
+# The login needs the CSRF header: take the token from the XSRF-TOKEN cookie.
+curl -s -c /tmp/c.jar -o /dev/null http://127.0.0.1:8010/api/health
+XSRF=$(awk '$6 == "XSRF-TOKEN" {print $7}' /tmp/c.jar)
+curl -s -b /tmp/c.jar -c /tmp/c.jar -X POST http://127.0.0.1:8010/api/auth/login \
+  -H "X-XSRF-TOKEN: $XSRF" -H 'Content-Type: application/json' \
+  -d "{\"username\":\"admin\",\"password\":\"$PW\"}"
 curl -s -b /tmp/c.jar http://127.0.0.1:8010/api/mailserver/services | head -c 300
 ```
 
@@ -143,8 +147,10 @@ There are no backend tests. Exercise services by patching `container.run_in_cont
 - **Ports must be free before `start`.** A stale server answers the readiness
   probe while the new process dies with `EADDRINUSE`; you then test the old code.
   `launch.sh` refuses to start on a busy port for exactly this reason.
-- **The admin password is printed once, to the log, only for a fresh database.**
-  `launch.sh` deletes `app.db` on every `start` so a new one is always generated.
+- **The application never generates nor logs the admin password.** Only the CLI
+  (`python -m app.cli reset-password admin`) sets one, and it must be changed at
+  the first sign-in. `launch.sh` runs the CLI on a fresh `app.db`, then changes the
+  password through the API and writes the final one to `password`.
 - **`setsid cmd & echo $!` records the wrong PID** — the wrapper's, not the
   session leader's, so `kill -- -$pid` signals a group that does not exist.
   `launch.sh`'s `spawn()` has the process write its own `$$` before `exec`.
@@ -179,7 +185,7 @@ There are no backend tests. Exercise services by patching `container.run_in_cont
 | Command exits 144, backend gone                                                 | You ran `pkill -f` with a pattern matching your own shell. See Gotchas.                                                                            |
 | `address already in use` in `backend.log`                                       | Previous run still up: `launch.sh stop`, or `MSUI_API_PORT=8011 launch.sh start`.                                                                  |
 | Every tile red: "container could not be reached"                                | Either no `mailserver` container (`docker ps`), or you started `--degraded`.                                                                       |
-| `no admin password in the log`                                                  | The backend died at startup. Read `/tmp/mailserver-ui-run/backend.log`.                                                                            |
+| `the CLI gave no admin password` / `could not set the admin password`           | The backend died at startup or the CLI failed. Read `/tmp/mailserver-ui-run/backend.log`.                                                          |
 
 ## Environment overrides
 

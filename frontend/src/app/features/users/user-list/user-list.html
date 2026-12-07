@@ -1,0 +1,199 @@
+<div class="mb-3">
+  @if (!showUserForm()) {
+    <div class="d-flex justify-content-end">
+      <button type="button" class="btn btn-sm btn-primary" (click)="startCreateUser()">
+        <i class="bi bi-person-plus me-1" aria-hidden="true"></i>
+        {{ 'users.createLocalAccount' | t }}
+      </button>
+    </div>
+  } @else {
+    <app-user-create-form (closed)="showUserForm.set(false)" />
+  }
+</div>
+
+<app-table-search
+  class="mb-2"
+  [label]="'users.searchUsers' | t"
+  [(query)]="userQuery"
+  [shown]="visibleUsers().length"
+  [total]="users().length"
+>
+  <select
+    class="form-select form-select-sm w-auto"
+    [attr.aria-label]="'users.filterByRole' | t"
+    [value]="userRoleFilter()"
+    (change)="onUserRoleFilter($event)"
+  >
+    <option value="">{{ 'common.allRoles' | t }}</option>
+    @for (role of roleOptions; track role) {
+      <option [value]="role">{{ roleLabel(role) | t }}</option>
+    }
+  </select>
+  <select
+    class="form-select form-select-sm w-auto"
+    [attr.aria-label]="'users.filterByProvider' | t"
+    [value]="userProviderFilter()"
+    (change)="userProviderFilter.set(eventValue($event))"
+  >
+    <option value="">{{ 'users.allProviders' | t }}</option>
+    <option value="local">{{ 'users.local' | t }}</option>
+    <option value="oidc">OIDC</option>
+  </select>
+  <select
+    class="form-select form-select-sm w-auto"
+    [attr.aria-label]="'users.filterByStatus' | t"
+    [value]="userStatusFilter()"
+    (change)="onUserStatusFilter($event)"
+  >
+    <option value="">{{ 'common.anyStatus' | t }}</option>
+    <option value="active">{{ 'users.active' | t }}</option>
+    <option value="inactive">{{ 'users.deactivated' | t }}</option>
+  </select>
+</app-table-search>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th scope="col" [attr.aria-sort]="userSort.aria('username')">
+            <app-sort-header [sort]="userSort" column="username">{{
+              'common.username' | t
+            }}</app-sort-header>
+          </th>
+          <th
+            scope="col"
+            class="d-none d-md-table-cell"
+            [attr.aria-sort]="userSort.aria('display_name')"
+          >
+            <app-sort-header [sort]="userSort" column="display_name">
+              {{ 'common.displayName' | t }}
+            </app-sort-header>
+          </th>
+          <th scope="col" [attr.aria-sort]="userSort.aria('role')">
+            <app-sort-header [sort]="userSort" column="role">{{
+              'common.role' | t
+            }}</app-sort-header>
+          </th>
+          <th scope="col" [attr.aria-sort]="userSort.aria('provider')">
+            <app-sort-header [sort]="userSort" column="provider">{{
+              'common.provider' | t
+            }}</app-sort-header>
+          </th>
+          <th scope="col" [attr.aria-sort]="userSort.aria('status')">
+            <app-sort-header [sort]="userSort" column="status">{{
+              'common.status' | t
+            }}</app-sort-header>
+          </th>
+          <th
+            scope="col"
+            class="d-none d-lg-table-cell"
+            [attr.aria-sort]="userSort.aria('last_login')"
+          >
+            <app-sort-header [sort]="userSort" column="last_login">{{
+              'common.lastLogin' | t
+            }}</app-sort-header>
+          </th>
+          <th scope="col" class="text-end">{{ 'common.actions' | t }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (u of visibleUsers(); track u.id) {
+          <tr>
+            <td class="fw-medium">{{ u.username }}</td>
+            <td class="d-none d-md-table-cell text-body-secondary">
+              {{ u.display_name || '—' }}
+            </td>
+            <td>
+              <span class="badge" [class]="roleBadge(u.effective_role)">
+                {{ roleLabel(u.effective_role) | t }}
+              </span>
+              @if (u.effective_role !== u.role) {
+                <div class="form-text mt-1">{{ 'common.grantedByGroup' | t }}</div>
+              }
+            </td>
+            <td>
+              <span class="badge text-bg-light text-uppercase">{{ u.provider }}</span>
+            </td>
+            <td>
+              @if (u.is_active) {
+                <span class="badge text-bg-success">{{ 'users.active' | t }}</span>
+              } @else {
+                <span class="badge text-bg-secondary">{{ 'users.deactivated' | t }}</span>
+              }
+            </td>
+            <td class="d-none d-lg-table-cell text-body-secondary small">
+              {{ u.last_login_at ? (u.last_login_at | localDate: 'short') : ('users.never' | t) }}
+            </td>
+            <td class="text-end">
+              @if (u.provider === 'local') {
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-primary me-2"
+                  (click)="startEdit(u)"
+                >
+                  <i class="bi bi-key me-1" aria-hidden="true"></i>
+                  {{ 'common.changePassword' | t }}
+                </button>
+              } @else {
+                <span class="text-body-secondary small me-2">
+                  <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>
+                  {{ 'users.managedBySso' | t }}
+                </span>
+              }
+              <!-- Deactivating your own account would lock you out of the session you are using. -->
+              @if (u.username !== currentUser()?.username) {
+                <button
+                  type="button"
+                  class="btn btn-sm me-2"
+                  [class.btn-outline-success]="!u.is_active"
+                  [class.btn-outline-warning]="u.is_active"
+                  (click)="toggleActive(u)"
+                  [disabled]="togglingUserId() !== null"
+                >
+                  @if (togglingUserId() === u.id) {
+                    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                  } @else {
+                    <i
+                      class="bi me-1"
+                      [class.bi-person-check]="!u.is_active"
+                      [class.bi-person-slash]="u.is_active"
+                      aria-hidden="true"
+                    ></i>
+                  }
+                  {{ (u.is_active ? 'users.deactivate' : 'users.activate') | t }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger"
+                  (click)="deleteUser(u)"
+                  [disabled]="deletingUserId() !== null"
+                >
+                  @if (deletingUserId() === u.id) {
+                    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                  } @else {
+                    <i class="bi bi-trash me-1" aria-hidden="true"></i>
+                  }
+                  {{ 'common.delete' | t }}
+                </button>
+              }
+            </td>
+          </tr>
+          @if (editingId() === u.id) {
+            <tr class="table-active">
+              <td colspan="7">
+                <app-user-password-form [user]="u" (closed)="cancelEdit()" />
+              </td>
+            </tr>
+          }
+        } @empty {
+          <tr>
+            <td colspan="7" class="text-center text-body-secondary py-4">
+              {{ (users().length ? 'users.noUserMatches' : 'users.noUsersFound') | t }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,29 @@
+<a class="card h-100 shadow-sm text-decoration-none text-reset" routerLink="/fail2ban">
+  <div class="card-body">
+    <div class="d-flex align-items-center justify-content-between">
+      <div>
+        <h6 class="card-title text-muted mb-2">{{ 'nav.bannedIps' | t }}</h6>
+        @if (tile().loading) {
+          <p class="placeholder-glow mb-0"><span class="placeholder col-5"></span></p>
+        } @else if (tile().error; as err) {
+          <p class="small text-danger mb-0">
+            <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
+            {{ err | t }}
+          </p>
+        } @else {
+          <h3 class="mb-0 text-danger">{{ bannedIpsCount() }}</h3>
+        }
+      </div>
+      <div class="text-danger fs-1 opacity-25">
+        <i class="bi bi-shield-fill-exclamation" aria-hidden="true"></i>
+      </div>
+    </div>
+    @if (activeJails().length) {
+      <div class="d-flex flex-wrap gap-1 mt-3">
+        @for (jail of activeJails(); track jail.name) {
+          <span class="badge text-bg-light">{{ jail.name }}: {{ jail.currently_banned }}</span>
+        }
+      </div>
+    }
+  </div>
+</a>

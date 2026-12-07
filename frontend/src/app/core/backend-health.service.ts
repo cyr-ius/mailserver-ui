@@ -72,7 +72,7 @@ export class BackendHealthService {
       this.recover();
       return;
     }
-    this._attempts.update((count) => count + 1);
+    this._attempts.update(count => count + 1);
     this.scheduleRetry();
   }
 

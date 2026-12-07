@@ -1,296 +1,15 @@
-@if (isAuthenticated()) {
-  <div class="app-root d-flex">
-    <aside id="app-sidebar" class="sidebar" [class.collapsed]="sidebarCollapsed()">
-      <div class="sidebar-top d-flex align-items-center py-3">
-        <a
-          class="sidebar-brand d-flex align-items-center gap-2 text-decoration-none text-reset"
-          routerLink="/"
-        >
-          <i class="bi bi-envelope-paper-fill text-primary" aria-hidden="true"></i>
-          <span class="sidebar-label fw-semibold">Mailserver UI</span>
-        </a>
-        <button
-          type="button"
-          class="btn btn-sm btn-outline-secondary sidebar-close d-md-none"
-          aria-label="Close navigation"
-          (click)="toggleSidebar()"
-        >
-          <i class="bi bi-x-lg" aria-hidden="true"></i>
-        </button>
-      </div>
+<!--
+  A single outlet that is never destroyed: only the chrome around it follows the
+  session. Two outlets swapped by an @if made the new one re-activate the
+  route being left (the login page inside the shell, the dashboard outside it).
+-->
+<div class="app-root d-flex">
+  @if (showShell()) {
+    <app-sidebar [collapsed]="sidebarCollapsed()" (collapseToggled)="toggleSidebar()" />
+  }
 
-      <div class="sidebar-body px-2 py-3">
-        <!-- Top level: the dashboard is open to every signed-in user. -->
-        <div class="sidebar-section mb-3">
-          <a
-            class="sidebar-link rounded"
-            routerLink="/dashboard"
-            routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: true }"
-          >
-            <i class="bi bi-speedometer2" aria-hidden="true"></i>
-            <span class="sidebar-label">Dashboard</span>
-          </a>
-        </div>
-
-        @if (canManageMailboxes()) {
-          <div class="sidebar-section mb-3">
-            <button
-              type="button"
-              class="btn btn-toggle align-items-center rounded w-100"
-              aria-label="Mailbox"
-              (click)="toggleSection('mailbox')"
-              [attr.aria-expanded]="sections().mailbox"
-            >
-              <i class="bi bi-inbox" aria-hidden="true"></i>
-              <span class="sidebar-label">Mailbox</span>
-              <i class="bi bi-chevron-down sidebar-chevron ms-auto" aria-hidden="true"></i>
-            </button>
-            <div class="sidebar-submenu" [class.show]="sections().mailbox">
-              <a
-                class="nav-link"
-                routerLink="/mailboxes"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }"
-              >
-                Mailboxes
-              </a>
-              <!-- The queue endpoints are admin-only, so a mailbox manager never sees the link. -->
-              @if (isAdmin()) {
-                <a
-                  class="nav-link"
-                  routerLink="/mailserver/queue"
-                  routerLinkActive="active"
-                  [routerLinkActiveOptions]="{ exact: true }"
-                >
-                  Mail queue
-                </a>
-              }
-            </div>
-          </div>
-        }
-        @if (isAdmin()) {
-          <div class="sidebar-section mb-3">
-            <button
-              type="button"
-              class="btn btn-toggle align-items-center rounded w-100"
-              aria-label="Mailserver"
-              (click)="toggleSection('mailserver')"
-              [attr.aria-expanded]="sections().mailserver"
-            >
-              <i class="bi bi-hdd-network" aria-hidden="true"></i>
-              <span class="sidebar-label">Mailserver</span>
-              <i class="bi bi-chevron-down sidebar-chevron ms-auto" aria-hidden="true"></i>
-            </button>
-            <div class="sidebar-submenu" [class.show]="sections().mailserver">
-              <a
-                class="nav-link"
-                routerLink="/mailserver/relay"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }"
-              >
-                SMTP relay
-              </a>
-              <a
-                class="nav-link"
-                routerLink="/mailserver/postfix"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }"
-              >
-                Postfix overrides
-              </a>
-              <a
-                class="nav-link"
-                routerLink="/mailserver/dovecot"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }"
-              >
-                Dovecot
-              </a>
-              <a
-                class="nav-link"
-                routerLink="/mailserver/aliases"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }"
-              >
-                Aliases
-              </a>
-              <a
-                class="nav-link"
-                routerLink="/mailserver/sieve"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }"
-              >
-                Sieve filters
-              </a>
-              <a
-                class="nav-link"
-                routerLink="/mailserver/spam"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }"
-              >
-                Spam filter
-              </a>
-              <a
-                class="nav-link"
-                routerLink="/mailserver/rspamd"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }"
-              >
-                Rspamd
-              </a>
-              <!-- The LDAP maps are only read under ACCOUNT_PROVISIONER=LDAP. -->
-              @if (usesLdap()) {
-                <a
-                  class="nav-link"
-                  routerLink="/mailserver/ldap"
-                  routerLinkActive="active"
-                  [routerLinkActiveOptions]="{ exact: true }"
-                >
-                  LDAP maps
-                </a>
-              }
-              <a
-                class="nav-link"
-                routerLink="/mailserver/dkim"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }"
-              >
-                DKIM
-              </a>
-              <a
-                class="nav-link"
-                routerLink="/mailserver/dns"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }"
-              >
-                DNS records
-              </a>
-              <a
-                class="nav-link"
-                routerLink="/mailserver/restrictions"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }"
-              >
-                Restrictions
-              </a>
-              <a
-                class="nav-link"
-                routerLink="/mailserver/tls"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }"
-              >
-                TLS certificate
-              </a>
-              <a
-                class="nav-link"
-                routerLink="/mailserver/logs"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }"
-              >
-                Mail log
-              </a>
-              <a
-                class="nav-link"
-                routerLink="/mailserver/environment"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }"
-              >
-                Environment
-              </a>
-            </div>
-          </div>
-        }
-        @if (isAdmin()) {
-          <div class="sidebar-section mb-3">
-            <button
-              type="button"
-              class="btn btn-toggle align-items-center rounded w-100"
-              aria-label="Fail2ban"
-              (click)="toggleSection('fail2ban')"
-              [attr.aria-expanded]="sections().fail2ban"
-            >
-              <i class="bi bi-shield-lock" aria-hidden="true"></i>
-              <span class="sidebar-label">Fail2ban</span>
-              <i class="bi bi-chevron-down sidebar-chevron ms-auto" aria-hidden="true"></i>
-            </button>
-            <div class="sidebar-submenu" [class.show]="sections().fail2ban">
-              <a
-                class="nav-link"
-                routerLink="/fail2ban"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }"
-              >
-                Fail2ban
-              </a>
-            </div>
-          </div>
-
-          <div class="sidebar-section mb-3">
-            <button
-              type="button"
-              class="btn btn-toggle align-items-center rounded w-100"
-              aria-label="Settings"
-              (click)="toggleSection('settings')"
-              [attr.aria-expanded]="sections().settings"
-            >
-              <i class="bi bi-gear" aria-hidden="true"></i>
-              <span class="sidebar-label">Settings</span>
-              <i class="bi bi-chevron-down sidebar-chevron ms-auto" aria-hidden="true"></i>
-            </button>
-            <div class="sidebar-submenu" [class.show]="sections().settings">
-              <a
-                class="nav-link"
-                routerLink="/settings/oidc"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }"
-              >
-                OIDC / SSO
-              </a>
-              <a
-                class="nav-link"
-                routerLink="/settings/mail"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }"
-              >
-                Mail connector
-              </a>
-              <a
-                class="nav-link"
-                routerLink="/users"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }"
-              >
-                Users
-              </a>
-              <a
-                class="nav-link"
-                routerLink="/audit"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }"
-              >
-                Audit log
-              </a>
-            </div>
-          </div>
-        }
-
-        <!-- Top level, outside the admin block: About is open to every signed-in user. -->
-        <div class="sidebar-section mb-3">
-          <a
-            class="sidebar-link rounded"
-            routerLink="/about"
-            routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: true }"
-          >
-            <i class="bi bi-info-circle" aria-hidden="true"></i>
-            <span class="sidebar-label">About</span>
-          </a>
-        </div>
-      </div>
-    </aside>
-
-    <div class="app-content flex-fill d-flex flex-column">
+  <div class="app-content flex-fill d-flex flex-column">
+    @if (showShell()) {
       <header
         class="app-header d-flex align-items-center justify-content-between px-3 py-2 border-bottom"
       >
@@ -300,8 +19,12 @@
             class="btn btn-sm btn-outline-secondary"
             aria-controls="app-sidebar"
             [attr.aria-expanded]="!sidebarCollapsed()"
-            [attr.aria-label]="sidebarCollapsed() ? 'Expand navigation' : 'Collapse navigation'"
-            [title]="sidebarCollapsed() ? 'Expand navigation' : 'Collapse navigation'"
+            [attr.aria-label]="
+              (sidebarCollapsed() ? 'layout.expandNavigation' : 'layout.collapseNavigation') | t
+            "
+            [title]="
+              (sidebarCollapsed() ? 'layout.expandNavigation' : 'layout.collapseNavigation') | t
+            "
             (click)="toggleSidebar()"
           >
             <i class="bi bi-list" aria-hidden="true"></i>
@@ -315,17 +38,18 @@
           <app-user-menu />
         </div>
       </header>
+    }
 
-      <main class="app-main flex-fill p-4">
-        <router-outlet />
-      </main>
-    </div>
+    <main
+      class="flex-fill"
+      [class.app-main]="showShell()"
+      [class.p-4]="showShell()"
+      [class.login-main]="!showShell()"
+    >
+      <router-outlet />
+    </main>
   </div>
-} @else {
-  <main class="login-main">
-    <router-outlet />
-  </main>
-}
+</div>
 
 <!-- Outside the shell: an expiry can surface from any route, authenticated or not. -->
 <app-session-expired-modal />

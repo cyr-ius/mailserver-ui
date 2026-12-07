@@ -1,5 +1,6 @@
 """Settings (``app.config``): secrets and paths derived from DATA_DIR."""
 
+import os
 import stat
 from pathlib import Path
 
@@ -32,6 +33,21 @@ def test_data_dir_drives_database_and_generated_secret_key(
     assert stat.S_IMODE(key_file.stat().st_mode) == 0o600
     # A second worker reads the key the first one generated.
     assert Settings(_env_file=None).signing_key == first.signing_key  # type: ignore[call-arg]
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root ignores directory permissions")
+def test_secret_key_that_cannot_be_stored_stops_startup(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A key private to one worker would reject the sessions of the others."""
+    monkeypatch.delenv("SECRET_KEY", raising=False)
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    tmp_path.chmod(0o500)
+    try:
+        with pytest.raises(RuntimeError, match="SECRET_KEY"):
+            Settings(_env_file=None)  # type: ignore[call-arg]
+    finally:
+        tmp_path.chmod(0o700)
 
 
 @pytest.mark.parametrize(

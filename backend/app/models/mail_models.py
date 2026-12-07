@@ -1,8 +1,8 @@
 """SQLModel models for the outgoing mail (SMTP) connector.
 
 Like the OIDC configuration, the connector is a singleton row (``id == 1``)
-seeded from the ``SMTP_*`` environment variables on first access, after which the
-database is the source of truth and the UI edits it directly.
+created from the ``SMTP_*`` environment variables on first access and edited from
+the UI; a defined ``SMTP_*`` variable keeps winning over the stored value.
 """
 
 from datetime import UTC, datetime
@@ -62,6 +62,8 @@ class MailSettingsPublic(MailSettingsBase):
     """Response schema — exposes whether a password is set, never its value."""
 
     password_set: bool
+    # Field → name of the environment variable that sets it: read-only in the UI.
+    locked_fields: dict[str, str] = {}
 
 
 class MailSettingsUpdate(MailSettingsBase):
@@ -71,7 +73,11 @@ class MailSettingsUpdate(MailSettingsBase):
     ``None``/empty to keep the stored one unchanged.
     """
 
-    password: str | None = None
+    host: str = Field(default="", max_length=255)
+    username: str = Field(default="", max_length=255)
+    from_address: str = Field(default="", max_length=320)
+    recipients: str = Field(default="", max_length=4096)
+    password: str | None = Field(default=None, max_length=1024)
 
 
 class MailTestRequest(SQLModel):

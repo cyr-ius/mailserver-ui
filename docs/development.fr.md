@@ -19,6 +19,7 @@ avec `.devcontainer/scripts/mailserver-up.sh` (voir
 
 ```bash
 uv run python -m backend.app.cli reset-password admin   # nouveau mot de passe aléatoire, affiché une fois
+uv run python -m backend.app.cli create-admin alice      # nouvel administrateur, mot de passe demandé deux fois
 uv run python -m backend.app.cli revoke-tokens alice    # révoque tous les jetons d'alice
 uv run python -m backend.app.cli db-upgrade             # applique les migrations en attente
 ```
@@ -56,7 +57,35 @@ modèle et les révisions divergent.
 cd frontend
 npm install
 npm start                               # http://localhost:4200 (proxy vers :8000)
+npx ng test --watch=false               # specs Vitest, accessibilité comprise
 ```
+
+`src/app/accessibility.spec.ts` affiche les pages principales et échoue à la
+moindre violation [axe-core](https://github.com/dequelabs/axe-core). jsdom ne
+calcule pas la mise en page : le contraste des couleurs se vérifie encore à la
+main dans un navigateur.
+
+### Traductions
+
+L'interface est en anglais et en français, sans bibliothèque d'i18n. Chaque
+écran déclare ses messages dans `src/app/core/i18n/messages/<écran>.ts` avec
+`defineMessages({ en: {...}, fr: {...} })`, ses clés préfixées par le nom de
+l'écran ; `messages/index.ts` réunit les catalogues. Une clé utilisée dans un
+template ou un composant et absente du catalogue, ou absente en français, fait
+échouer la compilation.
+
+- Template : `{{ 'relay.title' | t }}`, avec paramètres
+  `{{ 'users.created' | t: { name: username } }}` (`{name}` dans le message).
+- Composant : garder un `Message` dans le signal (`msg('relay.saved')`) et
+  l'afficher avec `| t`, pour qu'un message déjà affiché suive un changement de
+  langue. Le détail d'une erreur renvoyé par l'API s'affiche tel quel avec
+  `serverDetail(detail)`.
+- Signal Forms : `required(path.name, fieldMessage('users.nameRequired'))`,
+  affiché avec `| tField`.
+- Les titres des routes sont des clés de message (`title: 'nav.users'`).
+
+La langue suit le navigateur à la première visite, puis le choix fait dans le
+menu utilisateur ou sur la page de connexion (gardé dans le `localStorage`).
 
 ## Construire l'image Docker en local
 

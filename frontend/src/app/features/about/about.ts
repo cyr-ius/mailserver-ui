@@ -10,6 +10,8 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
 import { AuthService } from '../../core/auth.service';
+import { Message, msg } from '../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 /** Body of `/api/health`. */
 interface HealthResponse {
@@ -18,16 +20,22 @@ interface HealthResponse {
   version: string;
 }
 
-/** The fields of a GitHub release this page reads. */
-interface GitHubRelease {
+/** Body of `/api/about/update`: the latest release, looked up by the backend. */
+interface UpdateInfo {
+  checked: boolean;
+  tag_name: string | null;
+  html_url: string | null;
+}
+
+/** The latest release as the page shows it. */
+interface LatestRelease {
   tag_name: string;
   html_url: string;
-  published_at: string;
 }
 
 @Component({
   selector: 'app-about',
-  imports: [],
+  imports: [TranslatePipe],
   templateUrl: './about.html',
   styleUrl: './about.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,21 +43,24 @@ interface GitHubRelease {
 export class About implements OnInit {
   private readonly http = inject(HttpClient);
 
-  /** False when UPDATE_CHECK_ENABLED=false: the page never queries GitHub. */
+  /** False when UPDATE_CHECK_ENABLED=false: the backend never queries GitHub. */
   protected readonly updateCheckEnabled = inject(AuthService).updateCheckEnabled;
+  /** The Swagger link is shown only when SWAGGER_ENABLED=true. */
+  protected readonly swaggerEnabled = inject(AuthService).swaggerEnabled;
+  protected readonly docsUrl = 'https://cyr-ius.github.io/mailserver-ui/';
 
   protected readonly appVersion = signal('Development');
   protected readonly checkingUpdate = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly latestRelease = signal<GitHubRelease | null>(null);
+  protected readonly error = signal<Message | null>(null);
+  protected readonly latestRelease = signal<LatestRelease | null>(null);
 
   protected readonly repo = signal('cyr-ius/mailserver-ui');
   protected readonly repoUrl = computed(() => `https://github.com/${this.repo()}`);
   protected readonly issueUrl = computed(
     () =>
       `https://github.com/${this.repo()}/issues/new?title=${encodeURIComponent('[Bug] ')}&body=${encodeURIComponent(
-        `Version: ${this.appVersion()}\n\nDescribe the issue:\n`,
-      )}`,
+        `Version: ${this.appVersion()}\n\nDescribe the issue:\n`
+      )}`
   );
 
   protected readonly updateAvailable = computed(() => {
@@ -76,14 +87,11 @@ export class About implements OnInit {
     this.error.set(null);
     this.latestRelease.set(null);
     try {
-      const resp = await fetch(`https://api.github.com/repos/${this.repo()}/releases/latest`, {
-        headers: { Accept: 'application/vnd.github.v3+json' },
-      });
-      if (!resp.ok) throw new Error('GitHub API');
-      const data = (await resp.json()) as GitHubRelease;
-      this.latestRelease.set(data);
-    } catch (err) {
-      this.error.set('Unable to check latest release on GitHub.');
+      const info = await firstValueFrom(this.http.get<UpdateInfo>('/api/about/update'));
+      if (!info.checked || !info.tag_name || !info.html_url) throw new Error('update check');
+      this.latestRelease.set({ tag_name: info.tag_name, html_url: info.html_url });
+    } catch {
+      this.error.set(msg('about.updateCheckFailed'));
     } finally {
       this.checkingUpdate.set(false);
     }
@@ -93,8 +101,8 @@ export class About implements OnInit {
     return version
       .replace(/^v/i, '')
       .split('.')
-      .map((part) => Number.parseInt(part.replace(/\D.*/, ''), 10))
-      .filter((part) => Number.isFinite(part));
+      .map(part => Number.parseInt(part.replace(/\D.*/, ''), 10))
+      .filter(part => Number.isFinite(part));
   }
 
   private isNewerVersion(remote: string, local: string): boolean {

@@ -1,17 +1,25 @@
+import type { MessageKey } from './i18n/messages';
+import type { ThemeMode } from './theme.service';
+
 /** Application roles, ordered from least to most privileged. */
 export const ROLES = ['guest', 'mailbox_manager', 'admin'] as const;
 export type Role = (typeof ROLES)[number];
+
+/** The role named by `value`, or undefined when it names none (e.g. a select's "all"). */
+export function parseRole(value: string): Role | undefined {
+  return ROLES.find(role => role === value);
+}
 export type AuthProvider = 'local' | 'oidc';
 
-const ROLE_LABELS: Record<Role, string> = {
-  guest: 'Guest',
-  mailbox_manager: 'Mailbox manager',
-  admin: 'Administrator',
+const ROLE_LABELS: Record<Role, MessageKey> = {
+  guest: 'common.roleGuest',
+  mailbox_manager: 'common.roleMailboxManager',
+  admin: 'common.roleAdmin',
 };
 
-/** Human-readable name of a role, for badges and selects. */
-export function roleLabel(role: Role): string {
-  return ROLE_LABELS[role] ?? role;
+/** Message key of a role's name, for badges and selects (`{{ roleLabel(role) | t }}`). */
+export function roleLabel(role: Role): MessageKey {
+  return ROLE_LABELS[role];
 }
 
 /** True when `role` is at least as privileged as `required`. */
@@ -27,6 +35,10 @@ export interface SessionUser {
   display_name: string;
   role: Role;
   provider: AuthProvider;
+  /** Set after a password reset done by someone else: the API refuses the rest until changed. */
+  must_change_password: boolean;
+  /** Theme of the account, applied on every device. */
+  theme: ThemeMode;
 }
 
 export interface AuthConfig {
@@ -36,6 +48,8 @@ export interface AuthConfig {
   pats_enabled: boolean;
   /** When false (UPDATE_CHECK_ENABLED=false) the About page does not query GitHub. */
   update_check_enabled: boolean;
+  /** When false (SWAGGER_ENABLED=false) the About page hides the Swagger link. */
+  swagger_enabled: boolean;
 }
 
 export interface LoginRequest {

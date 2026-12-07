@@ -39,7 +39,7 @@ describe('sessionExpiryInterceptor', () => {
     expect(expiry.expired()).toBe(false);
   });
 
-  it.each(['/api/auth/login', '/api/auth/me'])('ignores the expected 401 of %s', async (url) => {
+  it.each(['/api/auth/login', '/api/auth/me'])('ignores the expected 401 of %s', async url => {
     await fail(url, 401);
     expect(expiry.expired()).toBe(false);
   });

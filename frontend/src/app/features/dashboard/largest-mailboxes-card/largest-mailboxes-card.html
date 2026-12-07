@@ -1,0 +1,58 @@
+<div class="card h-100 shadow-sm">
+  <div class="card-body">
+    <h6 class="card-title text-muted mb-3">
+      <i class="bi bi-bar-chart-line me-1" aria-hidden="true"></i>
+      {{ 'dashboard.largestMailboxes' | t }}
+    </h6>
+    @if (tile().loading) {
+      <p class="placeholder-glow mb-0">
+        <span class="placeholder col-12"></span>
+        <span class="placeholder col-10"></span>
+        <span class="placeholder col-8"></span>
+      </p>
+    } @else if (tile().error; as err) {
+      <p class="small text-danger mb-0">
+        <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
+        {{ err | t }}
+      </p>
+    } @else if (topMailboxes().length === 0) {
+      <p class="small text-body-secondary mb-0">{{ 'dashboard.noMailboxYet' | t }}</p>
+    } @else {
+      <ul class="list-unstyled mb-0">
+        @for (mailbox of topMailboxes(); track mailbox.email) {
+          <li class="mb-3">
+            <div class="d-flex justify-content-between align-items-baseline gap-2">
+              <span class="text-truncate" [title]="mailbox.email">{{ mailbox.email }}</span>
+              <span class="small text-body-secondary text-nowrap">
+                {{ formatBytes(mailbox.used_bytes) }}
+                @if (mailbox.limit_bytes) {
+                  / {{ formatBytes(mailbox.limit_bytes) }}
+                }
+              </span>
+            </div>
+            @if (mailbox.percent !== null) {
+              <div
+                class="progress mt-1 dashboard-usage-bar"
+                role="progressbar"
+                [attr.aria-label]="'dashboard.quotaUsedBy' | t: { email: mailbox.email }"
+                [attr.aria-valuenow]="mailbox.percent"
+                aria-valuemin="0"
+                aria-valuemax="100"
+              >
+                <div
+                  class="progress-bar"
+                  [class.bg-danger]="mailbox.percent >= 90"
+                  [class.bg-warning]="mailbox.percent >= 75 && mailbox.percent < 90"
+                  [class.bg-success]="mailbox.percent < 75"
+                  [style.width.%]="mailbox.percent"
+                ></div>
+              </div>
+            } @else {
+              <p class="small text-body-secondary mb-0">{{ 'common.unlimited' | t }}</p>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</div>

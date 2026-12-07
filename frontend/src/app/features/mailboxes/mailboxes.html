@@ -2,21 +2,21 @@
   <div class="d-flex align-items-center justify-content-between mb-3">
     <h1 class="h4 mb-0">
       <i class="bi bi-inbox-fill text-primary me-2" aria-hidden="true"></i>
-      Mailboxes
+      {{ 'nav.mailboxes' | t }}
     </h1>
   </div>
 
   @if (successMessage(); as msg) {
-    <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-success py-2" role="alert">{{ msg | t }}</div>
   }
   @if (loadError(); as msg) {
-    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-danger py-2" role="alert">{{ msg | t }}</div>
   }
   @if (!quotasEnabled()) {
     <div class="alert alert-warning py-2" role="alert">
       <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
-      Quotas are disabled on this container (<code>ENABLE_QUOTAS=0</code>). A quota set here is
-      stored but Dovecot never enforces it.
+      {{ 'mailboxes.quotasDisabledPrefix' | t }}<code>ENABLE_QUOTAS=0</code
+      >{{ 'mailboxes.quotasDisabledSuffix' | t }}
     </div>
   }
 
@@ -25,28 +25,34 @@
     <div class="card-body">
       <h2 class="h6 text-uppercase text-body-secondary mb-3">
         <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>
-        New mailbox
+        {{ 'mailboxes.newMailbox' | t }}
       </h2>
       <form class="row g-2" (submit)="onCreate(); $event.preventDefault()" novalidate>
         <div class="col-12 col-lg-4">
-          <label for="mb-email" class="form-label small mb-1">Email address</label>
+          <label for="mb-email" class="form-label small mb-1">{{
+            'mailboxes.emailAddress' | t
+          }}</label>
           <input
             id="mb-email"
             type="email"
             autocomplete="off"
-            placeholder="user@example.com"
+            [placeholder]="'mailboxes.emailPlaceholder' | t"
             class="form-control form-control-sm"
+            aria-describedby="mb-email-error"
+            [class.is-invalid]="createForm.email().touched() && createForm.email().invalid()"
             [formField]="createForm.email"
           />
+          <app-field-error errorId="mb-email-error" [field]="createForm.email()" />
         </div>
         <div class="col-6 col-lg-3">
-          <label for="mb-pw" class="form-label small mb-1">Password</label>
+          <label for="mb-pw" class="form-label small mb-1">{{ 'common.password' | t }}</label>
           <input
             id="mb-pw"
             type="password"
             autocomplete="new-password"
             class="form-control form-control-sm"
-            [attr.aria-describedby]="'mb-pw-policy'"
+            aria-describedby="mb-pw-policy mb-pw-error"
+            [class.is-invalid]="createForm.password().touched() && createForm.password().invalid()"
             [formField]="createForm.password"
           />
           <app-password-policy
@@ -54,19 +60,25 @@
             [password]="createModel().password"
             [confirm]="createModel().confirm"
           />
+          <app-field-error errorId="mb-pw-error" [field]="createForm.password()" />
         </div>
         <div class="col-6 col-lg-3">
-          <label for="mb-pwc" class="form-label small mb-1">Confirm password</label>
+          <label for="mb-pwc" class="form-label small mb-1">{{
+            'common.confirmPassword' | t
+          }}</label>
           <input
             id="mb-pwc"
             type="password"
             autocomplete="new-password"
             class="form-control form-control-sm"
+            aria-describedby="mb-pwc-error"
+            [class.is-invalid]="createForm.confirm().touched() && createForm.confirm().invalid()"
             [formField]="createForm.confirm"
           />
+          <app-field-error errorId="mb-pwc-error" [field]="createForm.confirm()" />
         </div>
         <div class="col-6 col-lg-1">
-          <label for="mb-quota" class="form-label small mb-1">Quota</label>
+          <label for="mb-quota" class="form-label small mb-1">{{ 'mailboxes.quota' | t }}</label>
           <input
             id="mb-quota"
             type="text"
@@ -85,16 +97,16 @@
             @if (creating()) {
               <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
             }
-            Create
+            {{ 'common.create' | t }}
           </button>
         </div>
         @if (createError(); as msg) {
           <div class="col-12">
-            <div class="text-danger small">{{ msg }}</div>
+            <div class="text-danger small">{{ msg | t }}</div>
           </div>
         }
         <div class="col-12">
-          <div class="form-text">Quota (optional): e.g. 512M, 5G.</div>
+          <div class="form-text">{{ 'mailboxes.quotaHint' | t }}</div>
         </div>
       </form>
     </div>
@@ -104,36 +116,36 @@
   @if (loading()) {
     <div class="text-center text-body-secondary py-5">
       <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-      Loading mailboxes…
+      {{ 'mailboxes.loadingMailboxes' | t }}
     </div>
   } @else {
     <app-table-search
       class="mb-2"
-      label="Search mailboxes"
+      [label]="'mailboxes.searchMailboxes' | t"
       [(query)]="query"
       [shown]="visibleMailboxes().length"
       [total]="mailboxes().length"
     >
       <select
         class="form-select form-select-sm w-auto"
-        aria-label="Filter by domain"
+        [attr.aria-label]="'mailboxes.filterByDomain' | t"
         [value]="domainFilter()"
-        (change)="onDomainFilter($event)"
+        (change)="domainFilter.set(eventValue($event))"
       >
-        <option value="">All domains</option>
+        <option value="">{{ 'mailboxes.allDomains' | t }}</option>
         @for (domain of domains(); track domain) {
           <option [value]="domain">{{ domain }}</option>
         }
       </select>
       <select
         class="form-select form-select-sm w-auto"
-        aria-label="Filter by quota"
+        [attr.aria-label]="'mailboxes.filterByQuota' | t"
         [value]="quotaFilter()"
         (change)="onQuotaFilter($event)"
       >
-        <option value="all">Any quota</option>
-        <option value="limited">With a quota</option>
-        <option value="unlimited">Unlimited</option>
+        <option value="all">{{ 'mailboxes.anyQuota' | t }}</option>
+        <option value="limited">{{ 'mailboxes.withQuota' | t }}</option>
+        <option value="unlimited">{{ 'common.unlimited' | t }}</option>
       </select>
     </app-table-search>
     <div class="card shadow-sm">
@@ -142,15 +154,21 @@
           <thead>
             <tr>
               <th scope="col" [attr.aria-sort]="sort.aria('email')">
-                <app-sort-header [sort]="sort" column="email">Email</app-sort-header>
+                <app-sort-header [sort]="sort" column="email">{{
+                  'mailboxes.email' | t
+                }}</app-sort-header>
               </th>
               <th scope="col" class="d-none d-md-table-cell" [attr.aria-sort]="sort.aria('domain')">
-                <app-sort-header [sort]="sort" column="domain">Domain</app-sort-header>
+                <app-sort-header [sort]="sort" column="domain">{{
+                  'common.domain' | t
+                }}</app-sort-header>
               </th>
               <th scope="col" [attr.aria-sort]="sort.aria('quota')">
-                <app-sort-header [sort]="sort" column="quota">Quota</app-sort-header>
+                <app-sort-header [sort]="sort" column="quota">{{
+                  'mailboxes.quota' | t
+                }}</app-sort-header>
               </th>
-              <th scope="col" class="text-end">Actions</th>
+              <th scope="col" class="text-end">{{ 'common.actions' | t }}</th>
             </tr>
           </thead>
           <tbody>
@@ -162,7 +180,7 @@
                   @if (m.quota) {
                     <span class="badge text-bg-light">{{ m.quota }}</span>
                   } @else {
-                    <span class="text-body-secondary small">Unlimited</span>
+                    <span class="text-body-secondary small">{{ 'common.unlimited' | t }}</span>
                   }
                 </td>
                 <td class="text-end">
@@ -173,7 +191,7 @@
                     [class.active]="managingEmail() === m.email"
                   >
                     <i class="bi bi-sliders me-1" aria-hidden="true"></i>
-                    Manage
+                    {{ 'mailboxes.manage' | t }}
                   </button>
                   <button
                     type="button"
@@ -186,7 +204,7 @@
                     } @else {
                       <i class="bi bi-trash me-1" aria-hidden="true"></i>
                     }
-                    Delete
+                    {{ 'common.delete' | t }}
                   </button>
                 </td>
               </tr>
@@ -194,272 +212,22 @@
                 <tr class="table-active">
                   <td colspan="4">
                     <div class="row g-4 py-2">
-                      <!-- Password -->
                       <div class="col-12 col-lg-6">
-                        <h3 class="h6 text-uppercase text-body-secondary mb-2">
-                          <i class="bi bi-key me-1" aria-hidden="true"></i>
-                          Reset password
-                        </h3>
-                        <form
-                          class="row g-2"
-                          (submit)="onResetPassword(); $event.preventDefault()"
-                          novalidate
-                        >
-                          <div class="col-12 col-sm-6">
-                            <label [attr.for]="'rpw-' + m.email" class="form-label small mb-1"
-                              >New password</label
-                            >
-                            <input
-                              [id]="'rpw-' + m.email"
-                              type="password"
-                              autocomplete="new-password"
-                              class="form-control form-control-sm"
-                              [attr.aria-describedby]="'rpw-policy-' + m.email"
-                              [formField]="passwordForm.password"
-                            />
-                            <app-password-policy
-                              [id]="'rpw-policy-' + m.email"
-                              [password]="pwModel().password"
-                              [confirm]="pwModel().confirm"
-                            />
-                          </div>
-                          <div class="col-12 col-sm-6">
-                            <label [attr.for]="'rpwc-' + m.email" class="form-label small mb-1"
-                              >Confirm</label
-                            >
-                            <input
-                              [id]="'rpwc-' + m.email"
-                              type="password"
-                              autocomplete="new-password"
-                              class="form-control form-control-sm"
-                              [formField]="passwordForm.confirm"
-                            />
-                          </div>
-                          <div class="col-12">
-                            <button
-                              type="submit"
-                              class="btn btn-sm btn-primary"
-                              [disabled]="saving() || passwordForm().invalid()"
-                            >
-                              @if (saving()) {
-                                <span
-                                  class="spinner-border spinner-border-sm me-1"
-                                  aria-hidden="true"
-                                ></span>
-                              }
-                              Save password
-                            </button>
-                            @if (formError(); as msg) {
-                              <span class="text-danger small ms-2">{{ msg }}</span>
-                            }
-                          </div>
-                        </form>
-
-                        <!-- Quota -->
-                        <h3 class="h6 text-uppercase text-body-secondary mb-2 mt-4">
-                          <i class="bi bi-hdd me-1" aria-hidden="true"></i>
-                          Quota
-                        </h3>
-                        <div class="row g-2 align-items-end">
-                          <div class="col-12 col-sm-6">
-                            <label [attr.for]="'q-' + m.email" class="form-label small mb-1"
-                              >Limit (empty = unlimited)</label
-                            >
-                            <input
-                              [id]="'q-' + m.email"
-                              type="text"
-                              autocomplete="off"
-                              placeholder="5G"
-                              class="form-control form-control-sm"
-                              [value]="quotaValue()"
-                              (input)="onQuotaInput($event)"
-                            />
-                          </div>
-                          <div class="col-12 col-sm-6">
-                            <button
-                              type="button"
-                              class="btn btn-sm btn-primary"
-                              (click)="onSaveQuota()"
-                              [disabled]="savingQuota()"
-                            >
-                              @if (savingQuota()) {
-                                <span
-                                  class="spinner-border spinner-border-sm me-1"
-                                  aria-hidden="true"
-                                ></span>
-                              }
-                              Save quota
-                            </button>
-                          </div>
-                          @if (quotaError(); as msg) {
-                            <div class="col-12">
-                              <span class="text-danger small">{{ msg }}</span>
-                            </div>
-                          }
-                          <div class="col-12">
-                            <div class="form-text">Units: K, M, G, T — e.g. 512M, 5G.</div>
-                          </div>
-                        </div>
+                        <app-mailbox-credentials
+                          [email]="m.email"
+                          [quota]="m.quota"
+                          (notify)="successMessage.set($event)"
+                          (quotaSaved)="loadMailboxes()"
+                        />
                       </div>
-
-                      <!-- Aliases -->
                       <div class="col-12 col-lg-6">
-                        <h3 class="h6 text-uppercase text-body-secondary mb-2">
-                          <i class="bi bi-signpost-split me-1" aria-hidden="true"></i>
-                          Aliases
-                        </h3>
-                        @if (aliasesLoading()) {
-                          <div class="text-body-secondary small py-2">
-                            <span
-                              class="spinner-border spinner-border-sm me-1"
-                              aria-hidden="true"
-                            ></span>
-                            Loading aliases…
-                          </div>
-                        } @else {
-                          <ul class="list-group list-group-flush mb-2">
-                            @for (a of aliases(); track a.alias) {
-                              <li
-                                class="list-group-item d-flex justify-content-between align-items-center px-0 py-1 bg-transparent"
-                              >
-                                <span
-                                  >{{ a.alias }}
-                                  <i
-                                    class="bi bi-arrow-right mx-1 text-body-secondary"
-                                    aria-hidden="true"
-                                  ></i>
-                                  {{ m.email }}</span
-                                >
-                                <button
-                                  type="button"
-                                  class="btn btn-sm btn-outline-danger"
-                                  (click)="onRemoveAlias(a.alias)"
-                                  [disabled]="removingAlias() === a.alias"
-                                >
-                                  @if (removingAlias() === a.alias) {
-                                    <span
-                                      class="spinner-border spinner-border-sm"
-                                      aria-hidden="true"
-                                    ></span>
-                                  } @else {
-                                    <i class="bi bi-x-lg" aria-hidden="true"></i>
-                                  }
-                                </button>
-                              </li>
-                            } @empty {
-                              <li
-                                class="list-group-item px-0 py-1 text-body-secondary small bg-transparent"
-                              >
-                                No aliases.
-                              </li>
-                            }
-                          </ul>
-                        }
-                        <form
-                          class="row g-2 align-items-end"
-                          (submit)="onAddAlias(); $event.preventDefault()"
-                          novalidate
-                        >
-                          <div class="col-12 col-sm-8">
-                            <label [attr.for]="'al-' + m.email" class="form-label small mb-1"
-                              >New alias address</label
-                            >
-                            <input
-                              [id]="'al-' + m.email"
-                              type="email"
-                              autocomplete="off"
-                              placeholder="info@example.com"
-                              class="form-control form-control-sm"
-                              [formField]="aliasForm.alias"
-                            />
-                          </div>
-                          <div class="col-12 col-sm-4">
-                            <button
-                              type="submit"
-                              class="btn btn-sm btn-primary w-100"
-                              [disabled]="addingAlias() || aliasForm().invalid()"
-                            >
-                              @if (addingAlias()) {
-                                <span
-                                  class="spinner-border spinner-border-sm me-1"
-                                  aria-hidden="true"
-                                ></span>
-                              }
-                              Add alias
-                            </button>
-                          </div>
-                          @if (aliasError(); as msg) {
-                            <div class="col-12">
-                              <span class="text-danger small">{{ msg }}</span>
-                            </div>
-                          }
-                        </form>
+                        <app-mailbox-aliases [email]="m.email" />
                       </div>
-
-                      <!-- Sieve filter -->
                       <div class="col-12">
-                        <h3 class="h6 text-uppercase text-body-secondary mb-2">
-                          <i class="bi bi-filter me-1" aria-hidden="true"></i>
-                          Sieve filter
-                        </h3>
-                        <p class="form-text mt-0 mb-2">
-                          <code>{{ m.email }}.dovecot.sieve</code> — the account's personal filter,
-                          compiled when the mailserver starts. Saving an empty script removes it.
-                        </p>
-                        @if (sieveLoading()) {
-                          <div class="text-body-secondary small py-2">
-                            <span
-                              class="spinner-border spinner-border-sm me-1"
-                              aria-hidden="true"
-                            ></span>
-                            Loading the filter…
-                          </div>
-                        } @else {
-                          <textarea
-                            class="form-control form-control-sm font-monospace"
-                            rows="8"
-                            spellcheck="false"
-                            [attr.aria-label]="'Sieve filter of ' + m.email"
-                            placeholder='require ["fileinto"];&#10;&#10;if header :contains "subject" "newsletter" {&#10;  fileinto "INBOX.News";&#10;}'
-                            [value]="sieveContent()"
-                            (input)="onSieveInput($event)"
-                          ></textarea>
-                          <div class="d-flex justify-content-end gap-2 mt-2">
-                            @if (sieveConfigured()) {
-                              <button
-                                type="button"
-                                class="btn btn-sm btn-outline-danger"
-                                (click)="onRemoveSieve()"
-                                [disabled]="savingSieve() || removingSieve()"
-                              >
-                                @if (removingSieve()) {
-                                  <span
-                                    class="spinner-border spinner-border-sm me-1"
-                                    aria-hidden="true"
-                                  ></span>
-                                }
-                                Remove filter
-                              </button>
-                            }
-                            <button
-                              type="button"
-                              class="btn btn-sm btn-primary"
-                              (click)="onSaveSieve()"
-                              [disabled]="savingSieve() || removingSieve()"
-                            >
-                              @if (savingSieve()) {
-                                <span
-                                  class="spinner-border spinner-border-sm me-1"
-                                  aria-hidden="true"
-                                ></span>
-                              }
-                              Save filter
-                            </button>
-                          </div>
-                        }
-                        @if (sieveError(); as msg) {
-                          <span class="text-danger small">{{ msg }}</span>
-                        }
+                        <app-mailbox-sieve
+                          [email]="m.email"
+                          (notify)="successMessage.set($event)"
+                        />
                       </div>
                     </div>
                   </td>
@@ -468,7 +236,10 @@
             } @empty {
               <tr>
                 <td colspan="4" class="text-center text-body-secondary py-4">
-                  {{ mailboxes().length ? 'No mailbox matches.' : 'No mailboxes yet.' }}
+                  {{
+                    (mailboxes().length ? 'mailboxes.noMailboxMatches' : 'mailboxes.noMailboxes')
+                      | t
+                  }}
                 </td>
               </tr>
             }

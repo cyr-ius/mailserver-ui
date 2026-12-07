@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
+import { Message } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { MailserverService } from '../../../core/mailserver.service';
 import { TlsCertificate } from '../../../core/mailserver.models';
 import { mailserverErrorMessage } from '../mailserver.utils';
@@ -7,7 +9,9 @@ import { mailserverErrorMessage } from '../mailserver.utils';
 /** The TLS certificate Postfix serves, read from the path it actually uses. */
 @Component({
   selector: 'app-mailserver-tls',
+  imports: [TranslatePipe],
   templateUrl: './tls.html',
+  styleUrl: './tls.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Tls {
@@ -15,7 +19,7 @@ export class Tls {
 
   protected readonly certificate = signal<TlsCertificate | null>(null);
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal<Message | null>(null);
 
   /** Bootstrap contextual class reflecting how close the certificate is to expiry. */
   protected readonly expiryClass = computed(() => {

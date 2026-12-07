@@ -2,58 +2,77 @@
   <div class="d-flex align-items-center justify-content-between mb-3">
     <h1 class="h4 mb-0">
       <i class="bi bi-signpost-split text-primary me-2" aria-hidden="true"></i>
-      Aliases
+      {{ 'nav.aliases' | t }}
     </h1>
   </div>
 
   <p class="text-body-secondary small">
-    Aliases that mailbox-level forwarding cannot express: local system names
-    (<code>postfix-aliases.cf</code>, appended to <code>/etc/aliases</code>) and pattern matches
-    (<code>postfix-regexp.cf</code>).
+    {{ 'aliases.intro' | t }} (<code>postfix-aliases.cf</code>, {{ 'aliases.introAppended' | t }}
+    <code>/etc/aliases</code>) {{ 'aliases.introPatterns' | t }} (<code>postfix-regexp.cf</code>).
   </p>
 
   @if (success(); as msg) {
-    <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-success py-2" role="alert">{{ msg | t }}</div>
   }
   @if (error(); as msg) {
-    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-danger py-2" role="alert">{{ msg | t }}</div>
   }
   @if (loading()) {
     <div class="text-center text-body-secondary py-5">
       <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-      Loading aliases…
+      {{ 'aliases.loadingAliases' | t }}
     </div>
   } @else {
     <div class="card shadow-sm mb-4">
       <div class="card-body">
-        <h2 class="h6 text-uppercase text-body-secondary mb-3">System aliases</h2>
+        <h2 class="h6 text-uppercase text-body-secondary mb-3">
+          {{ 'aliases.systemAliases' | t }}
+        </h2>
         <p class="text-body-secondary small">
-          A local name such as <code>root</code> or <code>abuse</code>, redirected to real
-          addresses. These names have no domain: they match mail Postfix generates locally.
+          {{ 'aliases.systemIntro' | t }} <code>root</code> {{ 'common.or' | t }}
+          <code>abuse</code>,
+          {{ 'aliases.systemIntroEnd' | t }}
         </p>
 
         <form (submit)="onAddSystemAlias(); $event.preventDefault()" novalidate class="mb-3">
           <div class="row g-2">
             <div class="col-12 col-lg-4">
-              <label for="system-alias-name" class="form-label small mb-1">Name</label>
+              <label for="system-alias-name" class="form-label small mb-1">{{
+                'common.name' | t
+              }}</label>
               <input
                 id="system-alias-name"
                 type="text"
                 class="form-control form-control-sm"
                 placeholder="root"
                 [formField]="systemAliasForm.name"
+                aria-describedby="system-alias-name-error"
+                [class.is-invalid]="
+                  systemAliasForm.name().touched() && systemAliasForm.name().invalid()
+                "
               />
+              <app-field-error errorId="system-alias-name-error" [field]="systemAliasForm.name()" />
             </div>
             <div class="col-12 col-lg-6">
-              <label for="system-alias-targets" class="form-label small mb-1">Destinations</label>
+              <label for="system-alias-targets" class="form-label small mb-1">{{
+                'aliases.destinations' | t
+              }}</label>
               <input
                 id="system-alias-targets"
                 type="text"
                 class="form-control form-control-sm"
                 placeholder="admin@example.com, ops@example.com"
                 [formField]="systemAliasForm.targets"
+                aria-describedby="system-alias-targets-error"
+                [class.is-invalid]="
+                  systemAliasForm.targets().touched() && systemAliasForm.targets().invalid()
+                "
               />
-              <div class="form-text">Comma-separated.</div>
+              <app-field-error
+                errorId="system-alias-targets-error"
+                [field]="systemAliasForm.targets()"
+              />
+              <div class="form-text">{{ 'aliases.commaSeparated' | t }}</div>
             </div>
             <div class="col-12 col-lg-2">
               <label class="form-label small mb-1 d-none d-lg-inline-block" aria-hidden="true"
@@ -67,14 +86,14 @@
                 @if (addingSystemAlias()) {
                   <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
                 }
-                Add
+                {{ 'common.add' | t }}
               </button>
             </div>
           </div>
         </form>
 
         @if (systemAliases().length === 0) {
-          <p class="text-body-secondary small mb-0">No system alias defined.</p>
+          <p class="text-body-secondary small mb-0">{{ 'aliases.noSystemAliasDefined' | t }}</p>
         } @else {
           <ul class="list-group list-group-flush">
             @for (alias of systemAliases(); track alias.name) {
@@ -84,6 +103,8 @@
                   type="button"
                   class="btn btn-sm btn-outline-danger"
                   (click)="onDeleteSystemAlias(alias)"
+                  [attr.aria-label]="'common.deleteNamed' | t: { name: alias.name }"
+                  [title]="'common.deleteNamed' | t: { name: alias.name }"
                   [disabled]="deletingAlias() === alias.name"
                 >
                   @if (deletingAlias() === alias.name) {
@@ -101,34 +122,53 @@
 
     <div class="card shadow-sm">
       <div class="card-body">
-        <h2 class="h6 text-uppercase text-body-secondary mb-3">Regex aliases</h2>
+        <h2 class="h6 text-uppercase text-body-secondary mb-3">{{ 'aliases.regexAliases' | t }}</h2>
         <p class="text-body-secondary small">
-          A PCRE pattern matched against the recipient address, delimited by slashes. Postfix
-          evaluates them in order, so the first match wins.
+          {{ 'aliases.aPcrePatternMatchedAgainst' | t }}
         </p>
 
         <form (submit)="onAddRegexAlias(); $event.preventDefault()" novalidate class="mb-3">
           <div class="row g-2">
             <div class="col-12 col-lg-4">
-              <label for="regex-alias-pattern" class="form-label small mb-1">Pattern</label>
+              <label for="regex-alias-pattern" class="form-label small mb-1">{{
+                'aliases.pattern' | t
+              }}</label>
               <input
                 id="regex-alias-pattern"
                 type="text"
                 class="form-control form-control-sm font-monospace"
                 placeholder="/^info@example\.com$/"
                 [formField]="regexAliasForm.pattern"
+                aria-describedby="regex-alias-pattern-error"
+                [class.is-invalid]="
+                  regexAliasForm.pattern().touched() && regexAliasForm.pattern().invalid()
+                "
+              />
+              <app-field-error
+                errorId="regex-alias-pattern-error"
+                [field]="regexAliasForm.pattern()"
               />
             </div>
             <div class="col-12 col-lg-6">
-              <label for="regex-alias-targets" class="form-label small mb-1">Destinations</label>
+              <label for="regex-alias-targets" class="form-label small mb-1">{{
+                'aliases.destinations' | t
+              }}</label>
               <input
                 id="regex-alias-targets"
                 type="text"
                 class="form-control form-control-sm"
                 placeholder="contact@example.com"
                 [formField]="regexAliasForm.targets"
+                aria-describedby="regex-alias-targets-error"
+                [class.is-invalid]="
+                  regexAliasForm.targets().touched() && regexAliasForm.targets().invalid()
+                "
               />
-              <div class="form-text">Comma-separated.</div>
+              <app-field-error
+                errorId="regex-alias-targets-error"
+                [field]="regexAliasForm.targets()"
+              />
+              <div class="form-text">{{ 'aliases.commaSeparated' | t }}</div>
             </div>
             <div class="col-12 col-lg-2">
               <label class="form-label small mb-1 d-none d-lg-inline-block" aria-hidden="true"
@@ -142,14 +182,14 @@
                 @if (addingRegexAlias()) {
                   <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
                 }
-                Add
+                {{ 'common.add' | t }}
               </button>
             </div>
           </div>
         </form>
 
         @if (regexAliases().length === 0) {
-          <p class="text-body-secondary small mb-0">No regex alias defined.</p>
+          <p class="text-body-secondary small mb-0">{{ 'aliases.noRegexAliasDefined' | t }}</p>
         } @else {
           <ul class="list-group list-group-flush">
             @for (alias of regexAliases(); track alias.pattern) {
@@ -161,6 +201,8 @@
                   type="button"
                   class="btn btn-sm btn-outline-danger"
                   (click)="onDeleteRegexAlias(alias)"
+                  [attr.aria-label]="'common.deleteNamed' | t: { name: alias.pattern }"
+                  [title]="'common.deleteNamed' | t: { name: alias.pattern }"
                   [disabled]="deletingAlias() === alias.pattern"
                 >
                   @if (deletingAlias() === alias.pattern) {

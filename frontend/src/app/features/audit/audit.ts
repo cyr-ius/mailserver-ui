@@ -7,8 +7,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
 
+import { Message, msg } from '../../core/i18n/i18n.service';
 import { AuditService } from '../../core/audit.service';
 import {
   AUDIT_CATEGORIES,
@@ -17,8 +17,10 @@ import {
   AuditSortColumn,
   categoryLabel,
 } from '../../core/audit.models';
+import { eventValue } from '../../shared/event-value';
 import { SortHeader } from '../../shared/sort-header/sort-header';
 import { TableSort } from '../../shared/table-sort';
+import { LocalDatePipe, TranslatePipe } from '../../core/i18n/translate.pipe';
 
 /** Entries per page. The backend caps a page at 200. */
 const PAGE_SIZE = 50;
@@ -26,7 +28,7 @@ const PAGE_SIZE = 50;
 /** Read-only view of the audit trail, with filters and paging. */
 @Component({
   selector: 'app-audit',
-  imports: [DatePipe, SortHeader],
+  imports: [LocalDatePipe, SortHeader, TranslatePipe],
   templateUrl: './audit.html',
   styleUrl: './audit.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,9 +39,10 @@ export class Audit {
   protected readonly entries = signal<AuditEntry[]>([]);
   protected readonly total = signal(0);
   protected readonly loading = signal(true);
-  protected readonly loadError = signal<string | null>(null);
+  protected readonly loadError = signal<Message | null>(null);
 
   // Filters. Each is applied server-side; an empty value means "no filter".
+  protected readonly eventValue = eventValue;
   protected readonly search = signal('');
   protected readonly actor = signal('');
   protected readonly category = signal('');
@@ -60,10 +63,10 @@ export class Audit {
 
   protected readonly pageCount = computed(() => Math.max(1, Math.ceil(this.total() / PAGE_SIZE)));
   protected readonly firstShown = computed(() =>
-    this.total() === 0 ? 0 : this.page() * PAGE_SIZE + 1,
+    this.total() === 0 ? 0 : this.page() * PAGE_SIZE + 1
   );
   protected readonly lastShown = computed(() =>
-    Math.min(this.total(), this.page() * PAGE_SIZE + this.entries().length),
+    Math.min(this.total(), this.page() * PAGE_SIZE + this.entries().length)
   );
 
   constructor() {
@@ -92,7 +95,7 @@ export class Audit {
       this.entries.set(result.items);
       this.total.set(result.total);
     } catch {
-      this.loadError.set('Unable to load the audit trail.');
+      this.loadError.set(msg('audit.loadFailed'));
     } finally {
       this.loading.set(false);
     }

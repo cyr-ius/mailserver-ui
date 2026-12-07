@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import SessionUser
-from ..depends import get_session, require_admin
+from ..depends import PageDep, get_session, require_admin
 from ..exceptions import NotFoundException
 from ..models.group_models import GroupPublic, GroupWithMembers, GroupWrite
 from ..models.user_models import UserPublic
@@ -32,24 +32,23 @@ class AddUsersPayload(BaseModel):
 async def list_groups(
     session: SessionDep,
     _admin: AdminDep,
+    page: PageDep,
 ) -> list[GroupWithMembers]:
-    """List all groups with member count (admin only)."""
-    groups = await group_service.list_groups(session)
-    result = []
-    for group in groups:
-        member_ids = await group_service.get_group_member_ids(session, group.id)
-        result.append(
-            GroupWithMembers(
-                id=group.id,
-                name=group.name,
-                description=group.description,
-                role=group.role,
-                created_at=group.created_at,
-                updated_at=group.updated_at,
-                member_count=len(member_ids),
-            )
+    """List the groups with their member count (admin only, paginated)."""
+    groups = page.apply(await group_service.list_groups(session))
+    counts = await group_service.count_members(session, [group.id or 0 for group in groups])
+    return [
+        GroupWithMembers(
+            id=group.id or 0,
+            name=group.name,
+            description=group.description,
+            role=group.role,
+            created_at=group.created_at,
+            updated_at=group.updated_at,
+            member_count=counts.get(group.id or 0, 0),
         )
-    return result
+        for group in groups
+    ]
 
 
 @router.post("", response_model=GroupPublic, status_code=status.HTTP_201_CREATED)
@@ -100,12 +99,13 @@ async def get_group_members(
     group_id: int,
     session: SessionDep,
     _admin: AdminDep,
+    page: PageDep,
 ) -> list[UserPublic]:
-    """Get all members of a group (admin only)."""
+    """Get the members of a group (admin only, paginated)."""
     group = await group_service.get_group(session, group_id)
     if group is None:
         raise NotFoundException("Group", group_id)
-    members = await group_service.get_group_members(session, group_id)
+    members = page.apply(await group_service.get_group_members(session, group_id))
     return await user_service.to_public_many(session, members)
 
 

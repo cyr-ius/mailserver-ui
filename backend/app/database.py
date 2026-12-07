@@ -12,11 +12,14 @@ import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import inspect
 from sqlalchemy import text as sql_text
+from sqlalchemy.dialects.postgresql import insert as postgresql_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
@@ -62,6 +65,13 @@ engine = create_async_engine(
     settings.database_url,
     echo=settings.database_echo,
 )
+
+
+def dialect_insert() -> Any:
+    """Return the ``insert`` construct of the engine's dialect, with ``ON CONFLICT`` support."""
+    if engine.dialect.name == "postgresql":
+        return postgresql_insert
+    return sqlite_insert
 
 
 def _ensure_sqlite_dir() -> None:

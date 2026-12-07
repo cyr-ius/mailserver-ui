@@ -29,9 +29,17 @@ is handled by :mod:`app.services.mailserver_service`.
 """
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
+
+# Bounds of the request lists: an administrator edits a handful of lines, so
+# these are generous yet keep a request from carrying an unbounded payload.
+_MAX_OVERRIDES = 1000
+_MAX_ALIAS_TARGETS = 100
+_MAX_RSPAMD_COMMANDS = 1000
+# One alias destination: an address, a local name or a ``:include:`` path.
+AliasTarget = Annotated[str, Field(min_length=1, max_length=320)]
 
 
 class RelayHost(BaseModel):
@@ -83,7 +91,7 @@ class PostfixOverride(BaseModel):
 class PostfixOverridesUpdate(BaseModel):
     """Request schema replacing the full set of Postfix overrides."""
 
-    overrides: list[PostfixOverride] = Field(default_factory=list)
+    overrides: list[PostfixOverride] = Field(default_factory=list, max_length=_MAX_OVERRIDES)
 
 
 class PostfixMasterOverride(BaseModel):
@@ -100,7 +108,7 @@ class PostfixMasterOverride(BaseModel):
 class PostfixMasterOverridesUpdate(BaseModel):
     """Request schema replacing the full set of Postfix master overrides."""
 
-    overrides: list[PostfixMasterOverride] = Field(default_factory=list)
+    overrides: list[PostfixMasterOverride] = Field(default_factory=list, max_length=_MAX_OVERRIDES)
 
 
 class DovecotConfig(BaseModel):
@@ -131,7 +139,7 @@ class SystemAliasCreate(BaseModel):
     """Request schema for adding or replacing a system alias."""
 
     name: str = Field(min_length=1, max_length=255)
-    targets: list[str] = Field(min_length=1)
+    targets: list[AliasTarget] = Field(min_length=1, max_length=_MAX_ALIAS_TARGETS)
 
 
 class RegexAlias(BaseModel):
@@ -146,7 +154,7 @@ class RegexAliasCreate(BaseModel):
     """Request schema for adding a regex alias."""
 
     pattern: str = Field(min_length=1, max_length=1024)
-    targets: list[str] = Field(min_length=1)
+    targets: list[AliasTarget] = Field(min_length=1, max_length=_MAX_ALIAS_TARGETS)
 
 
 class DkimKey(BaseModel):
@@ -195,11 +203,15 @@ class DkimMigrationResult(BaseModel):
     restart_required: bool = True
 
 
+#: Access map of a restriction: what the address may not do.
+RestrictionKind = Literal["send", "receive"]
+
+
 class Restriction(BaseModel):
     """A send or receive restriction entry (``setup email restrict``)."""
 
     # Which access map this entry belongs to.
-    kind: Literal["send", "receive"]
+    kind: RestrictionKind
     # A full address (``user@example.com``) or a domain (``@example.com``).
     address: str
 
@@ -321,7 +333,7 @@ class RspamdCommand(BaseModel):
 class RspamdCommandsUpdate(BaseModel):
     """Request schema replacing the full set of Rspamd commands."""
 
-    commands: list[RspamdCommand] = Field(default_factory=list)
+    commands: list[RspamdCommand] = Field(default_factory=list, max_length=_MAX_RSPAMD_COMMANDS)
 
 
 class RspamdOverrideFile(BaseModel):
@@ -340,6 +352,7 @@ class RspamdOverrideFileUpdate(BaseModel):
 class RspamdOverrides(BaseModel):
     """The Rspamd custom commands, plus whether Rspamd is the active filter."""
 
+    # A response: read from the file as it is, so no bound here (unlike the PUT).
     commands: list[RspamdCommand] = Field(default_factory=list)
     # False when ``ENABLE_RSPAMD=0``: the file is written but nothing reads it.
     rspamd_enabled: bool = False

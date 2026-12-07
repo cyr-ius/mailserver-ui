@@ -2,31 +2,35 @@
   <div class="d-flex align-items-center justify-content-between mb-3">
     <h1 class="h4 mb-0">
       <i class="bi bi-shield-slash text-primary me-2" aria-hidden="true"></i>
-      Spam filter
+      {{ 'nav.spamFilter' | t }}
     </h1>
   </div>
 
   <p class="text-body-secondary small">
-    Custom SpamAssassin rules, the Postgrey whitelists exempting a client or a recipient from
-    greylisting, and the Amavis overrides. docker-mailserver copies these files into place when it
-    starts: restart the container to apply a change.
+    {{ 'spam.customSpamassassinRulesThePostgrey' | t }}
   </p>
 
   @if (success(); as msg) {
-    <div class="alert alert-success py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-success py-2" role="alert">{{ msg | t }}</div>
   }
   @if (error(); as msg) {
-    <div class="alert alert-danger py-2" role="alert">{{ msg }}</div>
+    <div class="alert alert-danger py-2" role="alert">{{ msg | t }}</div>
   }
   @if (!loading() && !featureEnabled()) {
     <div class="alert alert-warning py-2" role="alert">
       <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
-      {{ current().feature }} is disabled on this container (<code>{{ featureVariable() }}=0</code
-      >). This file is stored but never read.
+      {{ 'spam.disabled' | t: { feature: current().feature } }} (<code
+        >{{ featureVariable() }}=0</code
+      >).
+      {{ 'spam.disabledEnd' | t }}
     </div>
   }
 
-  <div class="btn-group btn-group-sm mb-3" role="group" aria-label="Spam configuration file">
+  <div
+    class="btn-group btn-group-sm mb-3"
+    role="group"
+    [attr.aria-label]="'spam.spamConfigurationFile' | t"
+  >
     @for (entry of scopes; track entry.scope) {
       <button
         type="button"
@@ -35,7 +39,7 @@
         [class.btn-outline-primary]="scope() !== entry.scope"
         (click)="setScope(entry.scope)"
       >
-        {{ entry.label }}
+        {{ entry.label | t }}
       </button>
     }
   </div>
@@ -43,7 +47,7 @@
   @if (loading()) {
     <div class="text-center text-body-secondary py-5">
       <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-      Loading the file…
+      {{ 'spam.loadingTheFile' | t }}
     </div>
   } @else {
     <div class="card shadow-sm">
@@ -52,17 +56,17 @@
           <code>{{ current().filename }}</code>
           @switch (scope()) {
             @case ('rules') {
-              — SpamAssassin only validates these rules when it starts.
+              — {{ 'spam.rulesNote' | t }}
             }
             @case ('whitelist-clients') {
-              — one per line: a client host name, a domain, or a <code>/regex/</code>.
+              — {{ 'spam.clientsNote' | t }} <code>/regex/</code>.
             }
             @case ('whitelist-recipients') {
-              — one per line: a recipient address, a domain, or a <code>/regex/</code>.
+              — {{ 'spam.recipientsNote' | t }} <code>/regex/</code>.
             }
             @case ('amavis') {
-              — Perl, replacing <code>/etc/amavis/conf.d/50-user</code>; it must end with
-              <code>1;</code>.
+              — {{ 'spam.amavisNote' | t }} <code>/etc/amavis/conf.d/50-user</code>;
+              {{ 'spam.amavisEnd' | t }} <code>1;</code>.
             }
           }
         </p>
@@ -70,7 +74,7 @@
           class="form-control font-monospace"
           rows="14"
           spellcheck="false"
-          [attr.aria-label]="current().label"
+          [attr.aria-label]="current().label | t"
           [placeholder]="current().placeholder"
           [value]="content()"
           (input)="onContent($event)"
@@ -85,7 +89,7 @@
             @if (saving()) {
               <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
             }
-            Save file
+            {{ 'spam.saveFile' | t }}
           </button>
         </div>
       </div>

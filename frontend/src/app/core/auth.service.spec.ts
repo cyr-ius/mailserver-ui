@@ -10,6 +10,8 @@ const ALICE: SessionUser = {
   display_name: 'Alice',
   role: 'mailbox_manager',
   provider: 'local',
+  must_change_password: false,
+  theme: 'auto',
 };
 
 describe('AuthService', () => {
@@ -64,6 +66,7 @@ describe('AuthService', () => {
       oidc_enabled: false,
       pats_enabled: true,
       update_check_enabled: false,
+      swagger_enabled: false,
     };
     const load = auth.loadConfig();
     httpMock.expectOne('/api/auth/config').flush(config);

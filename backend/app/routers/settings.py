@@ -1,8 +1,9 @@
 """Application settings endpoints (admin only).
 
 Exposes the OIDC/SSO configuration and the outgoing mail connector. Values are
-stored in the database and edited from the UI; secrets (the OIDC client secret,
-the SMTP password) are write-only and never returned.
+stored in the database and edited from the UI, except the fields an environment
+variable defines, listed in ``locked_fields`` with the variable name. Secrets
+(the OIDC client secret, the SMTP password) are write-only and never returned.
 """
 
 import logging
@@ -39,7 +40,11 @@ AdminDep = Annotated[SessionUser, Depends(require_admin)]
 def _to_public(config: OidcSettings) -> OidcSettingsPublic:
     """Serialise the stored config without leaking the client secret."""
     return OidcSettingsPublic.model_validate(
-        {**config.model_dump(), "client_secret_set": bool(config.client_secret)}
+        {
+            **config.model_dump(),
+            "client_secret_set": bool(config.client_secret),
+            "locked_fields": settings_service.oidc_locked_fields(),
+        }
     )
 
 
@@ -79,7 +84,11 @@ async def update_oidc(
 def _mail_to_public(config: MailSettings) -> MailSettingsPublic:
     """Serialise the stored connector without leaking the SMTP password."""
     return MailSettingsPublic.model_validate(
-        {**config.model_dump(), "password_set": bool(config.password)}
+        {
+            **config.model_dump(),
+            "password_set": bool(config.password),
+            "locked_fields": settings_service.mail_locked_fields(),
+        }
     )
 
 

@@ -13,6 +13,8 @@ import {
 } from '@angular/core';
 
 import { User } from '../../core/auth.models';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { eventValue } from '../event-value';
 
 /** Distinguishes the ARIA ids of several selects living on the same page. */
 let nextUid = 0;
@@ -25,6 +27,7 @@ let nextUid = 0;
  */
 @Component({
   selector: 'app-user-multi-select',
+  imports: [TranslatePipe],
   templateUrl: './user-multi-select.html',
   styleUrl: './user-multi-select.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,11 +45,12 @@ export class UserMultiSelect {
   /** Ids of the currently selected users (two-way bound). */
   readonly selectedIds = model<number[]>([]);
   readonly disabled = input(false);
-  readonly placeholder = input('Search users…');
-  readonly emptyLabel = input('No user available');
+  readonly placeholder = input<string>();
+  readonly emptyLabel = input<string>();
   /** Accessible name of the search field — no visible `<label>` can target it. */
-  readonly ariaLabel = input('Search and select users');
+  readonly ariaLabel = input<string>();
 
+  protected readonly eventValue = eventValue;
   protected readonly uid = nextUid++;
   protected readonly listboxId = `user-multi-select-list-${this.uid}`;
 
@@ -70,7 +74,7 @@ export class UserMultiSelect {
 
   protected readonly selectedUsers = computed(() => {
     const ids = new Set(this.selectedIds());
-    return this.users().filter((u) => ids.has(u.id));
+    return this.users().filter(u => ids.has(u.id));
   });
 
   protected readonly filtered = computed(() => {
@@ -79,8 +83,8 @@ export class UserMultiSelect {
       return this.users();
     }
     return this.users().filter(
-      (u) =>
-        u.username.toLowerCase().includes(needle) || u.display_name.toLowerCase().includes(needle),
+      u =>
+        u.username.toLowerCase().includes(needle) || u.display_name.toLowerCase().includes(needle)
     );
   });
 
@@ -91,12 +95,12 @@ export class UserMultiSelect {
   protected toggle(userId: number): void {
     const current = this.selectedIds();
     this.selectedIds.set(
-      current.includes(userId) ? current.filter((id) => id !== userId) : [...current, userId],
+      current.includes(userId) ? current.filter(id => id !== userId) : [...current, userId]
     );
   }
 
   protected remove(userId: number): void {
-    this.selectedIds.set(this.selectedIds().filter((id) => id !== userId));
+    this.selectedIds.set(this.selectedIds().filter(id => id !== userId));
   }
 
   protected clear(): void {

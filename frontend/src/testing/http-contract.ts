@@ -17,7 +17,7 @@ export interface HttpContract<S> {
  */
 export function describeHttpContracts<S>(
   service: Type<S>,
-  contracts: Record<string, HttpContract<S>>,
+  contracts: Record<string, HttpContract<S>>
 ): void {
   describe(`${service.name} requests`, () => {
     let httpMock: HttpTestingController;

@@ -19,7 +19,7 @@ from fastapi.concurrency import run_in_threadpool
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import SessionUser
-from ..depends import get_session, require_admin
+from ..depends import PageDep, get_session, require_admin
 from ..models.mailserver_models import (
     DkimGenerateRequest,
     DkimKey,
@@ -103,9 +103,9 @@ async def restart_mailserver(_admin: AdminDep, session: SessionDep) -> PendingAc
 
 
 @router.get("/relays", response_model=list[RelayHost])
-async def list_relays(_admin: AdminDep) -> list[RelayHost]:
+async def list_relays(_admin: AdminDep, page: PageDep) -> list[RelayHost]:
     """List the configured SMTP relays (admin only, passwords never returned)."""
-    return await run_in_threadpool(mailserver_service.list_relays)
+    return page.apply(await run_in_threadpool(mailserver_service.list_relays))
 
 
 @router.post("/relays", response_model=RelayHost, status_code=status.HTTP_201_CREATED)
@@ -124,9 +124,9 @@ async def delete_relay(sender: str, _admin: AdminDep) -> None:
 
 
 @router.get("/relay-exclusions", response_model=list[RelayExclusion])
-async def list_relay_exclusions(_admin: AdminDep) -> list[RelayExclusion]:
+async def list_relay_exclusions(_admin: AdminDep, page: PageDep) -> list[RelayExclusion]:
     """List the sender domains opted out of the global relay (admin only)."""
-    return await run_in_threadpool(mailserver_service.list_relay_exclusions)
+    return page.apply(await run_in_threadpool(mailserver_service.list_relay_exclusions))
 
 
 @router.post(
@@ -146,6 +146,12 @@ async def delete_relay_exclusion(sender: str, _admin: AdminDep) -> None:
 
 
 # ── Postfix overrides ─────────────────────────────────────────────────────────
+
+# ``/postfix``, ``/postfix-master`` (and ``/services`` below) are not paginated on
+# purpose: the overrides are a bounded configuration replaced as a whole by the
+# PUT (the request lists are size-limited), and ``/services`` is the fixed set of
+# docker-mailserver daemons. Their payload cannot grow with the number of
+# mailboxes or domains, unlike the lists that carry ``PageDep``.
 
 
 @router.get("/postfix", response_model=list[PostfixOverride])
@@ -215,9 +221,9 @@ async def update_dovecot_config(
 
 
 @router.get("/system-aliases", response_model=list[SystemAlias])
-async def list_system_aliases(_admin: AdminDep) -> list[SystemAlias]:
+async def list_system_aliases(_admin: AdminDep, page: PageDep) -> list[SystemAlias]:
     """List the local aliases appended to ``/etc/aliases`` (admin only)."""
-    return await run_in_threadpool(mailserver_service.list_system_aliases)
+    return page.apply(await run_in_threadpool(mailserver_service.list_system_aliases))
 
 
 @router.post("/system-aliases", response_model=SystemAlias, status_code=status.HTTP_201_CREATED)
@@ -235,9 +241,9 @@ async def delete_system_alias(name: str, _admin: AdminDep) -> None:
 
 
 @router.get("/regex-aliases", response_model=list[RegexAlias])
-async def list_regex_aliases(_admin: AdminDep) -> list[RegexAlias]:
+async def list_regex_aliases(_admin: AdminDep, page: PageDep) -> list[RegexAlias]:
     """List the PCRE aliases of ``postfix-regexp.cf`` (admin only)."""
-    return await run_in_threadpool(mailserver_service.list_regex_aliases)
+    return page.apply(await run_in_threadpool(mailserver_service.list_regex_aliases))
 
 
 @router.post("/regex-aliases", response_model=RegexAlias, status_code=status.HTTP_201_CREATED)
@@ -262,9 +268,9 @@ async def delete_regex_alias(pattern: str, _admin: AdminDep) -> None:
 
 
 @router.get("/dkim", response_model=list[DkimKey])
-async def list_dkim_keys(_admin: AdminDep) -> list[DkimKey]:
+async def list_dkim_keys(_admin: AdminDep, page: PageDep) -> list[DkimKey]:
     """Return the generated DKIM public records to publish in DNS (admin only)."""
-    return await run_in_threadpool(mailserver_service.list_dkim_keys)
+    return page.apply(await run_in_threadpool(mailserver_service.list_dkim_keys))
 
 
 @router.post("/dkim", response_model=list[DkimKey], status_code=status.HTTP_201_CREATED)
@@ -298,9 +304,9 @@ async def migrate_dkim(_admin: AdminDep, session: SessionDep) -> DkimMigrationRe
 
 
 @router.get("/restrictions/{kind}", response_model=list[Restriction])
-async def list_restrictions(kind: str, _admin: AdminDep) -> list[Restriction]:
+async def list_restrictions(kind: str, _admin: AdminDep, page: PageDep) -> list[Restriction]:
     """List the send or receive restrictions (admin only)."""
-    return await run_in_threadpool(mailserver_service.list_restrictions, kind)
+    return page.apply(await run_in_threadpool(mailserver_service.list_restrictions, kind))
 
 
 @router.post(
@@ -476,9 +482,9 @@ async def get_tls_certificate(_admin: AdminDep) -> TlsCertificate:
 
 
 @router.get("/dns", response_model=list[DomainDnsRecords])
-async def list_dns_records(_admin: AdminDep) -> list[DomainDnsRecords]:
-    """Return the MX, SPF, DMARC and DKIM records to publish (admin only)."""
-    return await run_in_threadpool(mailserver_service.list_dns_records)
+async def list_dns_records(_admin: AdminDep, page: PageDep) -> list[DomainDnsRecords]:
+    """Return the MX, SPF, DMARC and DKIM records to publish (admin only, paginated)."""
+    return page.apply(await run_in_threadpool(mailserver_service.list_dns_records))
 
 
 @router.get("/environment", response_model=MailserverEnvironment)
@@ -515,9 +521,9 @@ async def get_mail_stats(_admin: AdminDep) -> MailStats:
 
 
 @router.get("/dovecot-masters", response_model=list[DovecotMaster])
-async def list_dovecot_masters(_admin: AdminDep) -> list[DovecotMaster]:
+async def list_dovecot_masters(_admin: AdminDep, page: PageDep) -> list[DovecotMaster]:
     """List the Dovecot master accounts (admin only, no passwords)."""
-    return await run_in_threadpool(mailserver_service.list_dovecot_masters)
+    return page.apply(await run_in_threadpool(mailserver_service.list_dovecot_masters))
 
 
 @router.post(

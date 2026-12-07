@@ -41,7 +41,7 @@ export class TableSort<C extends string> {
   /** Sort on a column, or flip the direction when it is already the sorted one. */
   toggle(column: C): void {
     if (this.column() === column) {
-      this.direction.update((direction) => (direction === 'asc' ? 'desc' : 'asc'));
+      this.direction.update(direction => (direction === 'asc' ? 'desc' : 'asc'));
     } else {
       this.column.set(column);
       this.direction.set('asc');
@@ -87,7 +87,7 @@ export class TableSort<C extends string> {
         return;
       }
       const { column, direction } = stored as { column?: unknown; direction?: unknown };
-      const known = this.options.columns.find((candidate) => candidate === column);
+      const known = this.options.columns.find(candidate => candidate === column);
       if (known && (direction === 'asc' || direction === 'desc')) {
         this.column.set(known);
         this.direction.set(direction);
@@ -101,7 +101,7 @@ export class TableSort<C extends string> {
     try {
       globalThis.localStorage?.setItem(
         this.storageKey,
-        JSON.stringify({ column: this.column(), direction: this.direction() }),
+        JSON.stringify({ column: this.column(), direction: this.direction() })
       );
     } catch {
       // The sort still applies for the current page.
@@ -118,7 +118,7 @@ export function compareText(a: string | null | undefined, b: string | null | und
 export function compareNullable<T>(
   a: T | null | undefined,
   b: T | null | undefined,
-  compare: (a: T, b: T) => number,
+  compare: (a: T, b: T) => number
 ): number {
   if (a == null || b == null) {
     return a == null ? (b == null ? 0 : 1) : -1;
@@ -140,5 +140,5 @@ export function matchesQuery(
   if (!needle) {
     return true;
   }
-  return values.some((value) => value != null && String(value).toLowerCase().includes(needle));
+  return values.some(value => value != null && String(value).toLowerCase().includes(needle));
 }

@@ -2,59 +2,58 @@
   <div class="card shadow-sm login-card">
     <div class="card-body p-4 p-sm-5">
       <div class="login-header mb-4">
-        <div class="login-theme">
+        <div class="login-theme d-flex gap-2">
+          <app-language-select />
           <app-theme-toggle />
         </div>
         <div class="text-center">
           <i class="bi bi-envelope-paper-fill text-primary login-logo" aria-hidden="true"></i>
           <h1 class="h4 mt-3 mb-1">Mailserver UI</h1>
-          <p class="text-body-secondary small mb-0">Sign in to continue</p>
+          <p class="text-body-secondary small mb-0">{{ 'login.signInToContinue' | t }}</p>
         </div>
       </div>
 
       @if (error(); as message) {
-        <div class="alert alert-danger py-2" role="alert">{{ message }}</div>
+        <div class="alert alert-danger py-2" role="alert">{{ message | t }}</div>
       }
       @if (loadingConfig()) {
         <div class="text-center text-body-secondary py-3">
           <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-          Loading…
+          {{ 'common.loading' | t }}
         </div>
       } @else {
         @if (config()?.local_enabled) {
           <form (submit)="onSubmit(); $event.preventDefault()" novalidate>
             <div class="mb-3">
-              <label for="username" class="form-label">Username</label>
+              <label for="username" class="form-label">{{ 'common.username' | t }}</label>
               <input
                 id="username"
                 type="text"
                 autocomplete="username"
                 class="form-control"
+                aria-describedby="login-username-error"
                 [class.is-invalid]="
-                  loginForm.username().touched() && loginForm.username().errors().length
+                  loginForm.username().touched() && loginForm.username().invalid()
                 "
                 [formField]="loginForm.username"
               />
-              @if (loginForm.username().touched() && loginForm.username().errors().length) {
-                <div class="invalid-feedback">{{ loginForm.username().errors()[0].message }}</div>
-              }
+              <app-field-error errorId="login-username-error" [field]="loginForm.username()" />
             </div>
 
             <div class="mb-3">
-              <label for="password" class="form-label">Password</label>
+              <label for="password" class="form-label">{{ 'common.password' | t }}</label>
               <input
                 id="password"
                 type="password"
                 autocomplete="current-password"
                 class="form-control"
+                aria-describedby="login-password-error"
                 [class.is-invalid]="
-                  loginForm.password().touched() && loginForm.password().errors().length
+                  loginForm.password().touched() && loginForm.password().invalid()
                 "
                 [formField]="loginForm.password"
               />
-              @if (loginForm.password().touched() && loginForm.password().errors().length) {
-                <div class="invalid-feedback">{{ loginForm.password().errors()[0].message }}</div>
-              }
+              <app-field-error errorId="login-password-error" [field]="loginForm.password()" />
             </div>
 
             <button
@@ -65,26 +64,26 @@
               @if (submitting()) {
                 <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
               }
-              Sign in
+              {{ 'nav.signIn' | t }}
             </button>
           </form>
         }
         @if (config()?.local_enabled && config()?.oidc_enabled) {
           <div class="d-flex align-items-center my-3 text-body-secondary">
             <hr class="flex-grow-1" />
-            <span class="px-2 small">or</span>
+            <span class="px-2 small">{{ 'common.or' | t }}</span>
             <hr class="flex-grow-1" />
           </div>
         }
         @if (config()?.oidc_enabled) {
           <button type="button" class="btn btn-outline-secondary w-100" (click)="onOidcLogin()">
             <i class="bi bi-shield-lock me-2" aria-hidden="true"></i>
-            Sign in with SSO
+            {{ 'login.signInWithSso' | t }}
           </button>
         }
         @if (!config()?.local_enabled && !config()?.oidc_enabled) {
           <p class="text-center text-body-secondary mb-0">
-            No sign-in method is currently enabled.
+            {{ 'login.noSignInMethodIs' | t }}
           </p>
         }
       }

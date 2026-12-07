@@ -1,0 +1,11 @@
+<select
+  class="form-select form-select-sm"
+  [attr.aria-label]="'layout.language' | t"
+  (change)="onChange($event)"
+>
+  @for (code of languages; track code) {
+    <option [value]="code" [selected]="code === language()" [attr.lang]="code">
+      {{ names[code] }}
+    </option>
+  }
+</select>

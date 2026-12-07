@@ -10,7 +10,7 @@ import logging
 import secrets
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import text as sql_text
+from sqlalchemy import delete
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -135,9 +135,7 @@ async def delete_for_user(session: AsyncSession, user_id: int) -> None:
     Called just before deleting the account so the tokens and the user itself
     are wiped in a single transaction.
     """
-    await session.exec(
-        sql_text("DELETE FROM pat WHERE user_id = :user_id").bindparams(user_id=user_id)
-    )
+    await session.exec(delete(Pat).where(col(Pat.user_id) == user_id))
 
 
 # ── Authentication ───────────────────────────────────────────────────────────

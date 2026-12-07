@@ -49,7 +49,7 @@ export class MailboxesService {
   async resetPassword(email: string, newPassword: string): Promise<Mailbox> {
     const body: MailboxPasswordUpdateRequest = { new_password: newPassword };
     return firstValueFrom(
-      this.http.patch<Mailbox>(`/api/mailboxes/${encodeURIComponent(email)}/password`, body),
+      this.http.patch<Mailbox>(`/api/mailboxes/${encodeURIComponent(email)}/password`, body)
     );
   }
 
@@ -57,7 +57,7 @@ export class MailboxesService {
   async setQuota(email: string, quota: string | null): Promise<Mailbox> {
     const body: QuotaUpdateRequest = { quota: quota || null };
     return firstValueFrom(
-      this.http.put<Mailbox>(`/api/mailboxes/${encodeURIComponent(email)}/quota`, body),
+      this.http.put<Mailbox>(`/api/mailboxes/${encodeURIComponent(email)}/quota`, body)
     );
   }
 
@@ -69,7 +69,7 @@ export class MailboxesService {
   /** List the aliases forwarding to a mail account. */
   async listAliases(email: string): Promise<Alias[]> {
     return firstValueFrom(
-      this.http.get<Alias[]>(`/api/mailboxes/${encodeURIComponent(email)}/aliases`),
+      this.http.get<Alias[]>(`/api/mailboxes/${encodeURIComponent(email)}/aliases`)
     );
   }
 
@@ -77,7 +77,7 @@ export class MailboxesService {
   async addAlias(email: string, alias: string): Promise<Alias> {
     const body: AliasCreateRequest = { alias };
     return firstValueFrom(
-      this.http.post<Alias>(`/api/mailboxes/${encodeURIComponent(email)}/aliases`, body),
+      this.http.post<Alias>(`/api/mailboxes/${encodeURIComponent(email)}/aliases`, body)
     );
   }
 
@@ -85,15 +85,15 @@ export class MailboxesService {
   async deleteAlias(email: string, alias: string): Promise<void> {
     await firstValueFrom(
       this.http.delete<void>(
-        `/api/mailboxes/${encodeURIComponent(email)}/aliases/${encodeURIComponent(alias)}`,
-      ),
+        `/api/mailboxes/${encodeURIComponent(email)}/aliases/${encodeURIComponent(alias)}`
+      )
     );
   }
 
   /** Return the personal Sieve filter of a mail account (empty when it has none). */
   async getSieveScript(email: string): Promise<MailboxSieveScript> {
     return firstValueFrom(
-      this.http.get<MailboxSieveScript>(`/api/mailboxes/${encodeURIComponent(email)}/sieve`),
+      this.http.get<MailboxSieveScript>(`/api/mailboxes/${encodeURIComponent(email)}/sieve`)
     );
   }
 
@@ -101,14 +101,14 @@ export class MailboxesService {
   async setSieveScript(email: string, content: string): Promise<MailboxSieveScript> {
     const body: MailboxSieveScriptUpdateRequest = { content };
     return firstValueFrom(
-      this.http.put<MailboxSieveScript>(`/api/mailboxes/${encodeURIComponent(email)}/sieve`, body),
+      this.http.put<MailboxSieveScript>(`/api/mailboxes/${encodeURIComponent(email)}/sieve`, body)
     );
   }
 
   /** Remove the personal Sieve filter of a mail account. */
   async deleteSieveScript(email: string): Promise<void> {
     await firstValueFrom(
-      this.http.delete<void>(`/api/mailboxes/${encodeURIComponent(email)}/sieve`),
+      this.http.delete<void>(`/api/mailboxes/${encodeURIComponent(email)}/sieve`)
     );
   }
 }

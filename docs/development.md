@@ -18,6 +18,7 @@ A throwaway docker-mailserver instance for end-to-end testing is available with
 
 ```bash
 uv run python -m backend.app.cli reset-password admin   # new random password, printed once
+uv run python -m backend.app.cli create-admin alice      # new administrator, password asked twice
 uv run python -m backend.app.cli revoke-tokens alice    # revoke every token of alice
 uv run python -m backend.app.cli db-upgrade             # apply the pending migrations
 ```
@@ -53,7 +54,32 @@ model and the revisions disagree.
 cd frontend
 npm install
 npm start                               # http://localhost:4200 (proxied to :8000)
+npx ng test --watch=false               # Vitest specs, accessibility included
 ```
+
+`src/app/accessibility.spec.ts` renders the main pages and fails on any
+[axe-core](https://github.com/dequelabs/axe-core) violation. jsdom computes no
+layout, so colour contrast is still checked by hand in a browser.
+
+### Translations
+
+The interface is in English and French, with no i18n library. Each screen
+declares its messages in `src/app/core/i18n/messages/<screen>.ts` with
+`defineMessages({ en: {...}, fr: {...} })`, its keys prefixed by the screen
+name; `messages/index.ts` merges the catalogs. A key used in a template or a
+component and missing from the catalog, or missing in French, fails the build.
+
+- Template: `{{ 'relay.title' | t }}`, with parameters
+  `{{ 'users.created' | t: { name: username } }}` (`{name}` in the message).
+- Component: keep a `Message` in the signal (`msg('relay.saved')`) and show it
+  with `| t`, so a message already shown follows a change of language. An error
+  detail sent by the API is shown as is with `serverDetail(detail)`.
+- Signal Forms: `required(path.name, fieldMessage('users.nameRequired'))`, shown
+  with `| tField`.
+- Route titles are message keys (`title: 'nav.users'`).
+
+The language follows the browser on the first visit, then the choice made in
+the user menu or on the login page (kept in `localStorage`).
 
 ## Building the Docker image locally
 

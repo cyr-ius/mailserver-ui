@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
+import { Message, msg } from '../../../core/i18n/i18n.service';
+import { MessageKey } from '../../../core/i18n/messages';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { MailserverService } from '../../../core/mailserver.service';
 import { LdapScope } from '../../../core/mailserver.models';
 import { mailserverErrorMessage } from '../mailserver.utils';
@@ -7,43 +10,43 @@ import { mailserverErrorMessage } from '../mailserver.utils';
 /** What each Postfix LDAP map answers, keyed by its scope. */
 interface ScopeDescriptor {
   scope: LdapScope;
-  label: string;
+  label: MessageKey;
   filename: string;
   /** The lookup Postfix performs against this map. */
-  purpose: string;
+  purpose: MessageKey;
   placeholder: string;
 }
 
 const SCOPES: readonly ScopeDescriptor[] = [
   {
     scope: 'users',
-    label: 'Users',
+    label: 'ldap.users',
     filename: 'ldap-users.cf',
-    purpose: 'virtual_mailbox_maps — which addresses are mailboxes',
+    purpose: 'ldap.purposeUsers',
     placeholder:
       'server_host = mail.example.com\nsearch_base = ou=people,dc=example,dc=com\nquery_filter = (&(mail=%s)(mailEnabled=TRUE))\nresult_attribute = mail\nbind = yes\nbind_dn = cn=admin,dc=example,dc=com\nbind_pw = secret\nversion = 3',
   },
   {
     scope: 'groups',
-    label: 'Groups',
+    label: 'ldap.groups',
     filename: 'ldap-groups.cf',
-    purpose: 'virtual_alias_maps — distribution groups',
+    purpose: 'ldap.purposeGroups',
     placeholder:
       'server_host = mail.example.com\nsearch_base = ou=groups,dc=example,dc=com\nquery_filter = (&(mailGroupMember=%s))\nresult_attribute = mail\nversion = 3',
   },
   {
     scope: 'aliases',
-    label: 'Aliases',
+    label: 'ldap.aliases',
     filename: 'ldap-aliases.cf',
-    purpose: 'virtual_alias_maps — one address forwarding to another',
+    purpose: 'ldap.purposeAliases',
     placeholder:
       'server_host = mail.example.com\nsearch_base = ou=people,dc=example,dc=com\nquery_filter = (&(mailAlias=%s))\nresult_attribute = mail\nversion = 3',
   },
   {
     scope: 'domains',
-    label: 'Domains',
+    label: 'ldap.domains',
     filename: 'ldap-domains.cf',
-    purpose: 'virtual_mailbox_domains — which domains are hosted',
+    purpose: 'ldap.purposeDomains',
     placeholder:
       'server_host = mail.example.com\nsearch_base = dc=example,dc=com\nquery_filter = (|(mail=*@%s)(mailAlias=*@%s))\nresult_attribute = mail\nversion = 3',
   },
@@ -52,7 +55,9 @@ const SCOPES: readonly ScopeDescriptor[] = [
 /** The Postfix LDAP maps read when ACCOUNT_PROVISIONER=LDAP. */
 @Component({
   selector: 'app-mailserver-ldap',
+  imports: [TranslatePipe],
   templateUrl: './ldap.html',
+  styleUrl: './ldap.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Ldap {
@@ -67,12 +72,12 @@ export class Ldap {
   protected readonly overriddenKeys = signal<string[]>([]);
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
+  protected readonly error = signal<Message | null>(null);
+  protected readonly success = signal<Message | null>(null);
 
   /** The descriptor of the map currently open; SCOPES always holds the scope. */
   protected readonly current = computed(
-    () => SCOPES.find((entry) => entry.scope === this.scope()) ?? SCOPES[0],
+    () => SCOPES.find(entry => entry.scope === this.scope()) ?? SCOPES[0]
   );
 
   /** The overridden keys as one run of text, so the commas do not drift apart. */
@@ -122,9 +127,9 @@ export class Ldap {
       this.configured.set(config.configured);
       this.overriddenKeys.set(config.overridden_keys);
       this.success.set(
-        config.configured
-          ? `${this.current().filename} was saved. Restart the mailserver to apply it.`
-          : `${this.current().filename} was removed; docker-mailserver falls back to its default map.`,
+        msg(config.configured ? 'ldap.saved' : 'ldap.removed', {
+          filename: this.current().filename,
+        })
       );
     } catch (err) {
       this.error.set(mailserverErrorMessage(err));

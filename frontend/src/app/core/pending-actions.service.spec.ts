@@ -32,7 +32,7 @@ describe('PendingActionsService', () => {
     req.flush(null);
     await dismiss;
 
-    expect(service.items().map((i) => i.key)).toEqual(['c']);
+    expect(service.items().map(i => i.key)).toEqual(['c']);
   });
 
   it('keeps the list unchanged when the dismissal fails', async () => {
