@@ -2,10 +2,8 @@
 
 import logging
 import secrets
-import time
 from typing import Annotated
 
-import jwt
 from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
@@ -31,8 +29,6 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 _OIDC_STATE_COOKIE = "pc_oidc_state"
-_OIDC_STATE_TTL_S = 600
-_STATE_ALGORITHM = "HS256"
 
 
 # ── Schemas ──────────────────────────────────────────────────────────────────
@@ -164,32 +160,6 @@ async def logout(
 # ── OIDC authorization-code flow ─────────────────────────────────────────────
 
 
-def _encode_state(state: str, nonce: str, code_verifier: str) -> str:
-    """Sign the OIDC state, nonce and PKCE verifier into a short-lived token."""
-    payload = {
-        "state": state,
-        "nonce": nonce,
-        "code_verifier": code_verifier,
-        "exp": int(time.time()) + _OIDC_STATE_TTL_S,
-    }
-    token: str = jwt.encode(payload, get_settings().signing_key, algorithm=_STATE_ALGORITHM)
-    return token
-
-
-def _decode_state(token: str) -> dict[str, str] | None:
-    """Return the OIDC state payload, or None when invalid or expired."""
-    try:
-        payload: dict[str, str] = jwt.decode(
-            token,
-            get_settings().signing_key,
-            algorithms=[_STATE_ALGORITHM],
-            options={"require": ["exp"]},
-        )
-        return payload
-    except jwt.InvalidTokenError:
-        return None
-
-
 @router.get("/oidc/login")
 async def oidc_login(request: Request, session: SessionDep) -> RedirectResponse:
     """Start the OIDC flow: stash state, nonce and PKCE verifier in a cookie and redirect."""
@@ -209,8 +179,8 @@ async def oidc_login(request: Request, session: SessionDep) -> RedirectResponse:
     response = RedirectResponse(url, status_code=status.HTTP_302_FOUND)
     response.set_cookie(
         key=_OIDC_STATE_COOKIE,
-        value=_encode_state(state, nonce, code_verifier),
-        max_age=_OIDC_STATE_TTL_S,
+        value=oidc.encode_state(state, nonce, code_verifier),
+        max_age=oidc.STATE_TTL_S,
         httponly=True,
         secure=is_secure_request(request),
         samesite="lax",
@@ -241,7 +211,7 @@ async def oidc_callback(
         logger.warning("OIDC callback error=%r code=%s", error, bool(code))
         return RedirectResponse("/login?error=oidc", status_code=status.HTTP_302_FOUND)
 
-    stored = _decode_state(request.cookies.get(_OIDC_STATE_COOKIE, ""))
+    stored = oidc.decode_state(request.cookies.get(_OIDC_STATE_COOKIE, ""))
     if not stored or not secrets.compare_digest(stored.get("state", ""), state):
         logger.warning("OIDC state mismatch")
         return RedirectResponse("/login?error=state", status_code=status.HTTP_302_FOUND)

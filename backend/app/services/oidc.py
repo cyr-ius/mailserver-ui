@@ -5,7 +5,8 @@ The configuration is passed in from the caller (loaded from the database via
 issuer's ``.well-known`` document and cached per issuer for an hour; the cache is
 reset explicitly when the issuer changes. The flow is stateless on the server:
 the ``state``, the ``nonce`` and the PKCE ``code_verifier`` are carried in a
-short-lived signed cookie and checked on callback (see the auth router).
+short-lived signed cookie (:func:`encode_state`) and checked on callback
+(:func:`decode_state`).
 
 The ID token is checked in full: its signature against the provider's JWKS
 (asymmetric algorithms only), and its ``iss``, ``aud``, ``exp`` and ``nonce``
@@ -28,7 +29,7 @@ import httpx
 import jwt
 
 from ..auth import Role, SessionUser, highest_role
-from ..config import DEFAULT_TIMEOUT
+from ..config import DEFAULT_TIMEOUT, get_settings
 from ..models.settings_models import OidcSettings
 
 logger = logging.getLogger(__name__)
@@ -50,6 +51,37 @@ _ID_TOKEN_LEEWAY_S = 60
 _ID_TOKEN_ALGORITHMS = frozenset(
     {"RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512", "EdDSA"}
 )
+
+
+#: Lifetime of the signed state that carries the flow from the login to the callback.
+STATE_TTL_S = 600
+_STATE_ALGORITHM = "HS256"
+
+
+def encode_state(state: str, nonce: str, code_verifier: str) -> str:
+    """Sign the OIDC state, nonce and PKCE verifier into a short-lived token."""
+    payload = {
+        "state": state,
+        "nonce": nonce,
+        "code_verifier": code_verifier,
+        "exp": int(time.time()) + STATE_TTL_S,
+    }
+    token: str = jwt.encode(payload, get_settings().signing_key, algorithm=_STATE_ALGORITHM)
+    return token
+
+
+def decode_state(token: str) -> dict[str, str] | None:
+    """Return the OIDC state payload, or None when invalid or expired."""
+    try:
+        payload: dict[str, str] = jwt.decode(
+            token,
+            get_settings().signing_key,
+            algorithms=[_STATE_ALGORITHM],
+            options={"require": ["exp"]},
+        )
+        return payload
+    except jwt.InvalidTokenError:
+        return None
 
 
 def new_pkce_pair() -> tuple[str, str]:
