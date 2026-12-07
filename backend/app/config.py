@@ -79,8 +79,8 @@ class Settings(BaseSettings):
     database_echo: bool = False
     # Persistent data (SQLite database, generated secret key).
     data_dir: Path = DEFAULT_DATA_DIR
-    # Empty: a SQLite file under ``data_dir``.
-    database_url: str = ""
+    # Empty: a SQLite file under ``data_dir``. Secret: a server URL carries a password.
+    database_url: SecretStr = SecretStr("")
     log_level: str = "INFO"
     # Empty: generated on first startup and kept in ``secret_key_file``.
     secret_key: SecretStr | None = None
@@ -243,8 +243,10 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _derive_paths(self) -> Settings:
         """Derive the database URL and the secret key file from ``data_dir``."""
-        if not self.database_url:
-            self.database_url = f"sqlite+aiosqlite:///{self.data_dir / DATABASE_FILENAME}"
+        if not self.database_url.get_secret_value():
+            self.database_url = SecretStr(
+                f"sqlite+aiosqlite:///{self.data_dir / DATABASE_FILENAME}"
+            )
         if self.secret_key_file is None:
             self.secret_key_file = self.data_dir / SECRET_KEY_FILENAME
         return self

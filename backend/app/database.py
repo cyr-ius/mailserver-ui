@@ -24,7 +24,7 @@ from sqlalchemy.dialects.postgresql import Insert as PostgresqlInsert
 from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.dialects.sqlite import Insert as SqliteInsert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
-from sqlalchemy.engine import Connection
+from sqlalchemy.engine import Connection, make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from .config import get_settings
@@ -67,7 +67,7 @@ _RENAMED_COLUMNS: tuple[tuple[str, str, str], ...] = (
 _DROPPED_TABLES: tuple[str, ...] = ("api_key",)
 
 engine = create_async_engine(
-    get_settings().database_url,
+    get_settings().database_url.get_secret_value(),
     echo=get_settings().database_echo,
 )
 
@@ -86,9 +86,10 @@ def dialect_insert() -> Callable[..., DialectInsert]:
 def _ensure_sqlite_dir() -> None:
     """Create the parent directory of a SQLite database file if missing."""
     prefix = "sqlite+aiosqlite:///"
-    if not get_settings().database_url.startswith(prefix):
+    url = get_settings().database_url.get_secret_value()
+    if not url.startswith(prefix):
         return
-    db_path = Path(get_settings().database_url[len(prefix) :])
+    db_path = Path(url[len(prefix) :])
     db_path.parent.mkdir(parents=True, exist_ok=True)
 
 
@@ -192,4 +193,8 @@ async def migrate_database() -> None:
     with _migration_lock():
         async with engine.begin() as connection:
             await connection.run_sync(_upgrade)
-    logger.info("Database ready at %s", get_settings().database_url)
+    # A server URL may carry a password: log it masked.
+    url = make_url(get_settings().database_url.get_secret_value()).render_as_string(
+        hide_password=True
+    )
+    logger.info("Database ready at %s", url)

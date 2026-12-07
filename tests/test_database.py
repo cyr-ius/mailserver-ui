@@ -7,6 +7,7 @@ import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
+from pydantic import SecretStr
 from sqlalchemy import inspect, text
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
@@ -42,8 +43,18 @@ def _state(connection: Connection) -> tuple[str | None, list[object]]:
     return context.get_current_revision(), compare_metadata(context, SQLModel.metadata)
 
 
-async def test_migrations_build_the_schema_of_the_models(file_engine: AsyncEngine) -> None:
-    """A model change without its revision fails here."""
+async def test_migrations_build_the_schema_of_the_models(
+    file_engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A model change without its revision fails here; the database password is never logged."""
+    # Only logged: the migrations still run on ``file_engine``.
+    monkeypatch.setattr(
+        get_settings(),
+        "database_url",
+        SecretStr("postgresql+asyncpg://app:db-pass-value@db.example/app"),
+    )
+    caplog.set_level("DEBUG")
+
     await database.migrate_database()
     await database.migrate_database()  # a second worker finds nothing to do
 
@@ -51,6 +62,7 @@ async def test_migrations_build_the_schema_of_the_models(file_engine: AsyncEngin
         revision, diff = await connection.run_sync(_state)
     assert revision == _head()
     assert diff == []
+    assert "db-pass-value" not in caplog.text
 
 
 async def test_database_created_before_alembic_is_adopted(file_engine: AsyncEngine) -> None:

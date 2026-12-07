@@ -64,7 +64,7 @@ that breaks one must not weaken its test: fix the change.
 | The Content-Security-Policy allows no inline code: inline elements carry a per-response nonce.    | `tests/test_security.py`        |
 | Rate limits, login block included, are shared by every worker and per client address.              | `tests/test_security.py`        |
 | `X-Forwarded-*` headers are honoured only when the direct peer is in `TRUSTED_PROXIES`.            | `tests/test_client_ip.py`       |
-| Secrets (`SECRET_KEY`, OIDC client secret, SMTP password) never show in a repr or a log.           | `tests/test_config.py`          |
+| Secrets (`SECRET_KEY`, OIDC client secret, SMTP password, `DATABASE_URL`) never show in a repr or a log. | `tests/test_config.py`          |
 | A generated `SECRET_KEY` is written once, `0600`, and shared by the workers; startup stops if it cannot be stored. | `tests/test_config.py` |
 | OIDC sign-in sends a PKCE `S256` challenge and accepts an ID token only signed by a provider key, with its nonce, issuer, audience and expiry. | `tests/test_oidc.py` |
 | An OIDC account is bound to its (issuer, `sub`) pair: another identity or a local account's name is refused. | `tests/test_user_service.py` |
@@ -77,6 +77,7 @@ that breaks one must not weaken its test: fix the change.
 | Services do not depend on FastAPI.                                                                 | `tests/test_audit_service.py`   |
 | An async route never calls a blocking service on the event loop.                                   | `tests/test_routers.py`         |
 | The Alembic revisions build exactly the schema of the models.                                      | `tests/test_database.py`        |
+| The password of `DATABASE_URL` never shows in a log.                                               | `tests/test_database.py`        |
 
 Run them with `uv run pytest`.
 
