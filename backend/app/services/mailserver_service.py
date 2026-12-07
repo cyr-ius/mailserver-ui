@@ -496,6 +496,17 @@ def list_postfix_overrides() -> list[PostfixOverride]:
     return overrides
 
 
+def _single_line_value(value: str) -> str:
+    """Return a stripped Postfix override value, refusing a multi-line one.
+
+    The value ends the line it is written on, so a newline in it would forge a
+    second directive in the override file.
+    """
+    if "\n" in value or "\r" in value:
+        raise BadRequestException("A Postfix override value must fit on a single line")
+    return value.strip()
+
+
 def set_postfix_overrides(overrides: list[PostfixOverride]) -> list[PostfixOverride]:
     """Replace the full set of Postfix overrides, validating parameter names.
 
@@ -508,7 +519,7 @@ def set_postfix_overrides(overrides: list[PostfixOverride]) -> list[PostfixOverr
             continue
         if not _POSTFIX_KEY_RE.match(key):
             raise BadRequestException(f"Invalid Postfix parameter name: {key!r}")
-        cleaned[key] = override.value.strip()
+        cleaned[key] = _single_line_value(override.value)
 
     _write_managed(_POSTFIX_MAIN_FILENAME, [f"{key} = {value}" for key, value in cleaned.items()])
     logger.info("Updated %d Postfix override(s)", len(cleaned))
@@ -547,7 +558,7 @@ def set_postfix_master_overrides(
                 f"Invalid Postfix master parameter: {key!r}. Expected "
                 "service/type/parameter, e.g. submission/inet/smtpd_tls_security_level"
             )
-        cleaned[key] = override.value.strip()
+        cleaned[key] = _single_line_value(override.value)
 
     _write_managed(_POSTFIX_MASTER_FILENAME, [f"{key}={value}" for key, value in cleaned.items()])
     logger.info("Updated %d Postfix master override(s)", len(cleaned))
