@@ -19,7 +19,7 @@ from fastapi.concurrency import run_in_threadpool
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import SessionUser
-from ..depends import PageDep, get_session, require_admin
+from ..depends import PageDep, PathText, QueryText, get_session, require_admin
 from ..models.mailserver_models import (
     DkimGenerateRequest,
     DkimKey,
@@ -50,6 +50,7 @@ from ..models.mailserver_models import (
     RelayHostCreate,
     Restriction,
     RestrictionCreate,
+    RestrictionKind,
     RspamdCommandsUpdate,
     RspamdOverrideFile,
     RspamdOverrideFileUpdate,
@@ -115,7 +116,7 @@ async def create_relay(payload: RelayHostCreate, _admin: AdminDep) -> RelayHost:
 
 
 @router.delete("/relays/{sender}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_relay(sender: str, _admin: AdminDep) -> None:
+async def delete_relay(sender: PathText, _admin: AdminDep) -> None:
     """Remove an SMTP relay and its stored credentials (admin only)."""
     await run_in_threadpool(mailserver_service.delete_relay, sender)
 
@@ -140,7 +141,7 @@ async def create_relay_exclusion(payload: RelayExclusionCreate, _admin: AdminDep
 
 
 @router.delete("/relay-exclusions/{sender}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_relay_exclusion(sender: str, _admin: AdminDep) -> None:
+async def delete_relay_exclusion(sender: PathText, _admin: AdminDep) -> None:
     """Send a sender domain's mail through the global relay again (admin only)."""
     await run_in_threadpool(mailserver_service.delete_relay_exclusion, sender)
 
@@ -235,7 +236,7 @@ async def create_system_alias(payload: SystemAliasCreate, _admin: AdminDep) -> S
 
 
 @router.delete("/system-aliases/{name}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_system_alias(name: str, _admin: AdminDep) -> None:
+async def delete_system_alias(name: PathText, _admin: AdminDep) -> None:
     """Remove a local system alias (admin only)."""
     await run_in_threadpool(mailserver_service.delete_system_alias, name)
 
@@ -255,7 +256,7 @@ async def create_regex_alias(payload: RegexAliasCreate, _admin: AdminDep) -> Reg
 
 
 @router.delete("/regex-aliases", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_regex_alias(pattern: str, _admin: AdminDep) -> None:
+async def delete_regex_alias(pattern: QueryText, _admin: AdminDep) -> None:
     """Remove a PCRE alias (admin only).
 
     The pattern travels as a query parameter: it contains slashes, so it cannot
@@ -273,6 +274,8 @@ async def list_dkim_keys(_admin: AdminDep, page: PageDep) -> list[DkimKey]:
     return page.apply(await run_in_threadpool(mailserver_service.list_dkim_keys))
 
 
+# Not paginated: the answer holds only the keys this request generated, for its
+# domain or for each configured domain, like the fixed-size lists above.
 @router.post("/dkim", response_model=list[DkimKey], status_code=status.HTTP_201_CREATED)
 async def generate_dkim(payload: DkimGenerateRequest, _admin: AdminDep) -> list[DkimKey]:
     """Generate DKIM keys inside the mailserver container (admin only)."""
@@ -304,7 +307,9 @@ async def migrate_dkim(_admin: AdminDep, session: SessionDep) -> DkimMigrationRe
 
 
 @router.get("/restrictions/{kind}", response_model=list[Restriction])
-async def list_restrictions(kind: str, _admin: AdminDep, page: PageDep) -> list[Restriction]:
+async def list_restrictions(
+    kind: RestrictionKind, _admin: AdminDep, page: PageDep
+) -> list[Restriction]:
     """List the send or receive restrictions (admin only)."""
     return page.apply(await run_in_threadpool(mailserver_service.list_restrictions, kind))
 
@@ -314,13 +319,15 @@ async def list_restrictions(kind: str, _admin: AdminDep, page: PageDep) -> list[
     response_model=Restriction,
     status_code=status.HTTP_201_CREATED,
 )
-async def add_restriction(kind: str, payload: RestrictionCreate, _admin: AdminDep) -> Restriction:
+async def add_restriction(
+    kind: RestrictionKind, payload: RestrictionCreate, _admin: AdminDep
+) -> Restriction:
     """Restrict an address from sending or receiving (admin only)."""
     return await run_in_threadpool(mailserver_service.add_restriction, kind, payload.address)
 
 
 @router.delete("/restrictions/{kind}/{address}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_restriction(kind: str, address: str, _admin: AdminDep) -> None:
+async def delete_restriction(kind: RestrictionKind, address: PathText, _admin: AdminDep) -> None:
     """Remove a send or receive restriction (admin only)."""
     await run_in_threadpool(mailserver_service.delete_restriction, kind, address)
 
@@ -397,7 +404,7 @@ async def update_rspamd_overrides(
 
 @router.put("/rspamd/override/{name}", response_model=RspamdOverrideFile)
 async def update_rspamd_override_file(
-    name: str, payload: RspamdOverrideFileUpdate, _admin: AdminDep, session: SessionDep
+    name: PathText, payload: RspamdOverrideFileUpdate, _admin: AdminDep, session: SessionDep
 ) -> RspamdOverrideFile:
     """Create or replace one file under ``rspamd/override.d/`` (admin only)."""
     result = await run_in_threadpool(
@@ -412,7 +419,9 @@ async def update_rspamd_override_file(
 
 
 @router.delete("/rspamd/override/{name}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_rspamd_override_file(name: str, _admin: AdminDep, session: SessionDep) -> None:
+async def delete_rspamd_override_file(
+    name: PathText, _admin: AdminDep, session: SessionDep
+) -> None:
     """Delete one file under ``rspamd/override.d/`` (admin only)."""
     await run_in_threadpool(mailserver_service.delete_rspamd_override_file, name)
     await pending_action_service.mark_restart_required(
@@ -467,7 +476,7 @@ async def delete_all_queued(_admin: AdminDep) -> QueueActionResult:
 @router.delete(
     "/queue/{queue_id}", response_model=QueueActionResult, status_code=status.HTTP_200_OK
 )
-async def delete_queued_message(queue_id: str, _admin: AdminDep) -> QueueActionResult:
+async def delete_queued_message(queue_id: PathText, _admin: AdminDep) -> QueueActionResult:
     """Delete a single message from the Postfix queue (admin only)."""
     return await run_in_threadpool(mailserver_service.delete_queued_message, queue_id)
 
@@ -539,6 +548,6 @@ async def create_dovecot_master(payload: DovecotMasterCreate, _admin: AdminDep) 
 
 
 @router.delete("/dovecot-masters/{name}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_dovecot_master(name: str, _admin: AdminDep) -> None:
+async def delete_dovecot_master(name: PathText, _admin: AdminDep) -> None:
     """Remove a Dovecot master account (admin only)."""
     await run_in_threadpool(mailserver_service.delete_dovecot_master, name)

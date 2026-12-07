@@ -2,18 +2,16 @@
 
 import logging
 import secrets
-import time
 from typing import Annotated
 
-import jwt
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import SessionUser, create_session_token
 from ..client_ip import get_client_ip, is_secure_request
-from ..config import settings
+from ..config import get_settings
 from ..depends import get_session, require_user
 from ..exceptions import (
     BadGatewayException,
@@ -31,8 +29,8 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 _OIDC_STATE_COOKIE = "pc_oidc_state"
-_OIDC_STATE_TTL_S = 600
-_STATE_ALGORITHM = "HS256"
+# Longest code, state or error the provider may send back to the callback.
+_MAX_CALLBACK_PARAM_LENGTH = 2048
 
 
 # ── Schemas ──────────────────────────────────────────────────────────────────
@@ -65,9 +63,9 @@ class AuthConfig(BaseModel):
 def _set_session_cookie(response: Response, token: str, *, secure: bool) -> None:
     """Set the HttpOnly session cookie carrying the signed session token."""
     response.set_cookie(
-        key=settings.auth_cookie_name,
+        key=get_settings().auth_cookie_name,
         value=token,
-        max_age=settings.token_expire_minutes * 60,
+        max_age=get_settings().token_expire_minutes * 60,
         httponly=True,
         secure=secure,
         samesite="lax",
@@ -90,9 +88,9 @@ async def auth_config(session: SessionDep) -> AuthConfig:
     return AuthConfig(
         local_enabled=not cfg.oidc_only,
         oidc_enabled=cfg.enabled,
-        pats_enabled=settings.api_keys_enabled,
-        update_check_enabled=settings.update_check_enabled,
-        swagger_enabled=settings.swagger_enabled,
+        pats_enabled=get_settings().api_keys_enabled,
+        update_check_enabled=get_settings().update_check_enabled,
+        swagger_enabled=get_settings().swagger_enabled,
     )
 
 
@@ -148,7 +146,7 @@ async def logout(
     user: Annotated[SessionUser, Depends(require_user)],
 ) -> dict[str, str]:
     """Clear the session cookie."""
-    _clear_cookie(response, settings.auth_cookie_name)
+    _clear_cookie(response, get_settings().auth_cookie_name)
     await audit_service.record(
         session,
         ip=get_client_ip(request),
@@ -162,32 +160,6 @@ async def logout(
 
 
 # ── OIDC authorization-code flow ─────────────────────────────────────────────
-
-
-def _encode_state(state: str, nonce: str, code_verifier: str) -> str:
-    """Sign the OIDC state, nonce and PKCE verifier into a short-lived token."""
-    payload = {
-        "state": state,
-        "nonce": nonce,
-        "code_verifier": code_verifier,
-        "exp": int(time.time()) + _OIDC_STATE_TTL_S,
-    }
-    token: str = jwt.encode(payload, settings.signing_key, algorithm=_STATE_ALGORITHM)
-    return token
-
-
-def _decode_state(token: str) -> dict[str, str] | None:
-    """Return the OIDC state payload, or None when invalid or expired."""
-    try:
-        payload: dict[str, str] = jwt.decode(
-            token,
-            settings.signing_key,
-            algorithms=[_STATE_ALGORITHM],
-            options={"require": ["exp"]},
-        )
-        return payload
-    except jwt.InvalidTokenError:
-        return None
 
 
 @router.get("/oidc/login")
@@ -209,8 +181,8 @@ async def oidc_login(request: Request, session: SessionDep) -> RedirectResponse:
     response = RedirectResponse(url, status_code=status.HTTP_302_FOUND)
     response.set_cookie(
         key=_OIDC_STATE_COOKIE,
-        value=_encode_state(state, nonce, code_verifier),
-        max_age=_OIDC_STATE_TTL_S,
+        value=oidc.encode_state(state, nonce, code_verifier),
+        max_age=oidc.STATE_TTL_S,
         httponly=True,
         secure=is_secure_request(request),
         samesite="lax",
@@ -223,9 +195,9 @@ async def oidc_login(request: Request, session: SessionDep) -> RedirectResponse:
 async def oidc_callback(
     request: Request,
     session: SessionDep,
-    code: str | None = None,
-    state: str | None = None,
-    error: str | None = None,
+    code: Annotated[str | None, Query(max_length=_MAX_CALLBACK_PARAM_LENGTH)] = None,
+    state: Annotated[str | None, Query(max_length=_MAX_CALLBACK_PARAM_LENGTH)] = None,
+    error: Annotated[str | None, Query(max_length=_MAX_CALLBACK_PARAM_LENGTH)] = None,
 ) -> RedirectResponse:
     """Handle the provider redirect and start a session.
 
@@ -241,7 +213,7 @@ async def oidc_callback(
         logger.warning("OIDC callback error=%r code=%s", error, bool(code))
         return RedirectResponse("/login?error=oidc", status_code=status.HTTP_302_FOUND)
 
-    stored = _decode_state(request.cookies.get(_OIDC_STATE_COOKIE, ""))
+    stored = oidc.decode_state(request.cookies.get(_OIDC_STATE_COOKIE, ""))
     if not stored or not secrets.compare_digest(stored.get("state", ""), state):
         logger.warning("OIDC state mismatch")
         return RedirectResponse("/login?error=state", status_code=status.HTTP_302_FOUND)

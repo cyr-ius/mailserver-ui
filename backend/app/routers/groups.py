@@ -4,11 +4,11 @@ import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import SessionUser
-from ..depends import PageDep, get_session, require_admin
+from ..depends import MAX_PAGE_SIZE, PageDep, get_session, require_admin
 from ..exceptions import NotFoundException
 from ..models.group_models import GroupPublic, GroupWithMembers, GroupWrite
 from ..models.user_models import UserPublic
@@ -25,7 +25,8 @@ AdminDep = Annotated[SessionUser, Depends(require_admin)]
 class AddUsersPayload(BaseModel):
     """Payload for adding multiple users to a group."""
 
-    user_ids: list[int]
+    # Bounded like a page of the user list the selection comes from.
+    user_ids: list[int] = Field(max_length=MAX_PAGE_SIZE)
 
 
 @router.get("", response_model=list[GroupWithMembers])

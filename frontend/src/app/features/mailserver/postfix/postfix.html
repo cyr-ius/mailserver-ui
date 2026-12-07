@@ -38,7 +38,7 @@
                 <tr>
                   <th scope="col" class="col-w-40">{{ 'postfix.parameter' | t }}</th>
                   <th scope="col">{{ 'common.value' | t }}</th>
-                  <th scope="col" class="col-fit text-end"></th>
+                  <th scope="col" class="col-fit text-end">{{ 'common.actions' | t }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -50,6 +50,7 @@
                         class="form-control form-control-sm font-monospace"
                         placeholder="message_size_limit"
                         [value]="override.key"
+                        [attr.aria-label]="'postfix.parameter' | t"
                         (input)="onOverrideKey($index, $event)"
                       />
                     </td>
@@ -59,6 +60,7 @@
                         class="form-control form-control-sm font-monospace"
                         placeholder="10240000"
                         [value]="override.value"
+                        [attr.aria-label]="'common.value' | t"
                         (input)="onOverrideValue($index, $event)"
                       />
                     </td>
@@ -121,7 +123,7 @@
                 <tr>
                   <th scope="col" class="col-w-40">{{ 'postfix.serviceParameter' | t }}</th>
                   <th scope="col">{{ 'common.value' | t }}</th>
-                  <th scope="col" class="col-fit text-end"></th>
+                  <th scope="col" class="col-fit text-end">{{ 'common.actions' | t }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -133,6 +135,7 @@
                         class="form-control form-control-sm font-monospace"
                         placeholder="submission/inet/smtpd_tls_security_level"
                         [value]="override.key"
+                        [attr.aria-label]="'postfix.serviceParameter' | t"
                         (input)="onMasterOverrideKey($index, $event)"
                       />
                     </td>
@@ -142,6 +145,7 @@
                         class="form-control form-control-sm font-monospace"
                         placeholder="encrypt"
                         [value]="override.value"
+                        [attr.aria-label]="'common.value' | t"
                         (input)="onMasterOverrideValue($index, $event)"
                       />
                     </td>

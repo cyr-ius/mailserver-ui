@@ -16,7 +16,7 @@ the script string — so nothing reaches a shell for evaluation.
 import logging
 import subprocess
 
-from ..config import DOCKER_BINARY, MAILSERVER_CONFIG_DIR, settings
+from ..config import DOCKER_BINARY, MAILSERVER_CONFIG_DIR, get_settings
 from ..exceptions import BadGatewayException
 
 logger = logging.getLogger(__name__)
@@ -75,7 +75,7 @@ def _docker_exec(
     cmd = [DOCKER_BINARY, "exec"]
     if stdin is not None:
         cmd.append("-i")
-    cmd += [settings.mailserver_container, *args]
+    cmd += [get_settings().mailserver_container, *args]
     return _run_docker(cmd, timeout=timeout, stdin=stdin, check=check)
 
 
@@ -97,7 +97,7 @@ def restart_container(*, timeout: int) -> None:
     already means the container is back up — not that every service inside it
     has finished initialising.
     """
-    _run_docker([DOCKER_BINARY, "restart", settings.mailserver_container], timeout=timeout)
+    _run_docker([DOCKER_BINARY, "restart", get_settings().mailserver_container], timeout=timeout)
 
 
 # ── Config files inside the container ─────────────────────────────────────────
@@ -125,7 +125,7 @@ def read_file(path: str) -> str:
     # ``cat`` on a missing file exits non-zero; swallow it so absent == empty.
     return _docker_exec(
         ["sh", "-c", 'cat -- "$1" 2>/dev/null || true', "sh", path],
-        timeout=settings.mailserver_command_timeout,
+        timeout=get_settings().mailserver_command_timeout,
     )
 
 
@@ -151,7 +151,7 @@ def write_config(rel_path: str, content: str) -> None:
     )
     _docker_exec(
         ["sh", "-c", script, "sh", path],
-        timeout=settings.mailserver_command_timeout,
+        timeout=get_settings().mailserver_command_timeout,
         stdin=content,
     )
 
@@ -160,7 +160,7 @@ def delete_config(rel_path: str) -> None:
     """Delete ``<config_dir>/<rel_path>`` inside the container; absent is not an error."""
     _docker_exec(
         ["sh", "-c", 'rm -f -- "$1"', "sh", f"{_CONFIG_DIR}/{rel_path}"],
-        timeout=settings.mailserver_command_timeout,
+        timeout=get_settings().mailserver_command_timeout,
     )
 
 
@@ -180,7 +180,7 @@ def list_config_files(rel_dir: str, suffix: str) -> list[str]:
             base,
             f"*{suffix}",
         ],
-        timeout=settings.mailserver_command_timeout,
+        timeout=get_settings().mailserver_command_timeout,
     )
     prefix = f"{base}/"
     return sorted(line[len(prefix) :] for line in out.splitlines() if line.startswith(prefix))

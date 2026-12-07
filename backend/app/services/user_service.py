@@ -21,7 +21,7 @@ from ..auth import (
     normalize_role,
     verify_password,
 )
-from ..config import settings
+from ..config import get_settings
 from ..exceptions import (
     BadRequestException,
     ConflictException,
@@ -368,8 +368,8 @@ async def ensure_default_admin(session: AsyncSession, *, remind: bool = True) ->
     admin = result.first()
     if admin is None:
         admin = User(
-            username=settings.admin_username,
-            display_name=settings.admin_username,
+            username=get_settings().admin_username,
+            display_name=get_settings().admin_username,
             role="admin",
             provider="local",
             password_hash=None,

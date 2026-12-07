@@ -9,6 +9,7 @@ import { User } from './core/auth.models';
 import { MailboxesService } from './core/mailboxes.service';
 import { Login } from './features/login/login';
 import { Mailboxes } from './features/mailboxes/mailboxes';
+import { Postfix } from './features/mailserver/postfix/postfix';
 import { Mail } from './features/settings/mail/mail';
 import { Oidc } from './features/settings/oidc/oidc';
 import { GroupList } from './features/users/group-list/group-list';
@@ -66,6 +67,10 @@ const ANSWERS: Record<string, object> = {
     password_set: false,
     locked_fields: {},
   },
+  '/api/mailserver/postfix': [{ key: 'message_size_limit', value: '10240000' }],
+  '/api/mailserver/postfix-master': [
+    { key: 'submission/inet/smtpd_sasl_security_options', value: 'noanonymous' },
+  ],
 };
 
 /** Render a page, answer its start-up calls and return its violations. */
@@ -128,6 +133,7 @@ describe('accessibility (axe-core)', () => {
     ['users tab', UserList],
     ['groups tab', GroupList],
     ['mailboxes', Mailboxes],
+    ['Postfix overrides', Postfix],
   ] as const)('the %s page has no violation', async (_name, component) => {
     expect(await audit(component)).toEqual([]);
   });

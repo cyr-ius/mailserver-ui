@@ -5,7 +5,7 @@ import { Message } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { MailserverService } from '../../../core/mailserver.service';
 import { MailserverEnvironment } from '../../../core/mailserver.models';
-import { mailserverErrorMessage } from '../mailserver.utils';
+import { mailserverErrorMessage } from '../../../shared/mailserver-error';
 
 /** The read-only environment the mailserver container started with. */
 @Component({

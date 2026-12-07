@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { Message, msg } from '../../../core/i18n/i18n.service';
 import { MailserverService } from '../../../core/mailserver.service';
 import { SieveScope } from '../../../core/mailserver.models';
-import { mailserverErrorMessage } from '../mailserver.utils';
+import { mailserverErrorMessage } from '../../../shared/mailserver-error';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 /** Global Sieve scripts compiled around the users' own filters. */

@@ -14,7 +14,7 @@ from fastapi.concurrency import run_in_threadpool
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import SessionUser
-from ..depends import PageDep, get_session, require_admin
+from ..depends import PageDep, PathText, get_session, require_admin
 from ..models.fail2ban_models import (
     BannedIp,
     BanRequest,
@@ -55,7 +55,7 @@ async def ban_ip(payload: BanRequest, _admin: AdminDep) -> Fail2banActionResult:
 
 
 @router.delete("/banned/{ip}", response_model=Fail2banActionResult, status_code=status.HTTP_200_OK)
-async def unban_ip(ip: str, _admin: AdminDep) -> Fail2banActionResult:
+async def unban_ip(ip: PathText, _admin: AdminDep) -> Fail2banActionResult:
     """Remove any ban for an IP address across all jails (admin only)."""
     return await run_in_threadpool(fail2ban_service.unban_ip, ip)
 

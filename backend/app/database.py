@@ -9,21 +9,25 @@ dependency lives in :mod:`app.depends`.
 
 import fcntl
 import logging
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+import sqlalchemy as sa
 from alembic import command
 from alembic.config import Config
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
 from sqlalchemy import inspect
-from sqlalchemy import text as sql_text
+from sqlalchemy.dialects.postgresql import Insert as PostgresqlInsert
 from sqlalchemy.dialects.postgresql import insert as postgresql_insert
+from sqlalchemy.dialects.sqlite import Insert as SqliteInsert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
-from sqlalchemy.engine import Connection
+from sqlalchemy.engine import Connection, make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from .config import settings
+from .config import get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -35,15 +39,16 @@ _MIGRATION_LOCK_FILE = ".migrations.lock"
 # the steps below (guarded by existence checks) before Alembic takes over.
 # Never extend these lists: a schema change is a new Alembic revision.
 
-# New columns, with the DDL fragment used to append them.
-_ADDED_COLUMNS: dict[str, dict[str, str]] = {
-    "group": {"role": "VARCHAR(32) NOT NULL DEFAULT 'guest'"},
-    "oidcsettings": {
-        "manager_group_claim": "VARCHAR NOT NULL DEFAULT ''",
-        "manager_group": "VARCHAR NOT NULL DEFAULT ''",
-    },
+# New ``NOT NULL`` columns, as ``(name, type, server default)``: the default gives
+# the existing rows a value.
+_ADDED_COLUMNS: dict[str, tuple[tuple[str, sa.types.TypeEngine[Any], Any], ...]] = {
+    "group": (("role", sa.String(32), "guest"),),
+    "oidcsettings": (
+        ("manager_group_claim", sa.String(), ""),
+        ("manager_group", sa.String(), ""),
+    ),
     # Accounts that predate deactivation are active, which is what they were.
-    "user": {"is_active": "BOOLEAN NOT NULL DEFAULT 1"},
+    "user": (("is_active", sa.Boolean(), sa.true()),),
 }
 
 # Columns renamed as part of the three-role model, as ``(table, old, new)``. The
@@ -62,12 +67,16 @@ _RENAMED_COLUMNS: tuple[tuple[str, str, str], ...] = (
 _DROPPED_TABLES: tuple[str, ...] = ("api_key",)
 
 engine = create_async_engine(
-    settings.database_url,
-    echo=settings.database_echo,
+    get_settings().database_url.get_secret_value(),
+    echo=get_settings().database_echo,
 )
 
 
-def dialect_insert() -> Any:
+#: An ``INSERT`` of one of the supported dialects, both with ``ON CONFLICT`` support.
+type DialectInsert = PostgresqlInsert | SqliteInsert
+
+
+def dialect_insert() -> Callable[..., DialectInsert]:
     """Return the ``insert`` construct of the engine's dialect, with ``ON CONFLICT`` support."""
     if engine.dialect.name == "postgresql":
         return postgresql_insert
@@ -77,9 +86,10 @@ def dialect_insert() -> Any:
 def _ensure_sqlite_dir() -> None:
     """Create the parent directory of a SQLite database file if missing."""
     prefix = "sqlite+aiosqlite:///"
-    if not settings.database_url.startswith(prefix):
+    url = get_settings().database_url.get_secret_value()
+    if not url.startswith(prefix):
         return
-    db_path = Path(settings.database_url[len(prefix) :])
+    db_path = Path(url[len(prefix) :])
     db_path.parent.mkdir(parents=True, exist_ok=True)
 
 
@@ -92,29 +102,35 @@ def _upgrade_legacy_schema(connection: Connection) -> None:
     inspector = inspect(connection)
     tables = set(inspector.get_table_names())
     columns = {table: {c["name"] for c in inspector.get_columns(table)} for table in tables}
+    # Alembic's operations build the DDL with quoted identifiers: no SQL is
+    # assembled from strings.
+    operations = Operations(MigrationContext.configure(connection))
 
     for table, additions in _ADDED_COLUMNS.items():
         if table not in tables:
             continue
-        for name, ddl in additions.items():
+        for name, type_, default in additions:
             if name in columns[table]:
                 continue
-            connection.execute(sql_text(f'ALTER TABLE "{table}" ADD COLUMN {name} {ddl}'))
+            operations.add_column(
+                table, sa.Column(name, type_, nullable=False, server_default=default)
+            )
             columns[table].add(name)
             logger.info("Added column %s.%s", table, name)
 
     for table, old, new in _RENAMED_COLUMNS:
         if table not in tables or old not in columns[table]:
             continue
-        connection.execute(sql_text(f'UPDATE "{table}" SET {new} = {old}'))
-        connection.execute(sql_text(f'ALTER TABLE "{table}" DROP COLUMN {old}'))
+        reflected = sa.Table(table, sa.MetaData(), autoload_with=connection)
+        connection.execute(reflected.update().values({new: reflected.c[old]}))
+        operations.drop_column(table, old)
         columns[table].discard(old)
         logger.info("Migrated column %s.%s to %s", table, old, new)
 
     for table in _DROPPED_TABLES:
         if table not in tables:
             continue
-        connection.execute(sql_text(f'DROP TABLE "{table}"'))
+        operations.drop_table(table)
         logger.warning(
             "Dropped obsolete table %s: its credentials must be reissued as personal "
             "access tokens from the profile page",
@@ -161,8 +177,8 @@ def _migration_lock() -> Iterator[None]:
     Uvicorn starts its workers together: without the lock they would all apply
     the same revisions concurrently. The others wait, then find nothing to do.
     """
-    settings.data_dir.mkdir(parents=True, exist_ok=True)
-    with open(settings.data_dir / _MIGRATION_LOCK_FILE, "a") as lock:
+    get_settings().data_dir.mkdir(parents=True, exist_ok=True)
+    with open(get_settings().data_dir / _MIGRATION_LOCK_FILE, "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         try:
             yield
@@ -177,4 +193,8 @@ async def migrate_database() -> None:
     with _migration_lock():
         async with engine.begin() as connection:
             await connection.run_sync(_upgrade)
-    logger.info("Database ready at %s", settings.database_url)
+    # A server URL may carry a password: log it masked.
+    url = make_url(get_settings().database_url.get_secret_value()).render_as_string(
+        hide_password=True
+    )
+    logger.info("Database ready at %s", url)

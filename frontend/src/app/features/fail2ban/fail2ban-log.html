@@ -26,6 +26,17 @@
         (input)="store.logFilter.set(eventValue($event))"
       />
     </div>
+    <select
+      class="form-select form-select-sm w-auto"
+      [attr.aria-label]="'fail2ban.filterByLevel' | t"
+      [value]="store.logLevelFilter()"
+      (change)="store.logLevelFilter.set(eventValue($event))"
+    >
+      <option value="">{{ 'fail2ban.allLevels' | t }}</option>
+      @for (level of store.logLevels(); track level) {
+        <option [value]="level">{{ level }}</option>
+      }
+    </select>
     <span class="text-body-secondary small flex-shrink-0">
       {{
         'fail2ban.lines'

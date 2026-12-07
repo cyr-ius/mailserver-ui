@@ -23,7 +23,7 @@ so the mailserver's file watcher never observes a half-written file.
 import logging
 import re
 
-from ..config import settings
+from ..config import get_settings
 from ..exceptions import BadRequestException, ConflictException, NotFoundException
 from ..models.mailbox_models import (
     Alias,
@@ -228,7 +228,7 @@ def get_usage() -> MailboxUsageSummary:
     """
     output = container.run_in_container(
         ["doveadm", "-f", "tab", "quota", "get", "-A"],
-        timeout=settings.mailserver_command_timeout,
+        timeout=get_settings().mailserver_command_timeout,
     )
 
     usages: dict[str, MailboxUsage] = {

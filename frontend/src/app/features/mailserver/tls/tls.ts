@@ -4,7 +4,7 @@ import { Message } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { MailserverService } from '../../../core/mailserver.service';
 import { TlsCertificate } from '../../../core/mailserver.models';
-import { mailserverErrorMessage } from '../mailserver.utils';
+import { mailserverErrorMessage } from '../../../shared/mailserver-error';
 
 /** The TLS certificate Postfix serves, read from the path it actually uses. */
 @Component({

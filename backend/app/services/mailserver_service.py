@@ -49,7 +49,7 @@ from typing import Any
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.serialization import load_pem_private_key
 
-from ..config import settings
+from ..config import get_settings
 from ..exceptions import BadRequestException, ConflictException, NotFoundException
 from ..models.mailserver_models import (
     DkimGenerateRequest,
@@ -348,7 +348,7 @@ def _parse_sasl() -> dict[str, tuple[str, str]]:
 
 
 def _write_relaymap(relays: dict[str, tuple[str, int] | None]) -> None:
-    """Persist the relay map, one ``sender\t[host]:port`` line per entry.
+    r"""Persist the relay map, one ``sender\t[host]:port`` line per entry.
 
     Senders mapped to ``None`` are written as a lone sender key, preserving the
     global-relay exclusions ``setup relay exclude-domain`` creates.
@@ -496,6 +496,17 @@ def list_postfix_overrides() -> list[PostfixOverride]:
     return overrides
 
 
+def _single_line_value(value: str) -> str:
+    """Return a stripped Postfix override value, refusing a multi-line one.
+
+    The value ends the line it is written on, so a newline in it would forge a
+    second directive in the override file.
+    """
+    if "\n" in value or "\r" in value:
+        raise BadRequestException("A Postfix override value must fit on a single line")
+    return value.strip()
+
+
 def set_postfix_overrides(overrides: list[PostfixOverride]) -> list[PostfixOverride]:
     """Replace the full set of Postfix overrides, validating parameter names.
 
@@ -508,7 +519,7 @@ def set_postfix_overrides(overrides: list[PostfixOverride]) -> list[PostfixOverr
             continue
         if not _POSTFIX_KEY_RE.match(key):
             raise BadRequestException(f"Invalid Postfix parameter name: {key!r}")
-        cleaned[key] = override.value.strip()
+        cleaned[key] = _single_line_value(override.value)
 
     _write_managed(_POSTFIX_MAIN_FILENAME, [f"{key} = {value}" for key, value in cleaned.items()])
     logger.info("Updated %d Postfix override(s)", len(cleaned))
@@ -547,7 +558,7 @@ def set_postfix_master_overrides(
                 f"Invalid Postfix master parameter: {key!r}. Expected "
                 "service/type/parameter, e.g. submission/inet/smtpd_tls_security_level"
             )
-        cleaned[key] = override.value.strip()
+        cleaned[key] = _single_line_value(override.value)
 
     _write_managed(_POSTFIX_MASTER_FILENAME, [f"{key}={value}" for key, value in cleaned.items()])
     logger.info("Updated %d Postfix master override(s)", len(cleaned))
@@ -763,7 +774,7 @@ def generate_dkim(payload: DkimGenerateRequest) -> list[DkimKey]:
             raise BadRequestException(f"Invalid domain: {domain!r}")
         args += ["domain", domain]
 
-    container.run_in_container(args, timeout=settings.mailserver_command_timeout)
+    container.run_in_container(args, timeout=get_settings().mailserver_command_timeout)
     logger.info(
         "Generated DKIM keys (selector=%s, domain=%s)",
         selector,
@@ -841,8 +852,8 @@ def delete_restriction(kind: str, address: str) -> None:
 def get_mail_logs() -> MailLog:
     """Return the trailing lines of the mailserver mail log via ``docker exec``."""
     output = container.run_in_container(
-        ["tail", "-n", str(settings.mailserver_log_lines), _MAIL_LOG_PATH],
-        timeout=settings.mailserver_command_timeout,
+        ["tail", "-n", str(get_settings().mailserver_log_lines), _MAIL_LOG_PATH],
+        timeout=get_settings().mailserver_command_timeout,
     )
     return MailLog(lines=output.splitlines())
 
@@ -877,7 +888,7 @@ def list_services() -> list[ServiceStatus]:
     """
     output = container.run_in_container(
         ["supervisorctl", "status"],
-        timeout=settings.mailserver_command_timeout,
+        timeout=get_settings().mailserver_command_timeout,
         check=False,
     )
     services = [
@@ -943,10 +954,10 @@ def get_mail_stats() -> MailStats:
     deduplication, and it is counted every time rather than collapsing unrelated
     messages into one.
     """
-    hours = settings.mailserver_stats_hours
+    hours = get_settings().mailserver_stats_hours
     output = container.run_in_container(
-        ["tail", "-n", str(settings.mailserver_stats_log_lines), _MAIL_LOG_PATH],
-        timeout=settings.mailserver_command_timeout,
+        ["tail", "-n", str(get_settings().mailserver_stats_log_lines), _MAIL_LOG_PATH],
+        timeout=get_settings().mailserver_command_timeout,
     )
 
     now = datetime.now(tz=UTC)
@@ -1129,7 +1140,7 @@ def list_regex_aliases() -> list[RegexAlias]:
 
 
 def _write_regex_aliases(aliases: list[RegexAlias]) -> None:
-    """Persist the regex aliases, one ``/pattern/\ttarget`` line per entry."""
+    r"""Persist the regex aliases, one ``/pattern/\ttarget`` line per entry."""
     _write_managed(
         _REGEX_ALIASES_FILENAME,
         [f"{alias.pattern}\t{','.join(alias.targets)}" for alias in aliases],
@@ -1510,7 +1521,7 @@ def get_queue() -> QueueSummary:
     the queue is empty.
     """
     output = container.run_in_container(
-        ["postqueue", "-j"], timeout=settings.mailserver_command_timeout
+        ["postqueue", "-j"], timeout=get_settings().mailserver_command_timeout
     )
     messages: list[QueueMessage] = []
     for line in output.splitlines():
@@ -1542,7 +1553,7 @@ def _validate_queue_id(queue_id: str) -> str:
 def flush_queue() -> QueueActionResult:
     """Ask Postfix to attempt delivery of every deferred message now."""
     output = container.run_in_container(
-        ["postqueue", "-f"], timeout=settings.mailserver_command_timeout
+        ["postqueue", "-f"], timeout=get_settings().mailserver_command_timeout
     )
     logger.info("Flushed the Postfix queue")
     return QueueActionResult(output=output.strip())
@@ -1552,7 +1563,7 @@ def delete_queued_message(queue_id: str) -> QueueActionResult:
     """Delete a single message from the Postfix queue."""
     cleaned = _validate_queue_id(queue_id)
     output = container.run_in_container(
-        ["postsuper", "-d", cleaned], timeout=settings.mailserver_command_timeout
+        ["postsuper", "-d", cleaned], timeout=get_settings().mailserver_command_timeout
     )
     logger.info("Deleted queued message %s", cleaned)
     return QueueActionResult(output=output.strip())
@@ -1561,7 +1572,7 @@ def delete_queued_message(queue_id: str) -> QueueActionResult:
 def delete_all_queued() -> QueueActionResult:
     """Delete every message currently in the Postfix queue."""
     output = container.run_in_container(
-        ["postsuper", "-d", "ALL"], timeout=settings.mailserver_command_timeout
+        ["postsuper", "-d", "ALL"], timeout=get_settings().mailserver_command_timeout
     )
     logger.info("Deleted every queued message")
     return QueueActionResult(output=output.strip())
@@ -1573,7 +1584,7 @@ def delete_all_queued() -> QueueActionResult:
 def _postconf(parameter: str) -> str:
     """Return the effective value of a Postfix ``main.cf`` parameter."""
     return container.run_in_container(
-        ["postconf", "-h", parameter], timeout=settings.mailserver_command_timeout
+        ["postconf", "-h", parameter], timeout=get_settings().mailserver_command_timeout
     ).strip()
 
 
@@ -1634,7 +1645,7 @@ def get_tls_certificate() -> TlsCertificate:
             "-ext",
             "subjectAltName",
         ],
-        timeout=settings.mailserver_command_timeout,
+        timeout=get_settings().mailserver_command_timeout,
     )
     fields = _parse_certificate(raw)
     not_after = _parse_openssl_date(fields.get("notAfter", ""))
@@ -1908,5 +1919,5 @@ def get_environment() -> MailserverEnvironment:
 
 def restart_container() -> None:
     """Restart the mailserver container, applying every setting pending one."""
-    container.restart_container(timeout=settings.mailserver_restart_timeout)
+    container.restart_container(timeout=get_settings().mailserver_restart_timeout)
     logger.info("Restarted the mailserver container")

@@ -35,6 +35,11 @@ Mailserver management is always on: all it needs is a reachable Docker socket.
 The docker CLI (`docker`) and the config directory inside the mailserver
 container (`/tmp/docker-mailserver`) are constants, not settings.
 
+`docker-compose.yml` also reads `DOCKER_GID` (default `999`): the group owning
+`/var/run/docker.sock` on the host, given to the Docker socket proxy so that it
+can reach the socket. It is a Compose variable, not an application setting:
+set it with `echo "DOCKER_GID=$(stat -c %g /var/run/docker.sock)" >> .env`.
+
 ## Fail2ban
 
 The fail2ban views follow the mailserver's own `ENABLE_FAIL2BAN` toggle: when

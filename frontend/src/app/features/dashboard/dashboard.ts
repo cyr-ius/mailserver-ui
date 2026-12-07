@@ -24,7 +24,7 @@ import {
   TlsCertificate,
 } from '../../core/mailserver.models';
 import { UsersService } from '../../core/users.service';
-import { mailserverErrorMessage } from '../mailserver/mailserver.utils';
+import { mailserverErrorMessage } from '../../shared/mailserver-error';
 import { formatBytes } from '../../shared/format';
 import { AccountsCard, AccountsOverview } from './accounts-card/accounts-card';
 import { BannedIpsCard } from './banned-ips-card/banned-ips-card';

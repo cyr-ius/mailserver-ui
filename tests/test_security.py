@@ -9,6 +9,7 @@ import pytest
 from fastapi import FastAPI
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from app.config import get_settings
 from app.security import CsrfMiddleware, DatabaseRateLimiter, RateLimitMiddleware
 from app.services import pat_service
 
@@ -194,7 +195,7 @@ async def test_the_spa_page_carries_a_fresh_nonce_for_angular_styles(
 async def test_swagger_runs_its_inline_script_by_nonce_only(
     client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("app.main.settings.swagger_enabled", True)
+    monkeypatch.setattr(get_settings(), "swagger_enabled", True)
 
     page = await client.get("/api/docs")
 

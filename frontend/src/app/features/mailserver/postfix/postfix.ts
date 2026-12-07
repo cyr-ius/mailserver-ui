@@ -4,7 +4,7 @@ import { Message, msg } from '../../../core/i18n/i18n.service';
 import { MailserverService } from '../../../core/mailserver.service';
 import { PostfixMasterOverride, PostfixOverride } from '../../../core/mailserver.models';
 import { Keyed, withRowId, withRowIds } from '../../../shared/row-id';
-import { mailserverErrorMessage } from '../mailserver.utils';
+import { mailserverErrorMessage } from '../../../shared/mailserver-error';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 /** Extra parameters appended to Postfix main.cf and master.cf. */

@@ -66,7 +66,7 @@ os.chdir(_SANDBOX)
 try:
     from app import database
     from app.auth import SessionUser, create_session_token, hash_password
-    from app.config import settings
+    from app.config import get_settings
     from app.main import app
     from app.models.user_models import User
 finally:
@@ -170,7 +170,7 @@ def login_as(client: httpx.AsyncClient, user: User) -> httpx.AsyncClient:
             provider="local",
         )
     )
-    client.cookies.set(settings.auth_cookie_name, token)
+    client.cookies.set(get_settings().auth_cookie_name, token)
     return client
 
 
