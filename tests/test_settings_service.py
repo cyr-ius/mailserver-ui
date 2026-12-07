@@ -23,7 +23,7 @@ def env(monkeypatch: pytest.MonkeyPatch) -> Settings:
         oidc_client_secret="from-env",
         smtp_security="tls",
     )
-    monkeypatch.setattr(settings_service, "settings", defined)
+    monkeypatch.setattr(settings_service, "get_settings", lambda: defined)
     return defined
 
 
@@ -34,7 +34,8 @@ async def test_a_defined_variable_wins_over_the_stored_value(
     await settings_service.update_oidc_settings(
         session, OidcSettingsUpdate(issuer="https://stored.example", client_id="ui")
     )
-    monkeypatch.setattr(settings_service, "settings", Settings(oidc_issuer="https://idp.example"))
+    defined = Settings(oidc_issuer="https://idp.example")
+    monkeypatch.setattr(settings_service, "get_settings", lambda: defined)
 
     config = await settings_service.get_oidc_settings(session)
 

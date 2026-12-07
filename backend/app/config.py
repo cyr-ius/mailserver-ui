@@ -304,8 +304,3 @@ class Settings(BaseSettings):
 def get_settings() -> Settings:
     """Get cached application settings."""
     return Settings()
-
-
-app_settings = get_settings()
-# ``settings`` is the canonical name imported across the app.
-settings = app_settings

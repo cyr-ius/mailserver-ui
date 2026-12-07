@@ -13,7 +13,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import SessionUser, create_session_token
 from ..client_ip import get_client_ip, is_secure_request
-from ..config import settings
+from ..config import get_settings
 from ..depends import get_session, require_user
 from ..exceptions import (
     BadGatewayException,
@@ -65,9 +65,9 @@ class AuthConfig(BaseModel):
 def _set_session_cookie(response: Response, token: str, *, secure: bool) -> None:
     """Set the HttpOnly session cookie carrying the signed session token."""
     response.set_cookie(
-        key=settings.auth_cookie_name,
+        key=get_settings().auth_cookie_name,
         value=token,
-        max_age=settings.token_expire_minutes * 60,
+        max_age=get_settings().token_expire_minutes * 60,
         httponly=True,
         secure=secure,
         samesite="lax",
@@ -90,9 +90,9 @@ async def auth_config(session: SessionDep) -> AuthConfig:
     return AuthConfig(
         local_enabled=not cfg.oidc_only,
         oidc_enabled=cfg.enabled,
-        pats_enabled=settings.api_keys_enabled,
-        update_check_enabled=settings.update_check_enabled,
-        swagger_enabled=settings.swagger_enabled,
+        pats_enabled=get_settings().api_keys_enabled,
+        update_check_enabled=get_settings().update_check_enabled,
+        swagger_enabled=get_settings().swagger_enabled,
     )
 
 
@@ -148,7 +148,7 @@ async def logout(
     user: Annotated[SessionUser, Depends(require_user)],
 ) -> dict[str, str]:
     """Clear the session cookie."""
-    _clear_cookie(response, settings.auth_cookie_name)
+    _clear_cookie(response, get_settings().auth_cookie_name)
     await audit_service.record(
         session,
         ip=get_client_ip(request),
@@ -172,7 +172,7 @@ def _encode_state(state: str, nonce: str, code_verifier: str) -> str:
         "code_verifier": code_verifier,
         "exp": int(time.time()) + _OIDC_STATE_TTL_S,
     }
-    token: str = jwt.encode(payload, settings.signing_key, algorithm=_STATE_ALGORITHM)
+    token: str = jwt.encode(payload, get_settings().signing_key, algorithm=_STATE_ALGORITHM)
     return token
 
 
@@ -181,7 +181,7 @@ def _decode_state(token: str) -> dict[str, str] | None:
     try:
         payload: dict[str, str] = jwt.decode(
             token,
-            settings.signing_key,
+            get_settings().signing_key,
             algorithms=[_STATE_ALGORITHM],
             options={"require": ["exp"]},
         )

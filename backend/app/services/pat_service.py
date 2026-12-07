@@ -14,7 +14,7 @@ from sqlalchemy import delete
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from ..config import settings
+from ..config import get_settings
 from ..exceptions import BadRequestException, ConflictException
 from ..models.pat_models import Pat
 from ..models.user_models import User
@@ -101,8 +101,10 @@ async def create(
     name = name.strip()
     if not name:
         raise BadRequestException("A token name is required")
-    if len(await list_for_user(session, user.id)) >= settings.pat_max_per_user:
-        raise ConflictException(f"You cannot own more than {settings.pat_max_per_user} tokens")
+    if len(await list_for_user(session, user.id)) >= get_settings().pat_max_per_user:
+        raise ConflictException(
+            f"You cannot own more than {get_settings().pat_max_per_user} tokens"
+        )
 
     raw_token = TOKEN_PREFIX + secrets.token_urlsafe(_TOKEN_BYTES)
     expires_at = _utcnow() + timedelta(days=expires_in_days) if expires_in_days else None

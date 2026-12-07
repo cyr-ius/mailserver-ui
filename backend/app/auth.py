@@ -18,7 +18,7 @@ import bcrypt
 import jwt
 from pydantic import BaseModel
 
-from .config import settings
+from .config import get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -111,9 +111,9 @@ def create_session_token(user: SessionUser) -> str:
         "role": user.role,
         "provider": user.provider,
         "iat": now,
-        "exp": now + settings.token_expire_minutes * 60,
+        "exp": now + get_settings().token_expire_minutes * 60,
     }
-    token: str = jwt.encode(payload, settings.signing_key, algorithm=_ALGORITHM)
+    token: str = jwt.encode(payload, get_settings().signing_key, algorithm=_ALGORITHM)
     return token
 
 
@@ -122,7 +122,7 @@ def decode_session_token(token: str) -> SessionUser | None:
     try:
         payload = jwt.decode(
             token,
-            settings.signing_key,
+            get_settings().signing_key,
             algorithms=[_ALGORITHM],
             options={"require": ["exp", "iat", "sub"]},
         )

@@ -16,7 +16,7 @@ from typing import Any
 import httpx
 from pydantic import BaseModel
 
-from ..config import DEFAULT_TIMEOUT, settings
+from ..config import DEFAULT_TIMEOUT, get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -89,7 +89,7 @@ def _extract(document: dict[str, Any]) -> UpdateInfo:
 async def latest_release() -> UpdateInfo:
     """Return the latest GitHub release, cached; a neutral result on any failure."""
     global _cache
-    if not settings.update_check_enabled:
+    if not get_settings().update_check_enabled:
         return UpdateInfo()
     now = time.monotonic()
     if _cache is not None:

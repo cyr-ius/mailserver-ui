@@ -49,7 +49,7 @@ from typing import Any
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.serialization import load_pem_private_key
 
-from ..config import settings
+from ..config import get_settings
 from ..exceptions import BadRequestException, ConflictException, NotFoundException
 from ..models.mailserver_models import (
     DkimGenerateRequest,
@@ -763,7 +763,7 @@ def generate_dkim(payload: DkimGenerateRequest) -> list[DkimKey]:
             raise BadRequestException(f"Invalid domain: {domain!r}")
         args += ["domain", domain]
 
-    container.run_in_container(args, timeout=settings.mailserver_command_timeout)
+    container.run_in_container(args, timeout=get_settings().mailserver_command_timeout)
     logger.info(
         "Generated DKIM keys (selector=%s, domain=%s)",
         selector,
@@ -841,8 +841,8 @@ def delete_restriction(kind: str, address: str) -> None:
 def get_mail_logs() -> MailLog:
     """Return the trailing lines of the mailserver mail log via ``docker exec``."""
     output = container.run_in_container(
-        ["tail", "-n", str(settings.mailserver_log_lines), _MAIL_LOG_PATH],
-        timeout=settings.mailserver_command_timeout,
+        ["tail", "-n", str(get_settings().mailserver_log_lines), _MAIL_LOG_PATH],
+        timeout=get_settings().mailserver_command_timeout,
     )
     return MailLog(lines=output.splitlines())
 
@@ -877,7 +877,7 @@ def list_services() -> list[ServiceStatus]:
     """
     output = container.run_in_container(
         ["supervisorctl", "status"],
-        timeout=settings.mailserver_command_timeout,
+        timeout=get_settings().mailserver_command_timeout,
         check=False,
     )
     services = [
@@ -943,10 +943,10 @@ def get_mail_stats() -> MailStats:
     deduplication, and it is counted every time rather than collapsing unrelated
     messages into one.
     """
-    hours = settings.mailserver_stats_hours
+    hours = get_settings().mailserver_stats_hours
     output = container.run_in_container(
-        ["tail", "-n", str(settings.mailserver_stats_log_lines), _MAIL_LOG_PATH],
-        timeout=settings.mailserver_command_timeout,
+        ["tail", "-n", str(get_settings().mailserver_stats_log_lines), _MAIL_LOG_PATH],
+        timeout=get_settings().mailserver_command_timeout,
     )
 
     now = datetime.now(tz=UTC)
@@ -1510,7 +1510,7 @@ def get_queue() -> QueueSummary:
     the queue is empty.
     """
     output = container.run_in_container(
-        ["postqueue", "-j"], timeout=settings.mailserver_command_timeout
+        ["postqueue", "-j"], timeout=get_settings().mailserver_command_timeout
     )
     messages: list[QueueMessage] = []
     for line in output.splitlines():
@@ -1542,7 +1542,7 @@ def _validate_queue_id(queue_id: str) -> str:
 def flush_queue() -> QueueActionResult:
     """Ask Postfix to attempt delivery of every deferred message now."""
     output = container.run_in_container(
-        ["postqueue", "-f"], timeout=settings.mailserver_command_timeout
+        ["postqueue", "-f"], timeout=get_settings().mailserver_command_timeout
     )
     logger.info("Flushed the Postfix queue")
     return QueueActionResult(output=output.strip())
@@ -1552,7 +1552,7 @@ def delete_queued_message(queue_id: str) -> QueueActionResult:
     """Delete a single message from the Postfix queue."""
     cleaned = _validate_queue_id(queue_id)
     output = container.run_in_container(
-        ["postsuper", "-d", cleaned], timeout=settings.mailserver_command_timeout
+        ["postsuper", "-d", cleaned], timeout=get_settings().mailserver_command_timeout
     )
     logger.info("Deleted queued message %s", cleaned)
     return QueueActionResult(output=output.strip())
@@ -1561,7 +1561,7 @@ def delete_queued_message(queue_id: str) -> QueueActionResult:
 def delete_all_queued() -> QueueActionResult:
     """Delete every message currently in the Postfix queue."""
     output = container.run_in_container(
-        ["postsuper", "-d", "ALL"], timeout=settings.mailserver_command_timeout
+        ["postsuper", "-d", "ALL"], timeout=get_settings().mailserver_command_timeout
     )
     logger.info("Deleted every queued message")
     return QueueActionResult(output=output.strip())
@@ -1573,7 +1573,7 @@ def delete_all_queued() -> QueueActionResult:
 def _postconf(parameter: str) -> str:
     """Return the effective value of a Postfix ``main.cf`` parameter."""
     return container.run_in_container(
-        ["postconf", "-h", parameter], timeout=settings.mailserver_command_timeout
+        ["postconf", "-h", parameter], timeout=get_settings().mailserver_command_timeout
     ).strip()
 
 
@@ -1634,7 +1634,7 @@ def get_tls_certificate() -> TlsCertificate:
             "-ext",
             "subjectAltName",
         ],
-        timeout=settings.mailserver_command_timeout,
+        timeout=get_settings().mailserver_command_timeout,
     )
     fields = _parse_certificate(raw)
     not_after = _parse_openssl_date(fields.get("notAfter", ""))
@@ -1908,5 +1908,5 @@ def get_environment() -> MailserverEnvironment:
 
 def restart_container() -> None:
     """Restart the mailserver container, applying every setting pending one."""
-    container.restart_container(timeout=settings.mailserver_restart_timeout)
+    container.restart_container(timeout=get_settings().mailserver_restart_timeout)
     logger.info("Restarted the mailserver container")

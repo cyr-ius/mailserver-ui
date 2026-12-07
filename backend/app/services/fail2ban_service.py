@@ -20,7 +20,7 @@ import configparser
 import ipaddress
 import logging
 
-from ..config import settings
+from ..config import get_settings
 from ..exceptions import BadRequestException
 from ..models.fail2ban_models import (
     BannedIp,
@@ -81,7 +81,7 @@ def _run(args: list[str]) -> str:
     reading the toggle costs a ``docker exec`` of its own. See
     :func:`app.services.container.run_in_container`.
     """
-    return run_in_container(args, timeout=settings.fail2ban_command_timeout)
+    return run_in_container(args, timeout=get_settings().fail2ban_command_timeout)
 
 
 def _validate_ip(raw: str) -> str:
@@ -180,7 +180,7 @@ def get_log() -> Fail2banLog:
     _ensure_enabled()
     output = _run(["setup", "fail2ban", "log"])
     lines = output.splitlines()
-    return Fail2banLog(lines=lines[-settings.fail2ban_log_lines :])
+    return Fail2banLog(lines=lines[-get_settings().fail2ban_log_lines :])
 
 
 # ── Ban policy (fail2ban-jail.cf) ─────────────────────────────────────────────

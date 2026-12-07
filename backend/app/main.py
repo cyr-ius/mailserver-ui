@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from .config import settings
+from .config import get_settings
 from .database import engine, migrate_database
 from .exceptions import BaseAPIException, api_exception_handler, unexpected_error_handler
 from .routers import (
@@ -41,7 +41,7 @@ from .utils import resolve_safe_path
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(
-    level=settings.log_level,
+    level=get_settings().log_level,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
 
@@ -53,12 +53,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Connecting to syslog blocks (TCP, TLS handshake): off the event loop.
     await asyncio.to_thread(
         audit_service.configure_syslog,
-        settings.audit_syslog_address,
-        settings.audit_syslog_ca_file,
+        get_settings().audit_syslog_address,
+        get_settings().audit_syslog_ca_file,
     )
     async with AsyncSession(engine, expire_on_commit=False) as session:
         await user_service.ensure_default_admin(session)
-        await audit_service.purge(session, settings.audit_retention_days, settings.audit_max_events)
+        await audit_service.purge(
+            session, get_settings().audit_retention_days, get_settings().audit_max_events
+        )
     yield
     # Send the entries still queued for syslog before the process exits.
     await asyncio.to_thread(audit_service.configure_syslog, "")
@@ -67,8 +69,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     title="Mailserver UI",
     description="REST API for docker mailserver management",
-    version=settings.app_version,
-    openapi_url="/api/openapi.json" if settings.swagger_enabled else None,
+    version=get_settings().app_version,
+    openapi_url="/api/openapi.json" if get_settings().swagger_enabled else None,
     docs_url=None,
     redoc_url=None,
     lifespan=lifespan,
@@ -84,18 +86,18 @@ app.add_exception_handler(Exception, unexpected_error_handler)
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(
     CsrfMiddleware,
-    session_cookie=settings.auth_cookie_name,
-    login_path=settings.rate_limit_auth_path,
+    session_cookie=get_settings().auth_cookie_name,
+    login_path=get_settings().rate_limit_auth_path,
 )
-if settings.rate_limit_enabled:
+if get_settings().rate_limit_enabled:
     # Added last → outermost: throttled requests are rejected before any work.
     app.add_middleware(
         RateLimitMiddleware,
-        max_requests=settings.rate_limit_max_requests,
-        window_seconds=settings.rate_limit_window_seconds,
-        login_max_attempts=settings.rate_limit_auth_max_requests,
-        login_window_seconds=settings.rate_limit_auth_window_seconds,
-        login_path=settings.rate_limit_auth_path,
+        max_requests=get_settings().rate_limit_max_requests,
+        window_seconds=get_settings().rate_limit_window_seconds,
+        login_max_attempts=get_settings().rate_limit_auth_max_requests,
+        login_window_seconds=get_settings().rate_limit_auth_window_seconds,
+        login_path=get_settings().rate_limit_auth_path,
     )
 
 # ── API routers ───────────────────────────────────────────────────────────────
@@ -121,7 +123,7 @@ async def swagger_ui(request: Request) -> HTMLResponse:
 
     Its inline start-up script carries the CSP nonce of the response.
     """
-    if not settings.swagger_enabled:
+    if not get_settings().swagger_enabled:
         raise HTTPException(status_code=404, detail="Not Found")
     page = get_swagger_ui_html(
         openapi_url="/api/openapi.json",

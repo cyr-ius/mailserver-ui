@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlmodel import SQLModel
 
 from app import database
-from app.config import settings
+from app.config import get_settings
 
 pytestmark = pytest.mark.anyio
 
@@ -25,7 +25,7 @@ async def file_engine(
     """Point the application at an empty SQLite file, as on a first startup."""
     engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'app.db'}")
     monkeypatch.setattr(database, "engine", engine)
-    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    monkeypatch.setattr(get_settings(), "data_dir", tmp_path)
     yield engine
     await engine.dispose()
 

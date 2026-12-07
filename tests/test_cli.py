@@ -11,7 +11,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app import cli, database
 from app.auth import verify_password
-from app.config import settings
+from app.config import get_settings
 from app.models.audit_models import AuditLog
 from app.models.user_models import User
 from app.services import user_service
@@ -21,7 +21,7 @@ from app.services import user_service
 def cli_database(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> str:
     """A SQLite file shared by the CLI (its own event loop) and the assertions."""
     url = f"sqlite+aiosqlite:///{tmp_path / 'cli.db'}"
-    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    monkeypatch.setattr(get_settings(), "data_dir", tmp_path)
     monkeypatch.setattr(cli, "engine", create_async_engine(url))
     monkeypatch.setattr(database, "engine", cli.engine)
     return url

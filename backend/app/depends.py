@@ -18,7 +18,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from .auth import SessionUser, decode_session_token, role_grants
-from .config import settings
+from .config import get_settings
 from .database import engine
 from .exceptions import ForbiddenException, UnauthorizedException
 from .services import pat_service, user_service
@@ -63,7 +63,7 @@ async def current_user_optional(
     request, so a session held by an account that has since been deactivated (or
     deleted) stops working immediately instead of surviving until the JWT expires.
     """
-    token = request.cookies.get(settings.auth_cookie_name)
+    token = request.cookies.get(get_settings().auth_cookie_name)
     if token:
         user = decode_session_token(token)
         if user is not None:
@@ -73,7 +73,7 @@ async def current_user_optional(
             logger.info("Rejected session of unknown or deactivated account %r", user.username)
             return None
 
-    if not settings.api_keys_enabled or bearer is None:
+    if not get_settings().api_keys_enabled or bearer is None:
         return None
     # Only a credential that looks like a PAT is resolved, so a session JWT sent
     # as a bearer token is never mistaken for one.
@@ -123,7 +123,7 @@ def require_session_login(
     Guards the endpoints that manage tokens themselves: a stolen token must not
     be enough to mint further ones, nor to revoke the ones its owner relies on.
     """
-    user = decode_session_token(request.cookies.get(settings.auth_cookie_name, ""))
+    user = decode_session_token(request.cookies.get(get_settings().auth_cookie_name, ""))
     if user is None:
         raise ForbiddenException(
             "This operation requires an interactive session, not a personal access token"

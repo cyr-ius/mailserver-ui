@@ -23,7 +23,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from .config import settings
+from .config import get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -62,8 +62,8 @@ _RENAMED_COLUMNS: tuple[tuple[str, str, str], ...] = (
 _DROPPED_TABLES: tuple[str, ...] = ("api_key",)
 
 engine = create_async_engine(
-    settings.database_url,
-    echo=settings.database_echo,
+    get_settings().database_url,
+    echo=get_settings().database_echo,
 )
 
 
@@ -77,9 +77,9 @@ def dialect_insert() -> Any:
 def _ensure_sqlite_dir() -> None:
     """Create the parent directory of a SQLite database file if missing."""
     prefix = "sqlite+aiosqlite:///"
-    if not settings.database_url.startswith(prefix):
+    if not get_settings().database_url.startswith(prefix):
         return
-    db_path = Path(settings.database_url[len(prefix) :])
+    db_path = Path(get_settings().database_url[len(prefix) :])
     db_path.parent.mkdir(parents=True, exist_ok=True)
 
 
@@ -161,8 +161,8 @@ def _migration_lock() -> Iterator[None]:
     Uvicorn starts its workers together: without the lock they would all apply
     the same revisions concurrently. The others wait, then find nothing to do.
     """
-    settings.data_dir.mkdir(parents=True, exist_ok=True)
-    with open(settings.data_dir / _MIGRATION_LOCK_FILE, "a") as lock:
+    get_settings().data_dir.mkdir(parents=True, exist_ok=True)
+    with open(get_settings().data_dir / _MIGRATION_LOCK_FILE, "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         try:
             yield
@@ -177,4 +177,4 @@ async def migrate_database() -> None:
     with _migration_lock():
         async with engine.begin() as connection:
             await connection.run_sync(_upgrade)
-    logger.info("Database ready at %s", settings.database_url)
+    logger.info("Database ready at %s", get_settings().database_url)

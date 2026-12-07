@@ -9,7 +9,7 @@ import pytest
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.auth import decode_session_token
-from app.config import settings
+from app.config import get_settings
 from app.models.settings_models import OidcSettingsUpdate
 from app.services import settings_service
 
@@ -27,7 +27,7 @@ async def test_login_sets_an_httponly_session_cookie(
     )
     assert response.status_code == 200
     cookie = response.headers["set-cookie"]
-    assert cookie.startswith(f"{settings.auth_cookie_name}=")
+    assert cookie.startswith(f"{get_settings().auth_cookie_name}=")
     assert "HttpOnly" in cookie
     assert (await client.get("/api/auth/me")).json()["username"] == "alice"
 
@@ -49,13 +49,13 @@ async def test_login_failure_does_not_reveal_the_reason(
     )
     assert response.status_code == 401
     assert response.json() == {"detail": "Invalid username or password"}
-    assert settings.auth_cookie_name not in response.cookies
+    assert get_settings().auth_cookie_name not in response.cookies
 
 
 def _token(key: str | None = "", algorithm: str = "HS256", **claims: object) -> str:
     now = int(time.time())
     payload = {"sub": "alice", "role": "admin", "iat": now, "exp": now + 60, **claims}
-    signing_key = settings.signing_key if key == "" else key
+    signing_key = get_settings().signing_key if key == "" else key
     return jwt.encode(payload, signing_key, algorithm=algorithm)
 
 

@@ -13,7 +13,7 @@ from typing import Any
 
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from ..config import settings
+from ..config import get_settings
 from ..exceptions import BadRequestException
 from ..models.mail_models import MAIL_SETTINGS_ID, MailSettings, MailSettingsUpdate
 from ..models.settings_models import OIDC_SETTINGS_ID, OidcSettings, OidcSettingsUpdate
@@ -63,7 +63,7 @@ def _env_values(
 
 def _locked_fields(fields: dict[str, tuple[str, ...]]) -> dict[str, str]:
     """Return the stored fields that a defined environment variable sets, with its name."""
-    defined = settings.model_fields_set
+    defined = get_settings().model_fields_set
     return {
         field: env.upper() for env, stored in fields.items() if env in defined for field in stored
     }
@@ -227,17 +227,17 @@ def _seed_mail_from_env() -> MailSettings:
     """Build the initial mail settings row from environment-backed settings."""
     return MailSettings(
         id=MAIL_SETTINGS_ID,
-        enabled=settings.smtp_enabled,
-        host=settings.smtp_host,
-        port=settings.smtp_port,
-        username=settings.smtp_username,
-        password=settings.smtp_password.get_secret_value(),
-        use_tls=settings.smtp_security == "starttls",
-        use_ssl=settings.smtp_security == "tls",
-        from_address=settings.smtp_from,
-        recipients=settings.smtp_recipients,
-        notify_auth_events=settings.smtp_notify_auth_events,
-        notify_audit_events=settings.smtp_notify_audit_events,
+        enabled=get_settings().smtp_enabled,
+        host=get_settings().smtp_host,
+        port=get_settings().smtp_port,
+        username=get_settings().smtp_username,
+        password=get_settings().smtp_password.get_secret_value(),
+        use_tls=get_settings().smtp_security == "starttls",
+        use_ssl=get_settings().smtp_security == "tls",
+        from_address=get_settings().smtp_from,
+        recipients=get_settings().smtp_recipients,
+        notify_auth_events=get_settings().smtp_notify_auth_events,
+        notify_audit_events=get_settings().smtp_notify_audit_events,
     )
 
 
@@ -251,17 +251,17 @@ def _seed_from_env() -> OidcSettings:
     """Build the initial OIDC settings row from environment-backed settings."""
     return OidcSettings(
         id=OIDC_SETTINGS_ID,
-        enabled=settings.oidc_enabled,
-        issuer=settings.oidc_issuer,
-        client_id=settings.oidc_client_id,
-        client_secret=settings.oidc_client_secret.get_secret_value(),
-        redirect_uri=settings.oidc_redirect_uri,
-        post_logout_redirect_uri=settings.oidc_post_logout_redirect_uri,
-        scope=settings.oidc_scope,
-        oidc_only=settings.oidc_only,
-        admin_group_claim=settings.oidc_admin_group_claim,
-        admin_group=settings.oidc_admin_group,
-        manager_group_claim=settings.oidc_manager_group_claim,
-        manager_group=settings.oidc_manager_group,
-        restrict_to_groups=settings.oidc_restrict_to_groups,
+        enabled=get_settings().oidc_enabled,
+        issuer=get_settings().oidc_issuer,
+        client_id=get_settings().oidc_client_id,
+        client_secret=get_settings().oidc_client_secret.get_secret_value(),
+        redirect_uri=get_settings().oidc_redirect_uri,
+        post_logout_redirect_uri=get_settings().oidc_post_logout_redirect_uri,
+        scope=get_settings().oidc_scope,
+        oidc_only=get_settings().oidc_only,
+        admin_group_claim=get_settings().oidc_admin_group_claim,
+        admin_group=get_settings().oidc_admin_group,
+        manager_group_claim=get_settings().oidc_manager_group_claim,
+        manager_group=get_settings().oidc_manager_group,
+        restrict_to_groups=get_settings().oidc_restrict_to_groups,
     )

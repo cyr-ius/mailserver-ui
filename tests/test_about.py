@@ -6,7 +6,7 @@ from typing import Any
 import httpx
 import pytest
 
-from app.config import settings
+from app.config import get_settings
 from app.services import update_service
 
 from .conftest import MakeUser, login_as
@@ -82,7 +82,7 @@ async def test_a_disabled_check_never_calls_github(
 ) -> None:
     github = _Github(httpx.Response(200, json=RELEASE))
     github.install(monkeypatch)
-    monkeypatch.setattr(settings, "update_check_enabled", False)
+    monkeypatch.setattr(get_settings(), "update_check_enabled", False)
 
     response = await user.get("/api/about/update")
 

@@ -14,7 +14,7 @@ from starlette.types import ASGIApp
 
 from . import database
 from .client_ip import get_client_ip, is_secure_request
-from .config import settings
+from .config import get_settings
 from .models.rate_limit_models import RateLimitBucket
 
 logger = logging.getLogger(__name__)
@@ -211,7 +211,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         # Buckets keyed by "<scope>:<ip>"; global and login
         # limits live in the same store under distinct prefixes.
         self._limiter = DatabaseRateLimiter()
-        if not settings.trusted_proxies:
+        if not get_settings().trusted_proxies:
             logger.warning(
                 "Rate limiting is enabled but no trusted_proxies are configured. "
                 "Behind a reverse proxy every request will share the proxy IP as "
