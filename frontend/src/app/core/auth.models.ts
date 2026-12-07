@@ -4,6 +4,11 @@ import type { ThemeMode } from './theme.service';
 /** Application roles, ordered from least to most privileged. */
 export const ROLES = ['guest', 'mailbox_manager', 'admin'] as const;
 export type Role = (typeof ROLES)[number];
+
+/** The role named by `value`, or undefined when it names none (e.g. a select's "all"). */
+export function parseRole(value: string): Role | undefined {
+  return ROLES.find(role => role === value);
+}
 export type AuthProvider = 'local' | 'oidc';
 
 const ROLE_LABELS: Record<Role, MessageKey> = {

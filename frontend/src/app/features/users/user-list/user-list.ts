@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
-import { ROLES, Role, User, roleLabel } from '../../../core/auth.models';
+import { ROLES, Role, User, parseRole, roleLabel } from '../../../core/auth.models';
 import { AuthService } from '../../../core/auth.service';
 import { UsersService } from '../../../core/users.service';
 import { eventValue } from '../../../shared/event-value';
@@ -99,11 +99,12 @@ export class UserList {
   }
 
   protected onUserRoleFilter(event: Event): void {
-    this.userRoleFilter.set(this.selectValue(event) as Role | '');
+    this.userRoleFilter.set(parseRole(this.selectValue(event)) ?? '');
   }
 
   protected onUserStatusFilter(event: Event): void {
-    this.userStatusFilter.set(this.selectValue(event) as '' | 'active' | 'inactive');
+    const status = this.selectValue(event);
+    this.userStatusFilter.set(status === 'active' || status === 'inactive' ? status : '');
   }
 
   protected startCreateUser(): void {

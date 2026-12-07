@@ -10,9 +10,10 @@ import {
 } from '@angular/core';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 
-import { ROLES, Role, User, roleLabel } from '../../../core/auth.models';
+import { ROLES, Role, User, parseRole, roleLabel } from '../../../core/auth.models';
 import { GroupWithMembers } from '../../../core/group.models';
 import { GroupsService } from '../../../core/groups.service';
+import { eventValue } from '../../../shared/event-value';
 import { FieldError } from '../../../shared/field-error/field-error';
 import { SortHeader } from '../../../shared/sort-header/sort-header';
 import { TableSearch } from '../../../shared/table-search/table-search';
@@ -106,7 +107,7 @@ export class GroupList {
   }
 
   protected onGroupRoleFilter(event: Event): void {
-    this.groupRoleFilter.set((event.target as HTMLSelectElement).value as Role | '');
+    this.groupRoleFilter.set(parseRole(eventValue(event)) ?? '');
   }
 
   /** Creates the group, or saves the one being edited when `editedGroupId` is set. */
