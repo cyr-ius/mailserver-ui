@@ -14,7 +14,7 @@ dependencies = [
     "packaging>=26.4",
     "passlib[bcrypt]==1.9.6",
     "pydantic-settings==2.16.4",
-    "python-multipart==0.0.34",
+    "python-multipart==0.0.37",
     "sqlmodel>=0.0.50",
     "sqlalchemy[asyncio]>=2.1",
     "alembic>=1.16",
