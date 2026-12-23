@@ -329,16 +329,21 @@ async def list_dkim_keys(_admin: AdminDep, page: PageDep) -> list[DkimKey]:
 # domain or for each configured domain, like the fixed-size lists above.
 @router.post("/dkim", response_model=list[DkimKey], status_code=status.HTTP_201_CREATED)
 async def generate_dkim(
-    payload: DkimGenerateRequest, _admin: AdminDep, audit: AuditDep
+    payload: DkimGenerateRequest, _admin: AdminDep, session: SessionDep, audit: AuditDep
 ) -> list[DkimKey]:
     """Generate DKIM keys inside the mailserver container (admin only)."""
-    result = await run_in_threadpool(mailserver_service.generate_dkim, payload)
+    result, declared = await run_in_threadpool(mailserver_service.generate_dkim, payload)
     await audit.record(
         "mailserver",
         "dkim.generate",
         target=payload.domain or "all domains",
         detail=f"Selector: {payload.selector}, key size: {payload.key_size}",
     )
+    if declared:
+        await audit.record("mailserver", "dkim.declare", target=", ".join(declared))
+        await pending_action_service.mark_restart_required(
+            session, key="dkim-signing", title="DKIM signing domains added to Rspamd"
+        )
     return result
 
 

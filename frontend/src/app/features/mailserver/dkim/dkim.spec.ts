@@ -16,6 +16,7 @@ const KEY = {
   record_name: 'mail._domainkey.example.com.',
   public_key: 'abc',
   txt_value: 'v=DKIM1; k=rsa; p=abc',
+  signing_configured: true,
 };
 
 async function settle(fixture: ComponentFixture<unknown>) {
@@ -56,10 +57,12 @@ describe('Dkim', () => {
     page.onGenerate();
     const req = httpMock.expectOne(r => r.method === 'POST' && r.url === '/api/mailserver/dkim');
     expect(req.request.body).toEqual({ domain: 'example.com', selector: 'sel', key_size: 4096 });
-    req.flush([KEY]);
+    const other = { ...KEY, record_name: 'other', signing_configured: false };
+    req.flush([KEY, other]);
     await settle(fixture);
 
     expect(el.querySelector('.alert-success')).not.toBeNull();
+    expect(el.querySelectorAll('[data-testid="dkim-not-declared"]').length).toBe(1);
   });
 
   it('migrates the OpenDKIM keys only once the user confirms', async () => {

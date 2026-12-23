@@ -124,6 +124,11 @@
               {{ key.domain }}
             </h2>
           </div>
+          @if (!key.signing_configured) {
+            <div class="alert alert-warning small py-2" data-testid="dkim-not-declared">
+              {{ 'dkim.notDeclared' | t }}
+            </div>
+          }
           <dl class="row mb-0">
             <dt class="col-12 col-sm-3 text-body-secondary fw-normal">
               {{ 'dkim.recordName' | t }}

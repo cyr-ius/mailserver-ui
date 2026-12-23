@@ -97,7 +97,7 @@ Mailbox management requires the mailserver to run with
 
 The rest adapts to whatever the container was started with: DKIM keys are read
 from `opendkim/keys` or from Rspamd's own directory depending on
-`ENABLE_RSPAMD`, and any page whose feature is off (`ENABLE_QUOTAS`,
+`ENABLE_OPENDKIM` and `ENABLE_RSPAMD` (from both when both run), and any page whose feature is off (`ENABLE_QUOTAS`,
 `ENABLE_FAIL2BAN`, `ENABLE_SPAMASSASSIN`, `ENABLE_POSTGREY`, `ENABLE_AMAVIS`)
 warns that its file is stored but never read.
 

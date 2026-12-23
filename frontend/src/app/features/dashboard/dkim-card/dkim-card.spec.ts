@@ -4,12 +4,13 @@ import { provideRouter } from '@angular/router';
 import { DkimCard } from './dkim-card';
 
 const tile = <T>(data: T | null) => ({ loading: false, error: null, data });
-const key = (domain: string) => ({
+const key = (domain: string, signing_configured = true) => ({
   domain,
   selector: 'mail',
   record_name: '',
   public_key: '',
   txt_value: '',
+  signing_configured,
 });
 const mailbox = (email: string) => ({ email, domain: email.split('@')[1], quota: null });
 
@@ -23,13 +24,13 @@ function render(keys: ReturnType<typeof key>[] | null, mailboxes: ReturnType<typ
 }
 
 describe('DkimCard', () => {
-  it('reports which hosted domains have no DKIM key', () => {
+  it('reports which hosted domains do not sign their mail', () => {
     const page = render(
-      [key('a.test')],
-      [mailbox('x@a.test'), mailbox('y@a.test'), mailbox('z@b.test')]
+      [key('a.test'), key('c.test', false)],
+      [mailbox('x@a.test'), mailbox('y@a.test'), mailbox('z@b.test'), mailbox('z@c.test')]
     );
 
-    expect(page['dkimCoverage']()).toEqual({ signed: 1, total: 2, missing: ['b.test'] });
+    expect(page['dkimCoverage']()).toEqual({ signed: 1, total: 3, missing: ['b.test', 'c.test'] });
   });
 
   it('gives no coverage while a tile has not loaded', () => {

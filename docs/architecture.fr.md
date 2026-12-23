@@ -34,8 +34,8 @@ La gestion des boîtes aux lettres exige que le serveur de mail tourne avec
 `dovecot-quotas.cf`, que seul le provisioner FILE lit.
 
 Le reste s'adapte aux options de démarrage du conteneur : les clés DKIM sont lues
-dans `opendkim/keys` ou dans le répertoire propre à Rspamd selon `ENABLE_RSPAMD`,
-et toute page dont la fonctionnalité est désactivée (`ENABLE_QUOTAS`,
+dans `opendkim/keys` ou dans le répertoire propre à Rspamd selon `ENABLE_OPENDKIM`
+et `ENABLE_RSPAMD` (dans les deux si les deux sont actifs), et toute page dont la fonctionnalité est désactivée (`ENABLE_QUOTAS`,
 `ENABLE_FAIL2BAN`, `ENABLE_SPAMASSASSIN`, `ENABLE_POSTGREY`, `ENABLE_AMAVIS`)
 prévient que son fichier est enregistré mais jamais lu.
 

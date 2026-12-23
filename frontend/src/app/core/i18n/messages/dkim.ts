@@ -27,6 +27,8 @@ export const dkim = defineMessages({
     'dkim.migrated':
       'Migrated {domains} to Rspamd. Restart the mailserver container for it to start signing with the migrated key(s).',
     'dkim.generated': 'DKIM keys generated.',
+    'dkim.notDeclared':
+      'This domain has no entry in rspamd/override.d/dkim_signing.conf: Rspamd may not sign its mail. Generate the keys again with the domain left empty to add it; if this warning remains, add it by hand.',
   },
   fr: {
     'dkim.intro':
@@ -55,5 +57,7 @@ export const dkim = defineMessages({
     'dkim.migrated':
       "{domains} migré vers Rspamd. Redémarrez le conteneur du serveur de messagerie pour qu'il commence à signer avec la ou les clés migrées.",
     'dkim.generated': 'Clés DKIM générées.',
+    'dkim.notDeclared':
+      "Ce domaine n'a pas d'entrée dans rspamd/override.d/dkim_signing.conf : Rspamd risque de ne pas signer ses mails. Relancez la génération en laissant le domaine vide pour l'ajouter ; si cet avertissement persiste, ajoutez-le à la main.",
   },
 });
