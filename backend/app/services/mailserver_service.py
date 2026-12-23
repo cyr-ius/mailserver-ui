@@ -43,6 +43,7 @@ the container is restarted; the schemas that carry a single such file set
 import json
 import logging
 import re
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
@@ -105,6 +106,7 @@ _OPENDKIM_KEYS_DIR = "opendkim/keys"
 _RSPAMD_DKIM_DIR = "rspamd/dkim"
 _RSPAMD_OVERRIDE_DIR = "rspamd/override.d"
 _RSPAMD_DKIM_SIGNING_CONF = f"{_RSPAMD_OVERRIDE_DIR}/dkim_signing.conf"
+_RSPAMD_DKIM_SELECTOR_MAP = "rspamd/dkim_selectors.map"
 _ACCOUNTS_FILENAME = "postfix-accounts.cf"
 _DOVECOT_MASTERS_FILENAME = "dovecot-masters.cf"
 _SIEVE_FILENAMES: dict[str, str] = {
@@ -228,6 +230,9 @@ _SIGNING_SECTION_RE = re.compile(r"^[ \t]*domain[ \t]*\{[ \t]*(?:#.*)?\r?\n", re
 _SIGNING_ENTRY_RE = re.compile(
     r'^[ \t]*"?([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)"?[ \t]*\{', re.MULTILINE
 )
+
+# ``key = value;`` of ``dkim_signing.conf``, quotes dropped.
+_SIGNING_SETTING_RE = re.compile(r'^[ \t]*(\w+)[ \t]*=[ \t]*"?([^";\n]+)"?[ \t]*;', re.MULTILINE)
 
 # A local alias name in ``/etc/aliases``: no "@", no whitespace, no ":".
 _SYSTEM_ALIAS_NAME_RE = re.compile(r"^[A-Za-z0-9._-]+$")
@@ -638,37 +643,81 @@ def _opendkim_keys() -> list[DkimKey]:
     return keys
 
 
+def _rspamd_key_domain(name: str, selector: str) -> str:
+    """Return the domain of the Rspamd key file ``name`` (without its suffix).
+
+    docker-mailserver names the files ``<domain>-<selector>``; its older releases
+    used ``<keytype>[-<keysize>]-<selector>-<domain>``. Neither splits reliably
+    without the ``selector``, which may itself contain hyphens. Returns ``""``
+    for any other name.
+    """
+    legacy = re.fullmatch(rf"(?:rsa-\d+|ed25519)-{re.escape(selector)}-(.+)", name)
+    if legacy:
+        return legacy.group(1)
+    domain, _, rest = name.rpartition(f"-{selector}")
+    return "" if rest else domain
+
+
 def _rspamd_keys() -> list[DkimKey]:
     """Return the DKIM records under ``rspamd/dkim/*.public.txt``.
 
-    ``rspamd-dkim`` names each file ``<keytype>[-<keysize>]-<selector>-<domain>``,
-    which cannot be split reliably since a selector may itself contain hyphens.
-    The selector is therefore read from the record (``<selector>._domainkey``)
-    and the domain is whatever follows it in the file name.
+    The selector is read from the record (``<selector>._domainkey``) and the
+    domain from the file name. When a domain has two keys for one selector, the
+    one ``dkim_signing.conf`` names is kept: it is the one Rspamd signs with.
     """
-    keys: list[DkimKey] = []
-    declared = _declared_signing_domains(container.read_config(_RSPAMD_DKIM_SIGNING_CONF))
-    for rel in container.list_config_files(_RSPAMD_DKIM_DIR, ".public.txt"):
-        raw = container.read_config(f"{_RSPAMD_DKIM_DIR}/{rel}")
+    keys: dict[str, DkimKey] = {}
+    conf = container.read_config(_RSPAMD_DKIM_SIGNING_CONF)
+    declared = _declared_signing_domains(conf)
+    template = _template_selector(conf)
+    names = [
+        rel.removesuffix(".public.txt")
+        for rel in container.list_config_files(_RSPAMD_DKIM_DIR, ".public.txt")
+    ]
+    for name in sorted(names, key=lambda name: f"/{name}.private" in conf):
+        raw = container.read_config(f"{_RSPAMD_DKIM_DIR}/{name}.public.txt")
         match = re.search(r"^(\S+)\._domainkey", raw)
         if not match:
             continue
         selector = match.group(1)
-        _, marker, domain = rel[: -len(".public.txt")].partition(f"-{selector}-")
-        if not marker or not domain:
+        domain = _rspamd_key_domain(name, selector)
+        if not domain:
             continue
         txt_value, public_key = _parse_dkim_txt(raw)
-        keys.append(
-            DkimKey(
-                domain=domain,
-                selector=selector,
-                record_name=f"{selector}._domainkey.{domain}.",
-                public_key=public_key,
-                txt_value=txt_value,
-                signing_configured=domain.lower() in declared,
-            )
+        record_name = f"{selector}._domainkey.{domain}."
+        keys[record_name] = DkimKey(
+            domain=domain,
+            selector=selector,
+            record_name=record_name,
+            public_key=public_key,
+            txt_value=txt_value,
+            signing_configured=domain.lower() in declared
+            or (name == f"{domain}-{selector}" and template(domain) == selector),
         )
-    return keys
+    return list(keys.values())
+
+
+def _template_selector(conf: str) -> Callable[[str], str | None]:
+    """Return which selector the generic settings of ``conf`` sign a domain with.
+
+    The default ``dkim_signing.conf`` of docker-mailserver has no ``domain``
+    section: a ``$domain-$selector`` path finds the key of any domain, and
+    ``dkim_selectors.map`` gives its selector. The returned function answers
+    ``None`` when ``conf`` has no such path.
+    """
+    section = _SIGNING_SECTION_RE.search(conf)
+    generic = conf[: section.start()] if section else conf
+    settings = dict(_SIGNING_SETTING_RE.findall(generic))
+    path = container.config_path(f"{_RSPAMD_DKIM_DIR}/$domain-$selector.private")
+    if settings.get("path") != path or settings.get("try_fallback") == "false":
+        return lambda _domain: None
+
+    selectors: dict[str, str] = {}
+    if settings.get("selector_map") == container.config_path(_RSPAMD_DKIM_SELECTOR_MAP):
+        for line in _read_config_lines(_RSPAMD_DKIM_SELECTOR_MAP):
+            domain, _, selector = line.partition(" ")
+            selectors[domain.lower()] = selector.strip()
+    default = settings.get("selector")
+    return lambda domain: selectors.get(domain.lower(), default)
 
 
 def _declared_signing_domains(conf: str) -> set[str]:
@@ -708,28 +757,38 @@ def _new_signing_conf(entries: str) -> str:
 def _declare_signing_domains(domains: list[str], selector: str, key_size: int) -> list[str]:
     """Add the ``domains`` missing from ``dkim_signing.conf`` and return them.
 
-    docker-mailserver only writes that file for the first key it generates, so
-    Rspamd never signs for the next domains. The entries are inserted at the top
+    docker-mailserver only writes that file for the first key it generates. Unless
+    its generic settings cover every domain (see :func:`_template_selector`),
+    Rspamd never signs for the next ones. The entries are inserted at the top
     of the ``domain`` section and the rest of the file is kept as it is. A domain
     already declared is left alone, whatever its selector, and so is a file whose
     ``domain`` section cannot be located with certainty.
     """
     conf = container.read_config(_RSPAMD_DKIM_SIGNING_CONF)
     declared = _declared_signing_domains(conf)
-    private_keys = container.list_config_files(_RSPAMD_DKIM_DIR, ".private.txt")
+    template = _template_selector(conf)
+    private_keys = [
+        *container.list_config_files(_RSPAMD_DKIM_DIR, ".private"),
+        *container.list_config_files(_RSPAMD_DKIM_DIR, ".private.txt"),
+    ]
 
     added: list[str] = []
     entries = ""
     for domain in domains:
         if domain in declared or not _DKIM_TOKEN_RE.fullmatch(domain):
             continue
+        current = f"{domain}-{selector}.private"
+        if current in private_keys and template(domain) == selector:
+            continue
         suffix = re.escape(f"-{selector}-{domain}.private.txt")
         found = [name for name in private_keys if re.fullmatch(rf"(rsa-\d+|ed25519){suffix}", name)]
-        if not found:
-            continue
-        # Several sizes may coexist: prefer the one just asked for.
+        # Several files may coexist: prefer the current naming, then the size
+        # just asked for.
         wanted = f"rsa-{key_size}-{selector}-{domain}.private.txt"
-        entries += _signing_entry(domain, selector, wanted if wanted in found else found[0])
+        candidates = [name for name in (current, wanted) if name in private_keys] + found
+        if not candidates:
+            continue
+        entries += _signing_entry(domain, selector, candidates[0])
         added.append(domain)
     if not added:
         return []
@@ -869,6 +928,11 @@ def generate_dkim(payload: DkimGenerateRequest) -> tuple[list[DkimKey], list[str
         domain = payload.domain.strip().lower()
         if not _DKIM_TOKEN_RE.match(domain):
             raise BadRequestException(f"Invalid domain: {domain!r}")
+        # A second key under the same selector would not match the published record.
+        if rspamd and any(
+            (key.domain.lower(), key.selector) == (domain, selector) for key in _rspamd_keys()
+        ):
+            raise ConflictException(f"{domain} already has a DKIM key for selector {selector}.")
         domains = [domain]
         runs = [[*args, "domain", domain]]
     elif rspamd and (domains := _hosted_domains()):
@@ -1723,6 +1787,27 @@ def _parse_certificate_domains(raw: str) -> list[str]:
     )
 
 
+def _served_certificate_path() -> str:
+    """Return the file holding the certificate Postfix serves, ``""`` when none.
+
+    ``smtpd_tls_chain_files`` lists keys and certificates together and, when set,
+    makes Postfix ignore ``smtpd_tls_cert_file``. The first file that holds a
+    certificate is the primary one; a listed file may be missing.
+    """
+    if _postconf("smtpd_tls_security_level") == "none":
+        return ""
+    files = _postconf("smtpd_tls_chain_files") or _postconf("smtpd_tls_cert_file")
+    paths = [path for path in re.split(r"[,\s]+", files) if path.startswith("/")]
+    if not paths:
+        return ""
+    # ``grep`` fails on a missing file even when another one matches.
+    script = 'grep -lsF -e "-----BEGIN CERTIFICATE-----" -- "$@" || true'
+    found = container.run_in_container(
+        ["sh", "-c", script, "sh", *paths], timeout=get_settings().mailserver_command_timeout
+    )
+    return next(iter(found.splitlines()), "")
+
+
 def get_tls_certificate() -> TlsCertificate:
     """Return the certificate Postfix serves, or an unconfigured placeholder.
 
@@ -1730,7 +1815,7 @@ def get_tls_certificate() -> TlsCertificate:
     the mailserver actually presents is what gets reported.
     """
     ssl_type = _dms_settings().get("SSL_TYPE", "")
-    cert_path = _postconf("smtpd_tls_cert_file")
+    cert_path = _served_certificate_path()
     if not cert_path:
         return TlsCertificate(ssl_type=ssl_type, configured=False)
 
