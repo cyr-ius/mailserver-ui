@@ -26,8 +26,8 @@ export class DkimCard {
 
   /**
    * Which hosted domains sign their outgoing mail. Needs both tiles, so it stays
-   * null until each has loaded; a domain without a DKIM key silently loses
-   * deliverability, which is exactly what this surfaces.
+   * null until each has loaded; a domain without a DKIM key, or whose key Rspamd
+   * is not told to sign with, silently loses deliverability: this surfaces it.
    */
   protected readonly dkimCoverage = computed(() => {
     const keys = this.dkim().data;
@@ -35,7 +35,7 @@ export class DkimCard {
     if (!keys || domains.length === 0) {
       return null;
     }
-    const signed = new Set(keys.map(key => key.domain));
+    const signed = new Set(keys.filter(key => key.signing_configured).map(key => key.domain));
     const missing = domains.filter(domain => !signed.has(domain));
     return { signed: domains.length - missing.length, total: domains.length, missing };
   });

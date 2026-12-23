@@ -1,4 +1,4 @@
-<main class="container py-4">
+<main class="container-fluid py-4">
   <div class="d-flex align-items-center justify-content-between mb-3">
     <h1 class="h4 mb-0">
       <i class="bi bi-key text-primary me-2" aria-hidden="true"></i>
@@ -124,6 +124,11 @@
               {{ key.domain }}
             </h2>
           </div>
+          @if (!key.signing_configured) {
+            <div class="alert alert-warning small py-2" data-testid="dkim-not-declared">
+              {{ 'dkim.notDeclared' | t }}
+            </div>
+          }
           <dl class="row mb-0">
             <dt class="col-12 col-sm-3 text-body-secondary fw-normal">
               {{ 'dkim.recordName' | t }}

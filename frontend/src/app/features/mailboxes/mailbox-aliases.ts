@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 
 import { FieldError } from '../../shared/field-error/field-error';
@@ -19,6 +27,8 @@ export class MailboxAliases implements OnInit {
   private readonly mailboxesService = inject(MailboxesService);
 
   readonly email = input.required<string>();
+  /** Domain given to an alias typed without one. */
+  protected readonly domain = computed(() => this.email().slice(this.email().lastIndexOf('@') + 1));
 
   protected readonly aliases = signal<Alias[]>([]);
   protected readonly aliasesLoading = signal(false);
@@ -50,14 +60,15 @@ export class MailboxAliases implements OnInit {
     this.aliasError.set(null);
     submit(this.aliasForm, async () => {
       const email = this.email();
-      const alias = this.aliasModel().alias.trim().toLowerCase();
-      if (!alias) {
+      const typed = this.aliasModel().alias.trim().toLowerCase();
+      if (!typed) {
         return;
       }
+      const alias = typed.includes('@') ? typed : `${typed}@${this.domain()}`;
       this.addingAlias.set(true);
       try {
         await this.mailboxesService.addAlias(email, alias);
-        this.aliasModel.set({ alias: '' });
+        this.aliasForm().reset({ alias: '' });
         await this.loadAliases(email);
       } catch (err) {
         this.aliasError.set(mailboxErrorMessage(err));

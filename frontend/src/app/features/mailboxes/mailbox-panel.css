@@ -1,0 +1,12 @@
+/* Opaque, so the hover wash of the table row does not tint the forms. */
+.mailbox-panel {
+  background-color: var(--app-surface-muted);
+  border-left: 3px solid var(--app-accent);
+}
+
+/* The active tab merges with the panel it sits on, not with a card. */
+.nav-tabs {
+  --bs-nav-tabs-link-active-bg: var(--app-surface-muted);
+  --bs-nav-tabs-link-active-border-color: var(--app-border) var(--app-border)
+    var(--app-surface-muted);
+}

@@ -22,8 +22,9 @@
 - **API REST** : chaque route de liste accepte les paramètres facultatifs
   `limit` (1000 au plus) et `offset` ; sans `limit`, toute la liste est renvoyée.
   La taille de la liste complète est envoyée dans l'en-tête `X-Total-Count`.
-- **Journal d'audit** : chaque connexion, déconnexion, modification de compte,
-  modification de paramètre et opération sur un jeton est ajoutée à un journal
+- **Journal d'audit** : chaque connexion, déconnexion, modification de compte ou de
+  groupe, modification de paramètre, opération sur un jeton et action sur le
+  serveur mail (boîtes, configuration, file d'attente, fail2ban) est ajoutée à un journal
   immuable, consultable dans Paramètres → Journal d'audit avec des filtres sur
   l'auteur, la catégorie et le résultat.
 - **Connecteur mail** : un serveur SMTP configuré depuis l'interface web
@@ -32,6 +33,7 @@
   la configuration.
 - **Gestion des boîtes aux lettres** : création, réinitialisation du mot de passe
   et suppression des comptes docker-mailserver, avec quotas par boîte.
+  Avec plusieurs domaines, la liste est groupée par domaine, en sections repliables.
 - **Administration du serveur de mail** : alias (système et regex), relais et
   exclusions, clés DKIM, enregistrements DNS, surcharges Postfix/Dovecot, scripts
   Sieve, règles SpamAssassin personnalisées et listes blanches Postgrey,

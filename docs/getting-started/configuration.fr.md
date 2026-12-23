@@ -43,6 +43,14 @@ Docker pour qu'il puisse l'atteindre. C'est une variable de Compose, pas un
 réglage de l'application : fixez-la avec
 `echo "DOCKER_GID=$(stat -c %g /var/run/docker.sock)" >> .env`.
 
+Avec ce fichier, Compose lit aussi `MAILSERVER_CONTAINER` : le proxy n'autorise
+`exec` et `restart` que sur le conteneur qu'elle désigne. Fixez-la dans `.env`
+(`echo "MAILSERVER_CONTAINER=mail" >> .env`), jamais dans l'`environment:` du
+seul `mailserver-ui` : le proxy continuerait d'autoriser `mailserver`,
+refuserait les requêtes de l'interface (`blocked request ... path not allowed`
+dans son journal) et toutes les pages du serveur de mail renverraient 502.
+Recréez les deux services après un changement.
+
 ## Fail2ban
 
 Les vues fail2ban suivent l'option `ENABLE_FAIL2BAN` du serveur de mail : si le

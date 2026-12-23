@@ -137,7 +137,7 @@ export class Relay {
           password: value.password || null,
         });
         this.success.set(msg('relay.saved', { sender }));
-        this.relayModel.set({ sender: '', host: '', port: 587, username: '', password: '' });
+        this.relayForm().reset({ sender: '', host: '', port: 587, username: '', password: '' });
         await this.load();
       } catch (err) {
         this.createRelayError.set(mailserverErrorMessage(err));
@@ -174,7 +174,7 @@ export class Relay {
       try {
         await this.mailserver.createRelayExclusion(sender);
         this.success.set(msg('relay.exclusionAdded', { sender }));
-        this.exclusionModel.set({ sender: '' });
+        this.exclusionForm().reset({ sender: '' });
         await this.load();
       } catch (err) {
         this.error.set(mailserverErrorMessage(err));

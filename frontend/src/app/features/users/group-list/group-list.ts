@@ -165,7 +165,7 @@ export class GroupList {
   }
 
   private resetGroupModel(): void {
-    this.groupModel.set({ name: '', description: '', role: 'guest' });
+    this.groupForm().reset({ name: '', description: '', role: 'guest' });
   }
 
   protected async startEditingGroup(groupId: number): Promise<void> {

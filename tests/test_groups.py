@@ -53,6 +53,24 @@ async def test_a_group_grants_its_role_to_its_members(
         "alice"
     ]
 
+    trail = (await admin.get("/api/audit", params={"q": "group.member"})).json()["items"]
+    assert [(e["actor"], e["action"], e["target"], e["detail"], e["ip"]) for e in trail] == [
+        (
+            "root",
+            "group.member.remove",
+            "ops",
+            "Role: mailbox_manager, members: bob",
+            "203.0.113.10",
+        ),
+        (
+            "root",
+            "group.member.add",
+            "ops",
+            "Role: mailbox_manager, members: alice, bob",
+            "203.0.113.10",
+        ),
+    ]
+
 
 async def test_a_group_is_renamed_then_deleted(admin: httpx.AsyncClient) -> None:
     group_id = (await admin.post("/api/groups", json={"name": "ops", "role": "guest"})).json()["id"]

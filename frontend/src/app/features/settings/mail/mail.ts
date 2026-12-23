@@ -18,7 +18,6 @@ import { MailTest } from './mail-test';
   selector: 'app-settings-mail',
   imports: [FormField, TranslatePipe, MailSmtp, MailMessages, MailNotifications, MailTest],
   templateUrl: './mail.html',
-  styleUrl: './mail.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Mail {

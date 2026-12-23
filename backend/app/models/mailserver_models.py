@@ -168,6 +168,9 @@ class DkimKey(BaseModel):
     public_key: str
     # The full TXT record value, ready to publish (quoted segments joined).
     txt_value: str
+    # False when Rspamd signs the mail and ``dkim_signing.conf`` has no entry for
+    # the domain: the key exists, but nothing tells Rspamd to sign with it.
+    signing_configured: bool = True
 
 
 class DkimGenerateRequest(BaseModel):

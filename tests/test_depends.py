@@ -18,7 +18,7 @@ from app import depends
 from app.main import app
 from app.services import pat_service
 
-from .conftest import TEST_PASSWORD, MakeUser, login_as
+from .conftest import TEST_PASSWORD, MakeUser, anonymous_client, login_as
 
 pytestmark = pytest.mark.anyio
 
@@ -158,6 +158,26 @@ async def test_forced_password_change_blocks_everything_but_the_change(
     )
     assert change.status_code == 200
     assert (await client.get("/api/users")).status_code == 200
+
+
+@pytest.mark.parametrize("by_admin", [False, True])
+async def test_password_change_ends_the_other_sessions(
+    client: httpx.AsyncClient, make_user: MakeUser, by_admin: bool
+) -> None:
+    """A stolen cookie dies with the password; only the session that changed it goes on."""
+    user = await make_user("alice", "admin")
+    login_as(client, user)
+    async with anonymous_client() as other:
+        login_as(other, user)
+        assert (await other.get("/api/auth/me")).status_code == 200
+        new = {"new_password": "Brand-new-Passw0rd!"}
+        change = await client.patch(
+            f"/api/users/{user.id}/password" if by_admin else "/api/users/me/password",
+            json=new if by_admin else {"current_password": TEST_PASSWORD, **new},
+        )
+        assert change.status_code == 200
+        assert (await other.get("/api/auth/me")).status_code == 401
+    assert (await client.get("/api/auth/me")).status_code == 200
 
 
 async def test_list_route_paginates_only_when_asked(

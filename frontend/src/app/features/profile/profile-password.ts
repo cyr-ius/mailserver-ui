@@ -59,7 +59,7 @@ export class ProfilePassword {
         // Clears the forced change, which unlocks the rest of the application.
         await this.auth.refreshSession();
         this.successMessage.set(msg('profile.passwordUpdated'));
-        this.model.set({ current: '', password: '', confirm: '' });
+        this.passwordForm().reset({ current: '', password: '', confirm: '' });
       } catch (err) {
         this.formError.set(this.messageFor(err));
       } finally {

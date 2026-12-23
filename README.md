@@ -37,14 +37,16 @@ OIDC/SSO authentication.
   passwords (admin only), personal access tokens issued from the profile page. The
   last active administrator can neither be deleted nor deactivated, and an OIDC
   identity can never take over a local account of the same name.
-- **Audit log** — every sign-in, sign-out, account change, settings change and
-  token operation is appended to an immutable trail, browsable under
+- **Audit log** — every sign-in, sign-out, account or group change, settings change,
+  token operation and change to the mailserver (mailboxes, configuration, queue,
+  fail2ban) is appended to an immutable trail, browsable under
   Settings → Audit log with filters on the actor, the category and the outcome.
 - **Mail connector** — an SMTP server configured from the web UI (Settings → Mail
   connector), notifying on sign-in/sign-out alone or on every audit event, with a
   test button to check the configuration.
 - **Mailbox management** — create, reset the password of, and delete
-  docker-mailserver accounts, with per-mailbox quotas.
+  docker-mailserver accounts, with per-mailbox quotas. With several domains, the
+  list is grouped by domain, in collapsible sections.
 - **Mailserver administration** — aliases (system & regex), relay hosts and
   exclusions, DKIM keys, DNS records, Postfix/Dovecot overrides, Sieve scripts,
   custom SpamAssassin rules and Postgrey whitelists, Rspamd overrides, Postfix
@@ -73,7 +75,10 @@ This means:
 
 - the UI needs access to the Docker API, but only to `exec` into and `restart`
   the mailserver container;
-- `MAILSERVER_CONTAINER` must name the docker-mailserver container;
+- `MAILSERVER_CONTAINER` must name the docker-mailserver container. With the
+  provided `docker-compose.yml`, set it in `.env`, not in a service's
+  `environment:`: the proxy builds its allowlist from it, and a name the
+  proxy does not know is refused (403, every mailserver page returns 502);
 - the provided `docker-compose.yml` never mounts the Docker socket into the UI:
   the UI reaches Docker through
   [`wollomatic/socket-proxy`](https://github.com/wollomatic/socket-proxy)
@@ -92,7 +97,7 @@ Mailbox management requires the mailserver to run with
 
 The rest adapts to whatever the container was started with: DKIM keys are read
 from `opendkim/keys` or from Rspamd's own directory depending on
-`ENABLE_RSPAMD`, and any page whose feature is off (`ENABLE_QUOTAS`,
+`ENABLE_OPENDKIM` and `ENABLE_RSPAMD` (from both when both run), and any page whose feature is off (`ENABLE_QUOTAS`,
 `ENABLE_FAIL2BAN`, `ENABLE_SPAMASSASSIN`, `ENABLE_POSTGREY`, `ENABLE_AMAVIS`)
 warns that its file is stored but never read.
 

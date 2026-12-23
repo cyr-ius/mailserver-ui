@@ -1,4 +1,4 @@
-<main class="container py-4">
+<main class="container-fluid py-4">
   <div class="d-flex align-items-center justify-content-between mb-3">
     <h1 class="h4 mb-0">
       <i class="bi bi-inbox-fill text-primary me-2" aria-hidden="true"></i>
@@ -88,7 +88,8 @@
             [formField]="createForm.quota"
           />
         </div>
-        <div class="col-6 col-lg-1 d-flex align-items-end">
+        <div class="col-6 col-lg-1">
+          <span class="form-label small mb-1 d-inline-block" aria-hidden="true">&nbsp;</span>
           <button
             type="submit"
             class="btn btn-sm btn-primary w-100"
@@ -148,7 +149,7 @@
         <option value="unlimited">{{ 'common.unlimited' | t }}</option>
       </select>
     </app-table-search>
-    <div class="card shadow-sm">
+    <div class="card shadow-sm overflow-hidden">
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
           <thead>
@@ -156,11 +157,6 @@
               <th scope="col" [attr.aria-sort]="sort.aria('email')">
                 <app-sort-header [sort]="sort" column="email">{{
                   'mailboxes.email' | t
-                }}</app-sort-header>
-              </th>
-              <th scope="col" class="d-none d-md-table-cell" [attr.aria-sort]="sort.aria('domain')">
-                <app-sort-header [sort]="sort" column="domain">{{
-                  'common.domain' | t
                 }}</app-sort-header>
               </th>
               <th scope="col" [attr.aria-sort]="sort.aria('quota')">
@@ -171,79 +167,104 @@
               <th scope="col" class="text-end">{{ 'common.actions' | t }}</th>
             </tr>
           </thead>
-          <tbody>
-            @for (m of visibleMailboxes(); track m.email) {
-              <tr>
-                <td class="fw-medium">{{ m.email }}</td>
-                <td class="d-none d-md-table-cell text-body-secondary">{{ m.domain }}</td>
-                <td>
-                  @if (m.quota) {
-                    <span class="badge text-bg-light">{{ m.quota }}</span>
-                  } @else {
-                    <span class="text-body-secondary small">{{ 'common.unlimited' | t }}</span>
-                  }
-                </td>
-                <td class="text-end">
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-outline-primary me-1"
-                    (click)="toggleManage(m)"
-                    [class.active]="managingEmail() === m.email"
-                  >
-                    <i class="bi bi-sliders me-1" aria-hidden="true"></i>
-                    {{ 'mailboxes.manage' | t }}
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-outline-danger"
-                    (click)="onDelete(m)"
-                    [disabled]="deletingEmail() === m.email"
-                  >
-                    @if (deletingEmail() === m.email) {
-                      <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          @for (group of groups(); track group.domain) {
+            @if (domains().length > 1) {
+              <tbody>
+                <tr>
+                  <th scope="rowgroup" colspan="3" class="bg-body-tertiary">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-link p-0 text-reset text-decoration-none fw-semibold"
+                      (click)="toggleDomain(group.domain)"
+                      [disabled]="forceExpanded()"
+                      [attr.aria-expanded]="isExpanded(group.domain)"
+                      [attr.aria-controls]="'domain-' + group.domain"
+                    >
+                      <i
+                        class="bi me-1"
+                        [class.bi-chevron-down]="isExpanded(group.domain)"
+                        [class.bi-chevron-right]="!isExpanded(group.domain)"
+                        aria-hidden="true"
+                      ></i>
+                      {{ group.domain }}
+                      <span class="badge text-bg-secondary ms-2">
+                        <span class="visually-hidden">{{ 'nav.mailboxes' | t }}</span>
+                        {{ group.mailboxes.length }}
+                      </span>
+                    </button>
+                  </th>
+                </tr>
+              </tbody>
+            }
+            <!-- Hidden rather than removed: what is typed in an open panel survives. -->
+            <tbody
+              [id]="'domain-' + group.domain"
+              [hidden]="domains().length > 1 && !isExpanded(group.domain)"
+            >
+              @for (m of group.mailboxes; track m.email) {
+                <tr>
+                  <td class="fw-medium text-break">{{ m.email }}</td>
+                  <td>
+                    @if (m.quota) {
+                      <span class="badge text-bg-light">{{ m.quota }}</span>
                     } @else {
-                      <i class="bi bi-trash me-1" aria-hidden="true"></i>
+                      <span class="text-body-secondary small">{{ 'common.unlimited' | t }}</span>
                     }
-                    {{ 'common.delete' | t }}
-                  </button>
-                </td>
-              </tr>
-              @if (managingEmail() === m.email) {
-                <tr class="table-active">
-                  <td colspan="4">
-                    <div class="row g-4 py-2">
-                      <div class="col-12 col-lg-6">
-                        <app-mailbox-credentials
-                          [email]="m.email"
-                          [quota]="m.quota"
-                          (notify)="successMessage.set($event)"
-                          (quotaSaved)="loadMailboxes()"
-                        />
-                      </div>
-                      <div class="col-12 col-lg-6">
-                        <app-mailbox-aliases [email]="m.email" />
-                      </div>
-                      <div class="col-12">
-                        <app-mailbox-sieve
-                          [email]="m.email"
-                          (notify)="successMessage.set($event)"
-                        />
-                      </div>
-                    </div>
+                  </td>
+                  <td class="text-end text-nowrap">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-primary me-1"
+                      (click)="toggleManage(m)"
+                      [class.active]="managingEmail() === m.email"
+                      [attr.aria-expanded]="managingEmail() === m.email"
+                      [attr.aria-label]="'mailboxes.manage' | t"
+                    >
+                      <i class="bi bi-sliders" aria-hidden="true"></i>
+                      <span class="d-none d-md-inline ms-1">{{ 'mailboxes.manage' | t }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-danger"
+                      (click)="onDelete(m)"
+                      [disabled]="deletingEmail() === m.email"
+                      [attr.aria-label]="'common.delete' | t"
+                    >
+                      @if (deletingEmail() === m.email) {
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                      } @else {
+                        <i class="bi bi-trash" aria-hidden="true"></i>
+                      }
+                      <span class="d-none d-md-inline ms-1">{{ 'common.delete' | t }}</span>
+                    </button>
                   </td>
                 </tr>
+                @if (managingEmail() === m.email) {
+                  <tr>
+                    <td colspan="3" class="p-0">
+                      <app-mailbox-panel
+                        [email]="m.email"
+                        [quota]="m.quota"
+                        (notify)="successMessage.set($event)"
+                        (quotaSaved)="loadMailboxes()"
+                      />
+                    </td>
+                  </tr>
+                }
               }
-            } @empty {
+            </tbody>
+          } @empty {
+            <tbody>
               <tr>
-                <td colspan="4" class="text-center text-body-secondary py-4">
+                <td colspan="3" class="text-center text-body-secondary py-4">
                   {{
                     (mailboxes().length ? 'mailboxes.noMailboxMatches' : 'mailboxes.noMailboxes')
                       | t
                   }}
                 </td>
               </tr>
-            }
-          </tbody>
+            </tbody>
+          }
         </table>
       </div>
     </div>

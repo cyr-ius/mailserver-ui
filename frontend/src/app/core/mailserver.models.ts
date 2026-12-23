@@ -93,6 +93,8 @@ export interface DkimKey {
   public_key: string;
   /** The full TXT record value, ready to publish. */
   txt_value: string;
+  /** False when Rspamd has no signing entry for the domain. */
+  signing_configured: boolean;
 }
 
 /** Request to generate DKIM keys (POST /api/mailserver/dkim). */

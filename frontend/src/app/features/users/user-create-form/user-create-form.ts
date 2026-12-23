@@ -81,7 +81,7 @@ export class UserCreateForm {
   }
 
   protected cancel(): void {
-    this.userModel.set({ username: '', display_name: '', password: '', confirm: '' });
+    this.userForm().reset({ username: '', display_name: '', password: '', confirm: '' });
     this.userCreationError.set(null);
     this.closed.emit();
   }

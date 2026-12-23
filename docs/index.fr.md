@@ -24,7 +24,10 @@ Concrètement :
 
 - l'interface a besoin de l'API Docker, mais seulement pour faire `exec` dans le
   conteneur du serveur de mail et le redémarrer (`restart`) ;
-- `MAILSERVER_CONTAINER` doit désigner le conteneur docker-mailserver ;
+- `MAILSERVER_CONTAINER` doit désigner le conteneur docker-mailserver. Avec le
+  `docker-compose.yml` fourni, fixez-la dans `.env`, pas dans l'`environment:`
+  d'un service : le proxy en tire sa liste d'autorisations, et un nom qu'il ne
+  connaît pas est refusé (403, toutes les pages du serveur de mail renvoient 502) ;
 - le `docker-compose.yml` fourni ne monte jamais le socket Docker dans
   l'interface : elle joint Docker par
   [`wollomatic/socket-proxy`](https://github.com/wollomatic/socket-proxy)

@@ -3,11 +3,12 @@
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from ..auth import SessionUser
+from ..auth import SessionUser, decode_session_token
 from ..client_ip import get_client_ip
+from ..config import get_settings
 from ..depends import (
     PageDep,
     get_session,
@@ -27,6 +28,7 @@ from ..models.user_models import (
     UserStatusUpdate,
 )
 from ..services import audit_service, pat_service, user_service
+from .auth import start_session
 
 logger = logging.getLogger(__name__)
 
@@ -88,6 +90,20 @@ async def _own_account(session: AsyncSession, user: SessionUser) -> User:
     return account
 
 
+async def _renew_session(
+    request: Request, response: Response, session: AsyncSession, account: User
+) -> None:
+    """Keep the caller signed in after their own password change.
+
+    The change ends every session of the account; only the one that made it is
+    opened again. A personal access token caller is never given a session.
+    """
+    if decode_session_token(request.cookies.get(get_settings().auth_cookie_name, "")) is None:
+        return
+    user = await user_service.to_session_user(session, account)
+    await start_session(request, response, session, user)
+
+
 @router.get("/me", response_model=UserPublic)
 async def read_own_profile(session: SessionDep, user: UserDep) -> UserPublic:
     """Return the profile of the caller, group-granted role included."""
@@ -98,13 +114,18 @@ async def read_own_profile(session: SessionDep, user: UserDep) -> UserPublic:
 async def change_own_password(
     payload: SelfPasswordChangeRequest,
     request: Request,
+    response: Response,
     session: SessionDep,
     user: UserDep,
 ) -> UserPublic:
-    """Let the caller rotate their own password, proving the current one first."""
+    """Let the caller rotate their own password, proving the current one first.
+
+    Every other session of the account ends.
+    """
     updated = await user_service.change_own_password(
         session, user.username, payload.current_password, payload.new_password
     )
+    await _renew_session(request, response, session, updated)
     await audit_service.record(
         session,
         ip=get_client_ip(request),
@@ -265,14 +286,15 @@ async def change_password(
     user_id: int,
     payload: PasswordChangeRequest,
     request: Request,
+    response: Response,
     session: SessionDep,
     admin: AdminDep,
 ) -> UserPublic:
     """Set a new password for a local user (admin only).
 
     OIDC accounts are managed by the identity provider and cannot be changed
-    here. The owner of the account must replace the password at the next
-    sign-in: only they should know it.
+    here. The sessions of the account end, and its owner must replace the password
+    at the next sign-in: only they should know it.
     """
     user = await user_service.get_user(session, user_id)
     if user is None:
@@ -282,6 +304,8 @@ async def change_password(
     updated = await user_service.set_password(
         session, user, payload.new_password, must_change=user.username != admin.username
     )
+    if updated.username == admin.username:
+        await _renew_session(request, response, session, updated)
     await audit_service.record(
         session,
         ip=get_client_ip(request),

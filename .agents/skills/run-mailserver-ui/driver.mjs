@@ -106,7 +106,7 @@ if (theme === "dark" || theme === "light") {
 }
 
 // The shell wraps the routed page in `main.app-main`, and every page opens with
-// its own <main> (`.container-fluid` on the dashboard, `.container` elsewhere).
+// its own <main class="container-fluid">.
 // Target the inner one so shell chrome never counts as page content.
 const content = page.locator("main.app-main main");
 

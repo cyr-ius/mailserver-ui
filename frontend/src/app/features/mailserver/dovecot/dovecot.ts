@@ -86,7 +86,7 @@ export class Dovecot {
       try {
         await this.mailserver.createDovecotMaster({ name, password: value.password });
         this.success.set(msg('dovecot.created', { name }));
-        this.masterModel.set({ name: '', password: '' });
+        this.masterForm().reset({ name: '', password: '' });
         await this.load();
       } catch (err) {
         this.error.set(mailserverErrorMessage(err));

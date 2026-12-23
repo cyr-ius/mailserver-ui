@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, status
 from fastapi.concurrency import run_in_threadpool
 
 from ..auth import SessionUser
-from ..depends import PageDep, PathText, require_mailbox_manager
+from ..depends import AuditDep, PageDep, PathText, require_mailbox_manager
 from ..models.mailbox_models import (
     Alias,
     AliasCreate,
@@ -65,11 +65,18 @@ async def get_usage(_manager: ManagerDep) -> MailboxUsageSummary:
 
 
 @router.post("", response_model=Mailbox, status_code=status.HTTP_201_CREATED)
-async def create_mailbox(payload: MailboxCreate, _manager: ManagerDep) -> Mailbox:
+async def create_mailbox(payload: MailboxCreate, _manager: ManagerDep, audit: AuditDep) -> Mailbox:
     """Create a new mail account, optionally with a quota (mailbox manager)."""
-    return await run_in_threadpool(
+    result = await run_in_threadpool(
         mailbox_service.create_mailbox, str(payload.email), payload.password, payload.quota
     )
+    await audit.record(
+        "mailserver",
+        "mailbox.create",
+        target=result.email,
+        detail=f"Quota: {result.quota or 'none'}",
+    )
+    return result
 
 
 @router.patch("/{email}/password", response_model=Mailbox)
@@ -77,27 +84,40 @@ async def reset_password(
     email: PathText,
     payload: MailboxPasswordUpdate,
     _manager: ManagerDep,
+    audit: AuditDep,
 ) -> Mailbox:
     """Reset the password of an existing mail account (mailbox manager)."""
-    return await run_in_threadpool(mailbox_service.set_password, email, payload.new_password)
+    result = await run_in_threadpool(mailbox_service.set_password, email, payload.new_password)
+    await audit.record("mailserver", "mailbox.password.reset", target=result.email)
+    return result
 
 
 @router.put("/{email}/quota", response_model=Mailbox)
-async def set_quota(email: PathText, payload: QuotaUpdate, _manager: ManagerDep) -> Mailbox:
+async def set_quota(
+    email: PathText, payload: QuotaUpdate, _manager: ManagerDep, audit: AuditDep
+) -> Mailbox:
     """Set or clear the quota of a mail account (mailbox manager).
 
     An empty/omitted ``quota`` clears any existing limit.
     """
-    return await run_in_threadpool(mailbox_service.set_quota, email, payload.quota)
+    result = await run_in_threadpool(mailbox_service.set_quota, email, payload.quota)
+    await audit.record(
+        "mailserver",
+        "mailbox.quota.update",
+        target=result.email,
+        detail=f"Quota: {result.quota or 'none'}",
+    )
+    return result
 
 
 @router.delete("/{email}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_mailbox(email: PathText, _manager: ManagerDep) -> None:
+async def delete_mailbox(email: PathText, _manager: ManagerDep, audit: AuditDep) -> None:
     """Delete a mail account with its quota and inbound aliases (mailbox manager).
 
     The maildir is left on disk.
     """
     await run_in_threadpool(mailbox_service.delete_mailbox, email)
+    await audit.record("mailserver", "mailbox.delete", target=email)
 
 
 # ── Aliases ───────────────────────────────────────────────────────────────────
@@ -110,15 +130,24 @@ async def list_aliases(email: PathText, _manager: ManagerDep, page: PageDep) -> 
 
 
 @router.post("/{email}/aliases", response_model=Alias, status_code=status.HTTP_201_CREATED)
-async def add_alias(email: PathText, payload: AliasCreate, _manager: ManagerDep) -> Alias:
+async def add_alias(
+    email: PathText, payload: AliasCreate, _manager: ManagerDep, audit: AuditDep
+) -> Alias:
     """Add an alias forwarding to a mail account (mailbox manager)."""
-    return await run_in_threadpool(mailbox_service.add_alias, email, str(payload.alias))
+    result = await run_in_threadpool(mailbox_service.add_alias, email, str(payload.alias))
+    await audit.record(
+        "mailserver", "mailbox.alias.create", target=email, detail=f"Alias: {result.alias}"
+    )
+    return result
 
 
 @router.delete("/{email}/aliases/{alias}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_alias(email: PathText, alias: PathText, _manager: ManagerDep) -> None:
+async def delete_alias(
+    email: PathText, alias: PathText, _manager: ManagerDep, audit: AuditDep
+) -> None:
     """Remove an alias forwarding to a mail account (mailbox manager)."""
     await run_in_threadpool(mailbox_service.delete_alias, email, alias)
+    await audit.record("mailserver", "mailbox.alias.delete", target=email, detail=f"Alias: {alias}")
 
 
 # ── Personal Sieve filter ─────────────────────────────────────────────────────
@@ -135,15 +164,19 @@ async def set_sieve_script(
     email: PathText,
     payload: MailboxSieveScriptUpdate,
     _manager: ManagerDep,
+    audit: AuditDep,
 ) -> MailboxSieveScript:
     """Replace the personal Sieve filter of a mail account (mailbox manager).
 
     An empty script removes the filter. It takes effect on the next restart.
     """
-    return await run_in_threadpool(mailbox_service.set_sieve_script, email, payload.content)
+    result = await run_in_threadpool(mailbox_service.set_sieve_script, email, payload.content)
+    await audit.record("mailserver", "mailbox.sieve.update", target=result.email)
+    return result
 
 
 @router.delete("/{email}/sieve", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_sieve_script(email: PathText, _manager: ManagerDep) -> None:
+async def delete_sieve_script(email: PathText, _manager: ManagerDep, audit: AuditDep) -> None:
     """Remove the personal Sieve filter of a mail account (mailbox manager)."""
     await run_in_threadpool(mailbox_service.delete_sieve_script, email)
+    await audit.record("mailserver", "mailbox.sieve.delete", target=email)

@@ -168,7 +168,8 @@ def login_as(client: httpx.AsyncClient, user: User) -> httpx.AsyncClient:
             display_name=user.display_name,
             role=user.role,  # type: ignore[arg-type]
             provider="local",
-        )
+        ),
+        user.password_hash,
     )
     client.cookies.set(get_settings().auth_cookie_name, token)
     return client

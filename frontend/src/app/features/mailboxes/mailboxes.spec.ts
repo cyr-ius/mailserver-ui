@@ -3,11 +3,13 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 
+import { axeViolations } from '../../../testing/axe';
 import { Mailbox } from '../../core/mailbox.models';
 import { MailboxesService } from '../../core/mailboxes.service';
 import { Mailboxes } from './mailboxes';
 import { MailboxCredentials } from './mailbox-credentials';
 import { MailboxAliases } from './mailbox-aliases';
+import { MailboxPanel } from './mailbox-panel';
 
 const MAILBOXES: Mailbox[] = [
   { email: 'zoe@b.example', domain: 'b.example', quota: '5G' },
@@ -73,6 +75,66 @@ describe('Mailboxes list', () => {
   });
 });
 
+describe('Mailboxes by domain', () => {
+  /** The rendered page, listing the given mailboxes. */
+  async function renderPage(rows: Mailbox[]) {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: MailboxesService,
+          useValue: {
+            list: vi.fn(async () => rows),
+            features: vi.fn(async () => ({ quotas_enabled: true })),
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(Mailboxes);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    return {
+      fixture,
+      page: fixture.componentInstance,
+      header: (domain: string) =>
+        root.querySelector<HTMLButtonElement>(`[aria-controls="domain-${domain}"]`),
+      section: (domain: string) => root.querySelector<HTMLElement>(`[id="domain-${domain}"]`),
+    };
+  }
+
+  it('groups the mailboxes by domain, sorted inside each one', async () => {
+    const { page } = await renderPage(MAILBOXES);
+    page['sort'].toggle('quota');
+    expect(page['groups']().map(g => [g.domain, emails(g.mailboxes)])).toEqual([
+      ['a.example', ['bob@a.example', 'ann@a.example']],
+      ['b.example', ['zoe@b.example']],
+    ]);
+  });
+
+  it('collapses one domain, and shows its matches again during a search', async () => {
+    const { fixture, page, header, section } = await renderPage(MAILBOXES);
+    header('a.example')!.click();
+    await fixture.whenStable();
+    expect(header('a.example')!.getAttribute('aria-expanded')).toBe('false');
+    expect(section('a.example')!.hidden).toBe(true);
+    expect(section('b.example')!.hidden).toBe(false);
+
+    page['query'].set('ann');
+    await fixture.whenStable();
+    expect(section('a.example')!.hidden).toBe(false);
+    expect(section('b.example')).toBeNull();
+  });
+
+  it('shows no domain header when there is a single domain', async () => {
+    const { header, section } = await renderPage([MAILBOXES[0]]);
+    expect(header('b.example')).toBeNull();
+    expect(section('b.example')!.hidden).toBe(false);
+  });
+});
+
 /** Focus then blur a field: Signal Forms marks it touched, so its error shows. */
 function touch(root: HTMLElement, selector: string): void {
   const input = root.querySelector<HTMLInputElement>(selector)!;
@@ -133,6 +195,39 @@ describe('Mailboxes field errors', () => {
     await fixture.whenStable();
     expect(root.querySelector('[id="al-error-ann@a.example"]')?.textContent?.trim()).toBeTruthy();
   });
+
+  it.each([
+    ['info', 'info@a.example'],
+    ['Info@B.example', 'info@b.example'],
+  ])('adds the alias %s as %s and shows no error once emptied', async (typed, sent) => {
+    localStorage.clear();
+    const addAlias = vi.fn(async () => ({ alias: sent }));
+    TestBed.configureTestingModule({
+      providers: [
+        ...providers(),
+        {
+          provide: MailboxesService,
+          useValue: { listAliases: vi.fn(async () => []), addAlias },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(MailboxAliases);
+    fixture.componentRef.setInput('email', 'ann@a.example');
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const field = root.querySelector<HTMLInputElement>('[id="al-ann@a.example"]')!;
+    field.value = typed;
+    field.dispatchEvent(new Event('input'));
+    touch(root, '[id="al-ann@a.example"]');
+    root.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await vi.waitFor(() => expect(addAlias).toHaveBeenCalledWith('ann@a.example', sent));
+    await new Promise(resolve => setTimeout(resolve));
+    fixture.detectChanges();
+
+    expect(field.classList).not.toContain('is-invalid');
+    expect(root.querySelector('[id="al-error-ann@a.example"]')?.textContent?.trim()).toBe('');
+    expect(field.value).toBe('');
+  });
 });
 
 describe('Mailboxes refresh', () => {
@@ -182,5 +277,46 @@ describe('Mailboxes refresh', () => {
     const after = root.querySelector<HTMLInputElement>('[id="rpw-ann@a.example"]');
     expect(after).toBe(password);
     expect(after?.value).toBe('typed-but-not-saved');
+  });
+});
+
+describe('Mailbox panel', () => {
+  it('shows one tab at a time and keeps what is typed in the others', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: MailboxesService,
+          useValue: {
+            listAliases: vi.fn(async () => []),
+            getSieveScript: vi.fn(async () => ({ content: '', configured: false })),
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(MailboxPanel);
+    fixture.componentRef.setInput('email', 'ann@a.example');
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const shown = () =>
+      [...root.querySelectorAll<HTMLElement>('[role="tabpanel"]')]
+        .filter(panel => !panel.hidden)
+        .map(panel => panel.id);
+    const tab = (id: string) =>
+      root.querySelector<HTMLButtonElement>(`[id="tab-${id}-ann@a.example"]`)!;
+    expect(shown()).toEqual(['panel-account-ann@a.example']);
+    expect(await axeViolations(root)).toEqual([]);
+
+    const password = root.querySelector<HTMLInputElement>('[id="rpw-ann@a.example"]')!;
+    password.value = 'typed-but-not-saved';
+    password.dispatchEvent(new Event('input'));
+    tab('sieve').click();
+    await fixture.whenStable();
+    expect(shown()).toEqual(['panel-sieve-ann@a.example']);
+    expect(tab('sieve').getAttribute('aria-selected')).toBe('true');
+
+    tab('account').click();
+    await fixture.whenStable();
+    expect(root.querySelector('[id="rpw-ann@a.example"]')).toBe(password);
+    expect(password.value).toBe('typed-but-not-saved');
   });
 });

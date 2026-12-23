@@ -5,6 +5,10 @@ Authentication and role checks are covered in ``tests/test_depends.py``.
 
 import httpx
 import pytest
+from sqlmodel import col, select
+from sqlmodel.ext.asyncio.session import AsyncSession
+
+from app.models.audit_models import AuditLog
 
 from .conftest import TEST_PASSWORD, MakeUser, login_as
 from .fake_container import install_config_store
@@ -21,7 +25,9 @@ async def manager(
     return login_as(client, await make_user("manager", "mailbox_manager"))
 
 
-async def test_a_mailbox_and_its_alias_are_managed_end_to_end(manager: httpx.AsyncClient) -> None:
+async def test_a_mailbox_and_its_alias_are_managed_end_to_end(
+    manager: httpx.AsyncClient, session: AsyncSession
+) -> None:
     created = await manager.post(
         "/api/mailboxes", json={"email": "alice@example.com", "password": TEST_PASSWORD}
     )
@@ -37,6 +43,14 @@ async def test_a_mailbox_and_its_alias_are_managed_end_to_end(manager: httpx.Asy
     assert [m["email"] for m in listed.json()] == ["alice@example.com"]
     assert deleted.status_code == 204
     assert (await manager.get("/api/mailboxes")).json() == []
+
+    trail = (await session.exec(select(AuditLog).order_by(col(AuditLog.id)))).all()
+    assert [(e.actor, e.action, e.target) for e in trail] == [
+        ("manager", "mailbox.create", "alice@example.com"),
+        ("manager", "mailbox.alias.create", "alice@example.com"),
+        ("manager", "mailbox.delete", "alice@example.com"),
+    ]
+    assert all(TEST_PASSWORD not in e.detail for e in trail)
 
 
 @pytest.mark.parametrize(

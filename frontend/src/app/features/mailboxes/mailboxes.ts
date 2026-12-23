@@ -15,11 +15,15 @@ import { TableSort, compareNullable, compareText, matchesQuery } from '../../sha
 import { I18nService, Message, fieldMessage, msg } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { QUOTA_PATTERN, mailboxErrorMessage } from './mailbox-error';
-import { MailboxCredentials } from './mailbox-credentials';
-import { MailboxAliases } from './mailbox-aliases';
-import { MailboxSieve } from './mailbox-sieve';
+import { MailboxPanel } from './mailbox-panel';
 
-type MailboxColumn = 'email' | 'domain' | 'quota';
+type MailboxColumn = 'email' | 'quota';
+
+/** The visible mailboxes of one domain: a section of the table. */
+interface DomainGroup {
+  readonly domain: string;
+  readonly mailboxes: Mailbox[];
+}
 
 /** Quota filter of the mailbox list. */
 type QuotaFilter = 'all' | 'limited' | 'unlimited';
@@ -37,8 +41,6 @@ function compareMailboxes(column: MailboxColumn, a: Mailbox, b: Mailbox): number
   switch (column) {
     case 'email':
       return compareText(a.email, b.email);
-    case 'domain':
-      return compareText(a.domain, b.domain) || compareText(a.email, b.email);
     case 'quota':
       return compareNullable(quotaSize(a.quota), quotaSize(b.quota), (x, y) => x - y);
   }
@@ -53,9 +55,7 @@ function compareMailboxes(column: MailboxColumn, a: Mailbox, b: Mailbox): number
     FieldError,
     SortHeader,
     TableSearch,
-    MailboxCredentials,
-    MailboxAliases,
-    MailboxSieve,
+    MailboxPanel,
   ],
   templateUrl: './mailboxes.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -79,7 +79,7 @@ export class Mailboxes {
   protected readonly quotaFilter = signal<QuotaFilter>('all');
   protected readonly sort = new TableSort<MailboxColumn>({
     key: 'mailboxes',
-    columns: ['email', 'domain', 'quota'],
+    columns: ['email', 'quota'],
     column: 'email',
   });
   protected readonly domains = computed(() =>
@@ -96,6 +96,18 @@ export class Mailboxes {
     );
     return this.sort.apply(rows, compareMailboxes);
   });
+  /** Visible mailboxes by domain; the table sort applies inside each domain. */
+  protected readonly groups = computed<DomainGroup[]>(() => {
+    const rows = this.visibleMailboxes();
+    return this.domains()
+      .map(domain => ({ domain, mailboxes: rows.filter(m => m.domain === domain) }))
+      .filter(group => group.mailboxes.length > 0);
+  });
+  private readonly collapsedDomains = signal<ReadonlySet<string>>(new Set());
+  /** A search or a domain filter opens every section, so no match stays hidden. */
+  protected readonly forceExpanded = computed(
+    () => this.query().trim() !== '' || this.domainFilter() !== ''
+  );
   protected readonly loading = signal(true);
   protected readonly loadError = signal<Message | null>(null);
   protected readonly loggingOut = signal(false);
@@ -175,13 +187,31 @@ export class Mailboxes {
       try {
         await this.mailboxesService.create(address, password, cleanQuota || null);
         this.successMessage.set(msg('mailboxes.mailboxCreated', { email: address }));
-        this.createModel.set({ email: '', password: '', confirm: '', quota: '' });
+        this.createForm().reset({ email: '', password: '', confirm: '', quota: '' });
+        // Open the domain sections, so the new mailbox is in sight.
+        this.collapsedDomains.set(new Set());
         await this.loadMailboxes();
       } catch (err) {
         this.createError.set(mailboxErrorMessage(err));
       } finally {
         this.creating.set(false);
       }
+    });
+  }
+
+  // ── Domain sections ─────────────────────────────────────────────────────────
+
+  protected isExpanded(domain: string): boolean {
+    return this.forceExpanded() || !this.collapsedDomains().has(domain);
+  }
+
+  protected toggleDomain(domain: string): void {
+    this.collapsedDomains.update(collapsed => {
+      const next = new Set(collapsed);
+      if (!next.delete(domain)) {
+        next.add(domain);
+      }
+      return next;
     });
   }
 

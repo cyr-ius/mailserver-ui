@@ -4,7 +4,7 @@ import { PASSWORD_RULES } from '../../core/password-policy';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 /**
- * Live checklist of the password policy, plus whether the confirmation matches.
+ * Live checklist of the password policy, one compact chip per rule, plus whether the confirmation matches.
  *
  * Placed under a new-password field and referenced by its `aria-describedby`
  * (through `id`), so assistive technologies read the rules with the field.

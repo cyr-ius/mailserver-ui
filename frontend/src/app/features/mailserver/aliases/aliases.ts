@@ -87,7 +87,7 @@ export class Aliases {
       try {
         await this.mailserver.createSystemAlias(name, targets);
         this.success.set(msg('aliases.systemCreated', { name }));
-        this.systemAliasModel.set({ name: '', targets: '' });
+        this.systemAliasForm().reset({ name: '', targets: '' });
         await this.load();
       } catch (err) {
         this.error.set(mailserverErrorMessage(err));
@@ -130,7 +130,7 @@ export class Aliases {
       try {
         await this.mailserver.createRegexAlias(pattern, targets);
         this.success.set(msg('aliases.regexCreated'));
-        this.regexAliasModel.set({ pattern: '', targets: '' });
+        this.regexAliasForm().reset({ pattern: '', targets: '' });
         await this.load();
       } catch (err) {
         this.error.set(mailserverErrorMessage(err));

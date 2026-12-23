@@ -76,7 +76,7 @@ async def send(
     except (OSError, smtplib.SMTPException) as exc:
         # The exception text is safe to surface (host, code, server greeting);
         # the traceback is not, and stays in the logs.
-        logger.error("SMTP delivery to %s failed: %s", config.host, exc)
+        logger.error("SMTP delivery to %r failed: %r", config.host, exc)
         raise MailError(f"SMTP delivery failed: {exc}") from exc
 
 
