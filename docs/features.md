@@ -26,7 +26,8 @@
   connector), notifying on sign-in/sign-out alone or on every audit event, with a
   test button to check the configuration.
 - **Mailbox management** — create, reset the password of, and delete
-  docker-mailserver accounts, with per-mailbox quotas.
+  docker-mailserver accounts, with per-mailbox quotas. With several domains, the
+  list is grouped by domain, in collapsible sections.
 - **Mailserver administration** — aliases (system & regex), relay hosts and
   exclusions, DKIM keys, DNS records, Postfix/Dovecot overrides, Sieve scripts,
   custom SpamAssassin rules and Postgrey whitelists, Rspamd overrides, Postfix

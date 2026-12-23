@@ -73,6 +73,66 @@ describe('Mailboxes list', () => {
   });
 });
 
+describe('Mailboxes by domain', () => {
+  /** The rendered page, listing the given mailboxes. */
+  async function renderPage(rows: Mailbox[]) {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: MailboxesService,
+          useValue: {
+            list: vi.fn(async () => rows),
+            features: vi.fn(async () => ({ quotas_enabled: true })),
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(Mailboxes);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    return {
+      fixture,
+      page: fixture.componentInstance,
+      header: (domain: string) =>
+        root.querySelector<HTMLButtonElement>(`[aria-controls="domain-${domain}"]`),
+      section: (domain: string) => root.querySelector<HTMLElement>(`[id="domain-${domain}"]`),
+    };
+  }
+
+  it('groups the mailboxes by domain, sorted inside each one', async () => {
+    const { page } = await renderPage(MAILBOXES);
+    page['sort'].toggle('quota');
+    expect(page['groups']().map(g => [g.domain, emails(g.mailboxes)])).toEqual([
+      ['a.example', ['bob@a.example', 'ann@a.example']],
+      ['b.example', ['zoe@b.example']],
+    ]);
+  });
+
+  it('collapses one domain, and shows its matches again during a search', async () => {
+    const { fixture, page, header, section } = await renderPage(MAILBOXES);
+    header('a.example')!.click();
+    await fixture.whenStable();
+    expect(header('a.example')!.getAttribute('aria-expanded')).toBe('false');
+    expect(section('a.example')!.hidden).toBe(true);
+    expect(section('b.example')!.hidden).toBe(false);
+
+    page['query'].set('ann');
+    await fixture.whenStable();
+    expect(section('a.example')!.hidden).toBe(false);
+    expect(section('b.example')).toBeNull();
+  });
+
+  it('shows no domain header when there is a single domain', async () => {
+    const { header, section } = await renderPage([MAILBOXES[0]]);
+    expect(header('b.example')).toBeNull();
+    expect(section('b.example')!.hidden).toBe(false);
+  });
+});
+
 /** Focus then blur a field: Signal Forms marks it touched, so its error shows. */
 function touch(root: HTMLElement, selector: string): void {
   const input = root.querySelector<HTMLInputElement>(selector)!;

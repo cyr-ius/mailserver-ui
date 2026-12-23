@@ -33,6 +33,7 @@
   la configuration.
 - **Gestion des boîtes aux lettres** : création, réinitialisation du mot de passe
   et suppression des comptes docker-mailserver, avec quotas par boîte.
+  Avec plusieurs domaines, la liste est groupée par domaine, en sections repliables.
 - **Administration du serveur de mail** : alias (système et regex), relais et
   exclusions, clés DKIM, enregistrements DNS, surcharges Postfix/Dovecot, scripts
   Sieve, règles SpamAssassin personnalisées et listes blanches Postgrey,
