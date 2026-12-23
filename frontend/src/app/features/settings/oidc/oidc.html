@@ -1,4 +1,4 @@
-<main class="container py-4">
+<main class="container-fluid py-4">
   <div class="d-flex align-items-center justify-content-between mb-3">
     <h1 class="h4 mb-0">
       <i class="bi bi-shield-lock text-primary me-2" aria-hidden="true"></i>
@@ -18,7 +18,7 @@
       {{ 'common.loadingConfiguration' | t }}
     </div>
   } @else {
-    <div class="card shadow-sm settings-card">
+    <div class="card shadow-sm">
       <div class="card-body">
         <form (submit)="onSubmit(); $event.preventDefault()" novalidate>
           <div class="form-check form-switch mb-4">
@@ -41,7 +41,7 @@
 
           <h2 class="h6 text-uppercase text-body-secondary mb-3">{{ 'common.provider' | t }}</h2>
           <div class="row g-3 mb-4">
-            <div class="col-12 col-lg-6">
+            <div class="col-12 col-lg-6 col-xxl-4">
               <label for="oidc-issuer" class="form-label small mb-1">{{
                 'oidc.issuerUrl' | t
               }}</label>
@@ -63,7 +63,7 @@
               }
               <div class="form-text">{{ 'oidc.baseUrlExposingWellKnown' | t }}</div>
             </div>
-            <div class="col-12 col-lg-6">
+            <div class="col-12 col-lg-6 col-xxl-4">
               <label for="oidc-client-id" class="form-label small mb-1">{{
                 'oidc.clientId' | t
               }}</label>
@@ -86,7 +86,7 @@
                 </div>
               }
             </div>
-            <div class="col-12 col-lg-6">
+            <div class="col-12 col-lg-6 col-xxl-4">
               <label for="oidc-client-secret" class="form-label small mb-1">{{
                 'oidc.clientSecret' | t
               }}</label>
@@ -108,7 +108,7 @@
               }
               <div class="form-text">{{ 'oidc.leaveEmptyToKeepThe' | t }}</div>
             </div>
-            <div class="col-12 col-lg-6">
+            <div class="col-12 col-lg-6 col-xxl-4">
               <label for="oidc-scope" class="form-label small mb-1">{{ 'oidc.scopes' | t }}</label>
               <input
                 id="oidc-scope"
@@ -123,7 +123,7 @@
                 </div>
               }
             </div>
-            <div class="col-12 col-lg-6">
+            <div class="col-12 col-lg-6 col-xxl-4">
               <label for="oidc-redirect" class="form-label small mb-1">{{
                 'oidc.redirectUri' | t
               }}</label>
@@ -141,7 +141,7 @@
                 </div>
               }
             </div>
-            <div class="col-12 col-lg-6">
+            <div class="col-12 col-lg-6 col-xxl-4">
               <label for="oidc-logout-redirect" class="form-label small mb-1">{{
                 'oidc.postLogoutRedirectUri' | t
               }}</label>
@@ -165,7 +165,7 @@
             {{ 'oidc.membersOfTheAdminGroup' | t }}
           </p>
           <div class="row g-3 mb-3">
-            <div class="col-12 col-lg-6">
+            <div class="col-12 col-lg-6 col-xxl-3">
               <label for="oidc-admin-claim" class="form-label small mb-1">{{
                 'oidc.adminGroupClaim' | t
               }}</label>
@@ -183,7 +183,7 @@
                 </div>
               }
             </div>
-            <div class="col-12 col-lg-6">
+            <div class="col-12 col-lg-6 col-xxl-3">
               <label for="oidc-admin-group" class="form-label small mb-1">{{
                 'oidc.adminGroupValue' | t
               }}</label>
@@ -200,7 +200,7 @@
                 </div>
               }
             </div>
-            <div class="col-12 col-lg-6">
+            <div class="col-12 col-lg-6 col-xxl-3">
               <label for="oidc-manager-claim" class="form-label small mb-1">{{
                 'oidc.mailboxManagerGroupClaim' | t
               }}</label>
@@ -218,7 +218,7 @@
                 </div>
               }
             </div>
-            <div class="col-12 col-lg-6">
+            <div class="col-12 col-lg-6 col-xxl-3">
               <label for="oidc-manager-group" class="form-label small mb-1">{{
                 'oidc.mailboxManagerGroupValue' | t
               }}</label>

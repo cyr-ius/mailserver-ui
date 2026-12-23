@@ -155,9 +155,8 @@ There are no backend tests. Exercise services by patching `container.run_in_cont
   session leader's, so `kill -- -$pid` signals a group that does not exist.
   `launch.sh`'s `spawn()` has the process write its own `$$` before `exec`.
 - **Two `<main>` elements.** The app shell renders `main.app-main` and each routed
-  page opens its own `<main>` (`.container-fluid` on the dashboard, `.container`
-  elsewhere). A bare `locator('main')` is a strict-mode violation; the driver uses
-  `main.app-main main`.
+  page opens its own `<main class="container-fluid">`. A bare `locator('main')` is a
+  strict-mode violation; the driver uses `main.app-main main`.
 - **Navigating right after login aborts the dashboard's in-flight requests**, and
   each aborted tile logs `Dashboard tile failed to load` — errors that look real
   but are the driver's fault. `driver.mjs` waits for networkidle, then clears the

@@ -48,7 +48,6 @@ const EMPTY_OIDC: OidcForm = {
   selector: 'app-settings-oidc',
   imports: [FormField, TranslatePipe, FieldError],
   templateUrl: './oidc.html',
-  styleUrl: './oidc.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Oidc {
