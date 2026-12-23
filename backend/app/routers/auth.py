@@ -60,14 +60,18 @@ class AuthConfig(BaseModel):
 # ── Cookie helpers ───────────────────────────────────────────────────────────
 
 
-def _set_session_cookie(response: Response, token: str, *, secure: bool) -> None:
-    """Set the HttpOnly session cookie carrying the signed session token."""
+async def start_session(
+    request: Request, response: Response, session: AsyncSession, user: SessionUser
+) -> None:
+    """Set the HttpOnly cookie of a new session, bound to the current password of ``user``."""
+    account = await user_service.get_by_username(session, user.username)
+    token = create_session_token(user, account.password_hash if account else None)
     response.set_cookie(
         key=get_settings().auth_cookie_name,
         value=token,
         max_age=get_settings().token_expire_minutes * 60,
         httponly=True,
-        secure=secure,
+        secure=is_secure_request(request),
         samesite="lax",
         path="/",
     )
@@ -118,7 +122,7 @@ async def login(
         )
         raise UnauthorizedException("Invalid username or password")
 
-    _set_session_cookie(response, create_session_token(user), secure=is_secure_request(request))
+    await start_session(request, response, session, user)
     logger.info("Local login succeeded for %r", user.username)
     await audit_service.record(
         session,
@@ -254,7 +258,7 @@ async def oidc_callback(
         return RedirectResponse(f"/login?error={reason}", status_code=status.HTTP_302_FOUND)
 
     response = RedirectResponse("/welcome", status_code=status.HTTP_302_FOUND)
-    _set_session_cookie(response, create_session_token(user), secure=is_secure_request(request))
+    await start_session(request, response, session, user)
     _clear_cookie(response, _OIDC_STATE_COOKIE)
     logger.info("OIDC login succeeded for %r", user.username)
     await audit_service.record(

@@ -5,12 +5,18 @@ Request size limits and pagination of its routes are tested in
 """
 
 from collections.abc import Callable
+from functools import partial
 from typing import Any
 
 import pytest
 
 from app.exceptions import BadRequestException, ConflictException
-from app.models.mailserver_models import PostfixMasterOverride, PostfixOverride, RspamdCommand
+from app.models.mailserver_models import (
+    PostfixMasterOverride,
+    PostfixOverride,
+    RelayHostCreate,
+    RspamdCommand,
+)
 from app.services import mailserver_service
 
 from .fake_container import install_config_store
@@ -20,6 +26,12 @@ from .fake_container import install_config_store
 def files(monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
     """The mailserver config files, kept in memory."""
     return install_config_store(monkeypatch, dms_settings="ENABLE_RSPAMD='1'\n")
+
+
+def _relay(**fields: str) -> RelayHostCreate:
+    """An SMTP relay with credentials, valid except for ``fields``."""
+    valid = {"sender": "@example.com", "host": "smtp.example.com", "username": "me"}
+    return RelayHostCreate.model_validate(valid | fields)
 
 
 @pytest.mark.parametrize(
@@ -46,11 +58,28 @@ def files(monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
             mailserver_service.set_rspamd_overrides,
             [RspamdCommand(kind="set-common-option", option="dns", value="1\nadd-line x y")],
         ),
+        (mailserver_service.create_relay, _relay(host="smtp.example.com\n@evil.com [evil]")),
+        (mailserver_service.create_relay, _relay(password="x\n@evil.com me:pw")),
+        (mailserver_service.create_relay_exclusion, "@example.com\u2028@evil.com"),
+        (partial(mailserver_service.create_system_alias, "root"), ["a@b.c\nabuse: evil@b.c"]),
+        (partial(mailserver_service.create_regex_alias, "/^a@/"), ["a@b.c\n/.*/ evil@b.c"]),
+        (partial(mailserver_service.add_restriction, "send"), "a@b.c\nd@e.f"),
     ],
-    ids=["postfix-key", "postfix-value", "postfix-master-value", "rspamd-value"],
+    ids=[
+        "postfix-key",
+        "postfix-value",
+        "postfix-master-value",
+        "rspamd-value",
+        "relay-host",
+        "relay-password",
+        "relay-exclusion",
+        "system-alias",
+        "regex-alias",
+        "restriction",
+    ],
 )
 def test_input_cannot_forge_a_second_directive(
-    files: dict[str, str], change: Callable[[list[Any]], object], args: list[Any]
+    files: dict[str, str], change: Callable[[Any], object], args: Any
 ) -> None:
     with pytest.raises(BadRequestException):
         change(args)

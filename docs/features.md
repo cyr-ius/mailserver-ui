@@ -18,8 +18,9 @@
 - **REST API** — every list route accepts optional `limit` (at most 1000) and
   `offset` query parameters; without `limit` the whole list is returned. The size
   of the full list is sent in the `X-Total-Count` header.
-- **Audit log** — every sign-in, sign-out, account change, settings change and
-  token operation is appended to an immutable trail, browsable under
+- **Audit log** — every sign-in, sign-out, account or group change, settings change,
+  token operation and change to the mailserver (mailboxes, configuration, queue,
+  fail2ban) is appended to an immutable trail, browsable under
   Settings → Audit log with filters on the actor, the category and the outcome.
 - **Mail connector** — an SMTP server configured from the web UI (Settings → Mail
   connector), notifying on sign-in/sign-out alone or on every audit event, with a

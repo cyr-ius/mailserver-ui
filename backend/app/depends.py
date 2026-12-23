@@ -17,11 +17,13 @@ from fastapi import Depends, Path, Query, Request, Response, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from .auth import SessionUser, decode_session_token, role_grants
+from .auth import SessionUser, decode_session_token, password_unchanged, role_grants
+from .client_ip import get_client_ip
 from .config import get_settings
 from .database import engine
 from .exceptions import ForbiddenException, UnauthorizedException
-from .services import pat_service, user_service
+from .models.audit_models import AuditCategory
+from .services import audit_service, pat_service, user_service
 
 logger = logging.getLogger(__name__)
 
@@ -62,15 +64,23 @@ async def current_user_optional(
     A cookie is not trusted on its own: the account behind it is re-read on every
     request, so a session held by an account that has since been deactivated (or
     deleted) stops working immediately instead of surviving until the JWT expires.
+    So does a session opened before the password of the account last changed.
     """
     token = request.cookies.get(get_settings().auth_cookie_name)
     if token:
         user = decode_session_token(token)
         if user is not None:
             account = await user_service.get_by_username(session, user.username)
-            if account is not None and account.is_active:
+            if (
+                account is not None
+                and account.is_active
+                and password_unchanged(user, account.password_hash)
+            ):
                 return await user_service.to_session_user(session, account)
-            logger.info("Rejected session of unknown or deactivated account %r", user.username)
+            logger.info(
+                "Rejected session of %r: unknown or deactivated account, or password changed",
+                user.username,
+            )
             return None
 
     if not get_settings().api_keys_enabled or bearer is None:
@@ -147,6 +157,41 @@ def require_admin(
     if not role_grants(user.role, "admin"):
         raise ForbiddenException("Administrator privileges required")
     return user
+
+
+# ── Audit trail ──────────────────────────────────────────────────────────────
+
+
+class Auditor:
+    """Audit trail of the current request: the actor and the address are filled in."""
+
+    def __init__(
+        self,
+        request: Request,
+        session: Annotated[AsyncSession, Depends(get_session)],
+        user: Annotated[SessionUser, Depends(require_user)],
+    ) -> None:
+        """Bind the trail to the caller of the request."""
+        self._request = request
+        self._session = session
+        self._user = user
+
+    async def record(
+        self, category: AuditCategory, action: str, *, target: str = "", detail: str = ""
+    ) -> None:
+        """Record a successful action; ``detail`` must never carry a secret."""
+        await audit_service.record(
+            self._session,
+            ip=get_client_ip(self._request),
+            category=category,
+            action=action,
+            actor=self._user.username,
+            target=target,
+            detail=detail,
+        )
+
+
+AuditDep = Annotated[Auditor, Depends()]
 
 
 # ── Pagination ───────────────────────────────────────────────────────────────

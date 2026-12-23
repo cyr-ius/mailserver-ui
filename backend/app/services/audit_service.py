@@ -215,7 +215,7 @@ async def record(
         actor=actor or "anonymous",
         category=category,
         action=action,
-        target=target,
+        target=target[:255],
         status=status,
         detail=detail[:2000],
         ip=ip or "",

@@ -9,6 +9,8 @@ The FastAPI dependencies that consume these primitives (current-user
 enforcement, database session) live in :mod:`app.depends`.
 """
 
+import hashlib
+import hmac
 import logging
 import time
 from collections.abc import Iterable
@@ -78,6 +80,12 @@ class SessionUser(BaseModel):
     theme: ThemeMode = "auto"
 
 
+class SessionClaims(SessionUser):
+    """The content of a session token: the principal and its password stamp."""
+
+    password_stamp: str = ""
+
+
 # ── Password hashing ─────────────────────────────────────────────────────────
 
 
@@ -102,14 +110,31 @@ def hash_password(plain: str) -> str:
 # ── Session tokens ───────────────────────────────────────────────────────────
 
 
-def create_session_token(user: SessionUser) -> str:
-    """Issue a signed session JWT for ``user``."""
+def _password_stamp(password_hash: str | None) -> str:
+    """Return a keyed digest of the stored hash, which never leaves the server itself."""
+    message = f"session-password:{password_hash or ''}".encode()
+    return hmac.new(get_settings().signing_key.encode(), message, hashlib.sha256).hexdigest()
+
+
+def password_unchanged(claims: SessionClaims, password_hash: str | None) -> bool:
+    """Return True when the account still has the password the session was opened with."""
+    return hmac.compare_digest(
+        claims.password_stamp.encode(), _password_stamp(password_hash).encode()
+    )
+
+
+def create_session_token(user: SessionUser, password_hash: str | None) -> str:
+    """Issue a signed session JWT for ``user``, valid while the password stays the same.
+
+    ``password_hash`` is the stored hash of the account, None for an OIDC account.
+    """
     now = int(time.time())
     payload = {
         "sub": user.username,
         "name": user.display_name,
         "role": user.role,
         "provider": user.provider,
+        "pwd": _password_stamp(password_hash),
         "iat": now,
         "exp": now + get_settings().token_expire_minutes * 60,
     }
@@ -117,8 +142,8 @@ def create_session_token(user: SessionUser) -> str:
     return token
 
 
-def decode_session_token(token: str) -> SessionUser | None:
-    """Decode and validate a session JWT, returning the user or None."""
+def decode_session_token(token: str) -> SessionClaims | None:
+    """Decode and validate a session JWT, returning its claims or None."""
     try:
         payload = jwt.decode(
             token,
@@ -129,11 +154,12 @@ def decode_session_token(token: str) -> SessionUser | None:
     except jwt.InvalidTokenError:
         return None
     try:
-        return SessionUser(
+        return SessionClaims(
             username=payload["sub"],
             display_name=payload.get("name", payload["sub"]),
             role=normalize_role(payload.get("role", "")),
             provider=payload.get("provider", "local"),
+            password_stamp=payload.get("pwd", ""),
         )
     except KeyError, ValueError:
         return None

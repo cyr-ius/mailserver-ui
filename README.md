@@ -37,8 +37,9 @@ OIDC/SSO authentication.
   passwords (admin only), personal access tokens issued from the profile page. The
   last active administrator can neither be deleted nor deactivated, and an OIDC
   identity can never take over a local account of the same name.
-- **Audit log** — every sign-in, sign-out, account change, settings change and
-  token operation is appended to an immutable trail, browsable under
+- **Audit log** — every sign-in, sign-out, account or group change, settings change,
+  token operation and change to the mailserver (mailboxes, configuration, queue,
+  fail2ban) is appended to an immutable trail, browsable under
   Settings → Audit log with filters on the actor, the category and the outcome.
 - **Mail connector** — an SMTP server configured from the web UI (Settings → Mail
   connector), notifying on sign-in/sign-out alone or on every audit event, with a

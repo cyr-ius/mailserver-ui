@@ -14,7 +14,7 @@ from fastapi.concurrency import run_in_threadpool
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import SessionUser
-from ..depends import PageDep, PathText, get_session, require_admin
+from ..depends import AuditDep, PageDep, PathText, get_session, require_admin
 from ..models.fail2ban_models import (
     BannedIp,
     BanRequest,
@@ -49,15 +49,19 @@ async def list_banned(_admin: AdminDep, page: PageDep) -> list[BannedIp]:
 
 
 @router.post("/ban", response_model=Fail2banActionResult, status_code=status.HTTP_200_OK)
-async def ban_ip(payload: BanRequest, _admin: AdminDep) -> Fail2banActionResult:
+async def ban_ip(payload: BanRequest, _admin: AdminDep, audit: AuditDep) -> Fail2banActionResult:
     """Ban an IP address across the mailserver's active jails (admin only)."""
-    return await run_in_threadpool(fail2ban_service.ban_ip, payload.ip)
+    result = await run_in_threadpool(fail2ban_service.ban_ip, payload.ip)
+    await audit.record("mailserver", "fail2ban.ban", target=payload.ip)
+    return result
 
 
 @router.delete("/banned/{ip}", response_model=Fail2banActionResult, status_code=status.HTTP_200_OK)
-async def unban_ip(ip: PathText, _admin: AdminDep) -> Fail2banActionResult:
+async def unban_ip(ip: PathText, _admin: AdminDep, audit: AuditDep) -> Fail2banActionResult:
     """Remove any ban for an IP address across all jails (admin only)."""
-    return await run_in_threadpool(fail2ban_service.unban_ip, ip)
+    result = await run_in_threadpool(fail2ban_service.unban_ip, ip)
+    await audit.record("mailserver", "fail2ban.unban", target=ip)
+    return result
 
 
 @router.get("/log", response_model=Fail2banLog)
@@ -74,10 +78,15 @@ async def get_policy(_admin: AdminDep) -> Fail2banPolicy:
 
 @router.put("/policy", response_model=Fail2banPolicy)
 async def set_policy(
-    payload: Fail2banPolicyUpdate, _admin: AdminDep, session: SessionDep
+    payload: Fail2banPolicyUpdate, _admin: AdminDep, session: SessionDep, audit: AuditDep
 ) -> Fail2banPolicy:
     """Replace the fail2ban ban policy; takes effect on restart (admin only)."""
     result = await run_in_threadpool(fail2ban_service.set_policy, payload)
+    await audit.record(
+        "mailserver",
+        "fail2ban.policy.update",
+        detail=f"bantime={result.bantime} findtime={result.findtime} maxretry={result.maxretry}",
+    )
     await pending_action_service.mark_restart_required(
         session, key="fail2ban-policy", title="Fail2ban ban policy changed"
     )
@@ -92,10 +101,11 @@ async def get_config(_admin: AdminDep) -> Fail2banConfig:
 
 @router.put("/config", response_model=Fail2banConfig)
 async def set_config(
-    payload: Fail2banConfigUpdate, _admin: AdminDep, session: SessionDep
+    payload: Fail2banConfigUpdate, _admin: AdminDep, session: SessionDep, audit: AuditDep
 ) -> Fail2banConfig:
     """Replace the fail2ban daemon configuration; applies on restart (admin only)."""
     result = await run_in_threadpool(fail2ban_service.set_config, payload.content)
+    await audit.record("mailserver", "fail2ban.config.update")
     await pending_action_service.mark_restart_required(
         session, key="fail2ban-config", title="Fail2ban configuration changed"
     )

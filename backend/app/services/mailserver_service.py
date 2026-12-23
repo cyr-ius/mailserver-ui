@@ -269,8 +269,18 @@ def _read_config_lines(filename: str) -> list[str]:
     ]
 
 
+def _require_single_line(*values: str) -> None:
+    """Refuse a value holding a line break, which would forge another entry of the file.
+
+    ``splitlines`` also covers the separators :func:`_read_config_lines` splits on.
+    """
+    if any(len(f"{value}.".splitlines()) > 1 for value in values):
+        raise BadRequestException("A value must fit on a single line")
+
+
 def _write_managed(filename: str, lines: list[str]) -> None:
     """Atomically (re)write ``filename`` with the managed header and ``lines``."""
+    _require_single_line(*lines)
     payload = _MANAGED_HEADER + "".join(f"{line}\n" for line in lines)
     container.write_config(filename, payload)
 
@@ -407,24 +417,28 @@ def list_relays() -> list[RelayHost]:
 def create_relay(payload: RelayHostCreate) -> RelayHost:
     """Add an SMTP relay for a sender domain, rejecting duplicates."""
     sender = _require_relay_sender(payload.sender)
+    host = payload.host.strip()
+    username = (payload.username or "").strip()
+    password = payload.password or ""
+    # Checked before the first write: the relay must not be stored without its credentials.
+    _require_single_line(sender, host, username, password)
 
     relays = _parse_relaymap()
     if sender in relays:
         raise ConflictException(f"A relay or exclusion already exists for {sender}")
 
-    relays[sender] = (payload.host.strip(), payload.port)
+    relays[sender] = (host, payload.port)
     _write_relaymap(relays)
 
-    username = (payload.username or "").strip()
     if username:
         creds = _parse_sasl()
-        creds[sender] = (username, payload.password or "")
+        creds[sender] = (username, password)
         _write_sasl(creds)
 
-    logger.info("Added SMTP relay for %s -> %s:%s", sender, payload.host, payload.port)
+    logger.info("Added SMTP relay for %s -> %s:%s", sender, host, payload.port)
     return RelayHost(
         sender=sender,
-        host=payload.host.strip(),
+        host=host,
         port=payload.port,
         username=username or None,
         has_credentials=bool(username),
