@@ -103,6 +103,16 @@ def test_a_restriction_is_written_once_and_only_for_a_known_kind(files: dict[str
     assert mailserver_service.list_restrictions("receive") == []
 
 
+# What ``setup config dkim`` writes: one generic path for every domain.
+_TEMPLATE_CONF = (
+    "try_fallback = true;\n"
+    'selector_map = "/tmp/docker-mailserver/rspamd/dkim_selectors.map";\n'
+    'selector = "other";\n'
+    'path = "/tmp/docker-mailserver/rspamd/dkim/$domain-$selector.private";\n'
+    "#domain {\n#    example.com {\n"
+)
+
+
 @pytest.mark.parametrize(
     ("conf", "declared"),
     [
@@ -127,10 +137,12 @@ def test_rspamd_generates_and_declares_a_dkim_key_for_every_domain(
         # Like the real script: one domain per run, the server's own by default.
         options = dict(zip(args[3::2], args[4::2], strict=True))
         domain = options.get("domain", "a.example")
-        path = f"rspamd/dkim/rsa-2048-{options['selector']}-{domain}.public.txt"
-        assert path not in files, "the script refuses to overwrite a key"
-        files[path] = f'{options["selector"]}._domainkey IN TXT ( "v=DKIM1; p=new" ) ;'
-        files[path.replace(".public.", ".private.")] = "key"
+        path = f"rspamd/dkim/{domain}-{options['selector']}"
+        assert f"{path}.public.txt" not in files, "the script refuses to overwrite a key"
+        files[f"{path}.public.txt"] = (
+            f'{options["selector"]}._domainkey IN TXT ( "v=DKIM1; p=new" ) ;'
+        )
+        files[f"{path}.private"] = "key"
         return ""
 
     monkeypatch.setattr(container, "list_config_files", list_files)
@@ -138,6 +150,7 @@ def test_rspamd_generates_and_declares_a_dkim_key_for_every_domain(
     files["postfix-accounts.cf"] = (
         "me@a.example|x\nme@b.example|x\nyou@b.example|x\nme@c.example|x\n"
     )
+    # A key of an older docker-mailserver, which named its files differently.
     files["rspamd/dkim/rsa-2048-mail-a.example.public.txt"] = (
         'mail._domainkey IN TXT ( "v=DKIM1; p=old" ) ;'
     )
@@ -153,8 +166,17 @@ def test_rspamd_generates_and_declares_a_dkim_key_for_every_domain(
         ("c.example", "new"),
     ]
     assert added == declared
+    # Every key exists now: generating again runs nothing, asking for one is refused.
+    assert mailserver_service.generate_dkim(DkimGenerateRequest()) == (keys, [])
+    for domain in ("a.example", "b.example"):
+        with pytest.raises(ConflictException):
+            mailserver_service.generate_dkim(DkimGenerateRequest(domain=domain))
+
     for domain in declared:
-        key_file = f"/tmp/docker-mailserver/rspamd/dkim/rsa-2048-mail-{domain}.private.txt"
+        name = "rsa-2048-mail-a.example.private.txt"
+        if domain != "a.example":
+            name = f"{domain}-mail.private"
+        key_file = f"/tmp/docker-mailserver/rspamd/dkim/{name}"
         entry = (
             f'    {domain} {{\n        path = "{key_file}";\n        selector = "mail";\n    }}\n'
         )
@@ -164,6 +186,67 @@ def test_rspamd_generates_and_declares_a_dkim_key_for_every_domain(
     if conf:
         assert files[conf_file] == conf, "the rest of the file is untouched"
     assert all(key.signing_configured for key in keys) is bool(declared)
+
+
+def test_rspamd_generic_signing_settings_cover_the_domains_of_the_selector_map(
+    files: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    names = ["a.example-mail", "b.example-mail"]
+    monkeypatch.setattr(
+        container,
+        "list_config_files",
+        lambda _dir, suffix: [f"{name}{suffix}" for name in names if suffix != ".private.txt"],
+    )
+    for name in names:
+        files[f"rspamd/dkim/{name}.public.txt"] = 'mail._domainkey IN TXT ( "p=x" ) ;'
+    files["postfix-accounts.cf"] = "me@a.example|x\n"
+    files["rspamd/override.d/dkim_signing.conf"] = _TEMPLATE_CONF
+    files["rspamd/dkim_selectors.map"] = "a.example mail\n"
+
+    keys = mailserver_service.list_dkim_keys()
+
+    # b.example falls back to the default selector, which is not the one of its key.
+    assert [(key.domain, key.signing_configured) for key in keys] == [
+        ("a.example", True),
+        ("b.example", False),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("postfix", "served"),
+    [
+        ({"smtpd_tls_chain_files": "/tls/key.pem, /tls/chain.pem"}, "/tls/chain.pem"),
+        ({"smtpd_tls_cert_file": "/tls/chain.pem"}, "/tls/chain.pem"),
+        ({"smtpd_tls_chain_files": "/tls/key.pem /tls/missing.pem"}, None),
+        (
+            {"smtpd_tls_chain_files": "/tls/chain.pem", "smtpd_tls_security_level": "none"},
+            None,
+        ),
+    ],
+    ids=["chain-files", "cert-file", "missing-certificate", "tls-disabled"],
+)
+def test_the_tls_certificate_is_the_one_postfix_serves(
+    files: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+    postfix: dict[str, str],
+    served: str | None,
+) -> None:
+    read: list[str] = []
+
+    def run(args: list[str], *, timeout: int) -> str:
+        if args[0] == "postconf":
+            return postfix.get(args[-1], "") + "\n"
+        if args[0] == "sh":
+            return "".join(f"{path}\n" for path in args[4:] if path == "/tls/chain.pem")
+        read.append(args[args.index("-in") + 1])
+        return "subject=CN = mail.a.example\n"
+
+    monkeypatch.setattr(container, "run_in_container", run)
+
+    certificate = mailserver_service.get_tls_certificate()
+
+    assert certificate.configured is (served is not None)
+    assert read == ([served] if served else [])
 
 
 def test_dkim_keys_of_both_engines_are_listed_when_both_run(
