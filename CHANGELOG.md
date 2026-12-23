@@ -1,5 +1,32 @@
 # Changelog
 
+## [3.3.0](https://github.com/cyr-ius/mailserver-ui/compare/3.2.0...3.3.0) (2026-12-23)
+
+
+### Features
+
+* **mailboxes:** group the list by domain ([ba55192](https://github.com/cyr-ius/mailserver-ui/commit/ba55192f9667f87b56558b7e385b01de04782951))
+* **mailboxes:** split the management panel into tabs and compact the password rules ([c6a83a4](https://github.com/cyr-ius/mailserver-ui/commit/c6a83a49847377b745d9d8ba8c03944a4f88a943))
+* Redesign the mailbox page, fix multi-domain DKIM and audit every change ([bfec46d](https://github.com/cyr-ius/mailserver-ui/commit/bfec46dc6565b229e57b04a106506d3efe47d17a))
+* **web:** use the full screen width ([57de329](https://github.com/cyr-ius/mailserver-ui/commit/57de3294fb63150a86aa217769d35233f9f78434))
+
+
+### Bug Fixes
+
+* **deps:** Bump prek from 0.6.0 to 0.6.1 ([d37fea7](https://github.com/cyr-ius/mailserver-ui/commit/d37fea7c89ff3c7c4b2d209ca5633189759054d7))
+* **deps:** Bump prek from 0.6.0 to 0.6.1 ([0958253](https://github.com/cyr-ius/mailserver-ui/commit/09582538a6a71ddf0c0803be4f0455c61129c1b4))
+* **deps:** Bump pytest-xdist from 3.8.0 to 3.9.0 ([3eaf095](https://github.com/cyr-ius/mailserver-ui/commit/3eaf09578de1c7d05fc9fe984f6c6b636a1a82f2))
+* **deps:** Bump pytest-xdist from 3.8.0 to 3.9.0 ([c0c2da5](https://github.com/cyr-ius/mailserver-ui/commit/c0c2da5852c0a44140bd8054e60160dc065d75f7))
+* **deps:** Bump ruff from 0.17.6 to 0.17.7 ([4544d5b](https://github.com/cyr-ius/mailserver-ui/commit/4544d5b7cb69e89e6b1e79c6db94c6263f4765d6))
+* **deps:** Bump ruff from 0.17.6 to 0.17.7 ([93caa94](https://github.com/cyr-ius/mailserver-ui/commit/93caa94cb2da0ecd0b426ebf83dad6ab7e9c0c2c))
+* **deps:** Bump the angular group in /frontend with 9 updates ([e7f3be4](https://github.com/cyr-ius/mailserver-ui/commit/e7f3be484de544bde2b7fca026a50e1b27221b33))
+* **deps:** Bump the angular group in /frontend with 9 updates ([3a63120](https://github.com/cyr-ius/mailserver-ui/commit/3a63120a012ab22d7024109c656b01b91f0a9b2c))
+* **devcontainer:** make the data volume writable and persistent ([56e282d](https://github.com/cyr-ius/mailserver-ui/commit/56e282d7c63744cb6443d444c53708ebabd3f89e))
+* **dkim:** generate, declare and list the keys of every domain ([a6927e2](https://github.com/cyr-ius/mailserver-ui/commit/a6927e2620a7af6fe7b52d51d7921d84db39e8b5))
+* **docker:** pin the base images by digest ([30173d7](https://github.com/cyr-ius/mailserver-ui/commit/30173d709147da5b052cf256a5fd25ab4c516ff2))
+* **security:** end sessions on password change and audit every change ([adf63c4](https://github.com/cyr-ius/mailserver-ui/commit/adf63c4d434ce8477f0c549aed7458f60f84a658))
+* **web:** reset the forms after an add and make the alias domain optional ([932ba40](https://github.com/cyr-ius/mailserver-ui/commit/932ba40d8bc260ea850c57e339423daa49fae769))
+
 ## [3.2.0](https://github.com/cyr-ius/mailserver-ui/compare/3.1.0...3.2.0) (2026-12-07)
 
 
