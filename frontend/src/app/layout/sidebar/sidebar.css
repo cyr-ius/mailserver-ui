@@ -17,7 +17,7 @@
   /* `sticky` opens a stacking context, trapping the flyout's own z-index inside
      it. Without a value here the sidebar stays at `auto` and loses to Bootstrap
      cards, which are `position: relative` and come later in the DOM. Must also
-     outrank the sticky header (1020) so the flyout can overlap it. */
+     outrank the sticky header (1025) so the flyout can overlap it. */
   z-index: 1030;
   transition:
     width 0.25s ease,

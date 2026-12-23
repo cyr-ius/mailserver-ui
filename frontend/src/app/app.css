@@ -29,7 +29,9 @@
   border-color: var(--app-chrome-border) !important;
   position: sticky;
   top: 0;
-  z-index: 1020;
+  /* Above Bootstrap's `sticky-top` (1020): on a tie, the sticky table headers come
+     later in the DOM and would cover the header dropdowns. Below the sidebar (1030). */
+  z-index: 1025;
 }
 
 .app-main {
