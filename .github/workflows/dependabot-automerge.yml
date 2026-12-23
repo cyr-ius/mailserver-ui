@@ -12,3 +12,7 @@ jobs:
       contents: write
       pull-requests: write
     uses: cyr-ius/.github/.github/workflows/dependabot-automerge.yml@v1
+    with:
+      # One commit per update: with a merge commit, whose message repeats the
+      # title of the pull request, Release Please lists each update twice.
+      merge-method: squash
