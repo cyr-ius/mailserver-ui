@@ -88,7 +88,8 @@
             [formField]="createForm.quota"
           />
         </div>
-        <div class="col-6 col-lg-1 d-flex align-items-end">
+        <div class="col-6 col-lg-1">
+          <span class="form-label small mb-1 d-inline-block" aria-hidden="true">&nbsp;</span>
           <button
             type="submit"
             class="btn btn-sm btn-primary w-100"
@@ -148,7 +149,7 @@
         <option value="unlimited">{{ 'common.unlimited' | t }}</option>
       </select>
     </app-table-search>
-    <div class="card shadow-sm">
+    <div class="card shadow-sm overflow-hidden">
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
           <thead>
@@ -202,7 +203,7 @@
             >
               @for (m of group.mailboxes; track m.email) {
                 <tr>
-                  <td class="fw-medium">{{ m.email }}</td>
+                  <td class="fw-medium text-break">{{ m.email }}</td>
                   <td>
                     @if (m.quota) {
                       <span class="badge text-bg-light">{{ m.quota }}</span>
@@ -210,56 +211,43 @@
                       <span class="text-body-secondary small">{{ 'common.unlimited' | t }}</span>
                     }
                   </td>
-                  <td class="text-end">
+                  <td class="text-end text-nowrap">
                     <button
                       type="button"
                       class="btn btn-sm btn-outline-primary me-1"
                       (click)="toggleManage(m)"
                       [class.active]="managingEmail() === m.email"
+                      [attr.aria-expanded]="managingEmail() === m.email"
+                      [attr.aria-label]="'mailboxes.manage' | t"
                     >
-                      <i class="bi bi-sliders me-1" aria-hidden="true"></i>
-                      {{ 'mailboxes.manage' | t }}
+                      <i class="bi bi-sliders" aria-hidden="true"></i>
+                      <span class="d-none d-md-inline ms-1">{{ 'mailboxes.manage' | t }}</span>
                     </button>
                     <button
                       type="button"
                       class="btn btn-sm btn-outline-danger"
                       (click)="onDelete(m)"
                       [disabled]="deletingEmail() === m.email"
+                      [attr.aria-label]="'common.delete' | t"
                     >
                       @if (deletingEmail() === m.email) {
-                        <span
-                          class="spinner-border spinner-border-sm me-1"
-                          aria-hidden="true"
-                        ></span>
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
                       } @else {
-                        <i class="bi bi-trash me-1" aria-hidden="true"></i>
+                        <i class="bi bi-trash" aria-hidden="true"></i>
                       }
-                      {{ 'common.delete' | t }}
+                      <span class="d-none d-md-inline ms-1">{{ 'common.delete' | t }}</span>
                     </button>
                   </td>
                 </tr>
                 @if (managingEmail() === m.email) {
-                  <tr class="table-active">
-                    <td colspan="3">
-                      <div class="row g-4 py-2">
-                        <div class="col-12 col-lg-6">
-                          <app-mailbox-credentials
-                            [email]="m.email"
-                            [quota]="m.quota"
-                            (notify)="successMessage.set($event)"
-                            (quotaSaved)="loadMailboxes()"
-                          />
-                        </div>
-                        <div class="col-12 col-lg-6">
-                          <app-mailbox-aliases [email]="m.email" />
-                        </div>
-                        <div class="col-12">
-                          <app-mailbox-sieve
-                            [email]="m.email"
-                            (notify)="successMessage.set($event)"
-                          />
-                        </div>
-                      </div>
+                  <tr>
+                    <td colspan="3" class="p-0">
+                      <app-mailbox-panel
+                        [email]="m.email"
+                        [quota]="m.quota"
+                        (notify)="successMessage.set($event)"
+                        (quotaSaved)="loadMailboxes()"
+                      />
                     </td>
                   </tr>
                 }

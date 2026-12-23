@@ -18,6 +18,7 @@ describe('PasswordPolicy', () => {
     // Only the lowercase rule is met by "short".
     expect(met.length).toBe(1);
     expect(met[0].textContent).toContain('A lowercase letter');
+    expect(met[0].getAttribute('title')).toBe('A lowercase letter');
   });
 
   it('shows whether the confirmation matches', () => {

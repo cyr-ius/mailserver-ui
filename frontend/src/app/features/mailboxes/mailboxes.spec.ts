@@ -3,11 +3,13 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 
+import { axeViolations } from '../../../testing/axe';
 import { Mailbox } from '../../core/mailbox.models';
 import { MailboxesService } from '../../core/mailboxes.service';
 import { Mailboxes } from './mailboxes';
 import { MailboxCredentials } from './mailbox-credentials';
 import { MailboxAliases } from './mailbox-aliases';
+import { MailboxPanel } from './mailbox-panel';
 
 const MAILBOXES: Mailbox[] = [
   { email: 'zoe@b.example', domain: 'b.example', quota: '5G' },
@@ -275,5 +277,46 @@ describe('Mailboxes refresh', () => {
     const after = root.querySelector<HTMLInputElement>('[id="rpw-ann@a.example"]');
     expect(after).toBe(password);
     expect(after?.value).toBe('typed-but-not-saved');
+  });
+});
+
+describe('Mailbox panel', () => {
+  it('shows one tab at a time and keeps what is typed in the others', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: MailboxesService,
+          useValue: {
+            listAliases: vi.fn(async () => []),
+            getSieveScript: vi.fn(async () => ({ content: '', configured: false })),
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(MailboxPanel);
+    fixture.componentRef.setInput('email', 'ann@a.example');
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const shown = () =>
+      [...root.querySelectorAll<HTMLElement>('[role="tabpanel"]')]
+        .filter(panel => !panel.hidden)
+        .map(panel => panel.id);
+    const tab = (id: string) =>
+      root.querySelector<HTMLButtonElement>(`[id="tab-${id}-ann@a.example"]`)!;
+    expect(shown()).toEqual(['panel-account-ann@a.example']);
+    expect(await axeViolations(root)).toEqual([]);
+
+    const password = root.querySelector<HTMLInputElement>('[id="rpw-ann@a.example"]')!;
+    password.value = 'typed-but-not-saved';
+    password.dispatchEvent(new Event('input'));
+    tab('sieve').click();
+    await fixture.whenStable();
+    expect(shown()).toEqual(['panel-sieve-ann@a.example']);
+    expect(tab('sieve').getAttribute('aria-selected')).toBe('true');
+
+    tab('account').click();
+    await fixture.whenStable();
+    expect(root.querySelector('[id="rpw-ann@a.example"]')).toBe(password);
+    expect(password.value).toBe('typed-but-not-saved');
   });
 });

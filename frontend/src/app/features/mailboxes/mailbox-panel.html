@@ -1,0 +1,56 @@
+<div class="mailbox-panel p-3 p-lg-4">
+  <ul
+    class="nav nav-tabs mb-4"
+    role="tablist"
+    [attr.aria-label]="'mailboxes.settingsOf' | t: { email: email() }"
+  >
+    @for (tab of tabs; track tab.id) {
+      <li class="nav-item" role="presentation">
+        <button
+          type="button"
+          class="nav-link"
+          role="tab"
+          [id]="'tab-' + tab.id + '-' + email()"
+          [class.active]="activeTab() === tab.id"
+          [attr.aria-selected]="activeTab() === tab.id"
+          [attr.aria-controls]="'panel-' + tab.id + '-' + email()"
+          (click)="activeTab.set(tab.id)"
+        >
+          <i class="bi me-1" [class]="tab.icon" aria-hidden="true"></i>
+          {{ tab.label | t }}
+        </button>
+      </li>
+    }
+  </ul>
+
+  <!-- Hidden rather than removed: what is typed in a tab survives a switch. -->
+  <div
+    role="tabpanel"
+    [id]="'panel-account-' + email()"
+    [attr.aria-labelledby]="'tab-account-' + email()"
+    [hidden]="activeTab() !== 'account'"
+  >
+    <app-mailbox-credentials
+      [email]="email()"
+      [quota]="quota()"
+      (notify)="notify.emit($event)"
+      (quotaSaved)="quotaSaved.emit()"
+    />
+  </div>
+  <div
+    role="tabpanel"
+    [id]="'panel-aliases-' + email()"
+    [attr.aria-labelledby]="'tab-aliases-' + email()"
+    [hidden]="activeTab() !== 'aliases'"
+  >
+    <app-mailbox-aliases [email]="email()" />
+  </div>
+  <div
+    role="tabpanel"
+    [id]="'panel-sieve-' + email()"
+    [attr.aria-labelledby]="'tab-sieve-' + email()"
+    [hidden]="activeTab() !== 'sieve'"
+  >
+    <app-mailbox-sieve [email]="email()" (notify)="notify.emit($event)" />
+  </div>
+</div>

@@ -15,9 +15,7 @@ import { TableSort, compareNullable, compareText, matchesQuery } from '../../sha
 import { I18nService, Message, fieldMessage, msg } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { QUOTA_PATTERN, mailboxErrorMessage } from './mailbox-error';
-import { MailboxCredentials } from './mailbox-credentials';
-import { MailboxAliases } from './mailbox-aliases';
-import { MailboxSieve } from './mailbox-sieve';
+import { MailboxPanel } from './mailbox-panel';
 
 type MailboxColumn = 'email' | 'quota';
 
@@ -57,9 +55,7 @@ function compareMailboxes(column: MailboxColumn, a: Mailbox, b: Mailbox): number
     FieldError,
     SortHeader,
     TableSearch,
-    MailboxCredentials,
-    MailboxAliases,
-    MailboxSieve,
+    MailboxPanel,
   ],
   templateUrl: './mailboxes.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
