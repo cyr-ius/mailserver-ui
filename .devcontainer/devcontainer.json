@@ -13,7 +13,9 @@
       "dockerDefaultAddressPool": "base=10.210.0.0/16,size=24"
     }
   },
-  "mounts": ["target=${containerWorkspaceFolder}/.data_env,type=volume,consistency=cached"],
+  "mounts": [
+    "source=mailserver-ui-data,target=${containerWorkspaceFolder}/.data_env,type=volume,consistency=cached"
+  ],
   "forwardPorts": [4200, 8000],
   "portsAttributes": {
     "4200": { "label": "Angular Frontend", "onAutoForward": "notify" },
@@ -27,7 +29,7 @@
   },
 
   // ─── Cycle de vie ──────────────────────────────────────────────────────
-  "postCreateCommand": "git config --global --add safe.directory ${containerWorkspaceFolder} && sudo apt-get update -qq && prek install --overwrite && uv sync --all-extras --link-mode=copy && npm --prefix frontend ci --no-audit --no-fund",
+  "postCreateCommand": "sudo chown vscode:vscode ${containerWorkspaceFolder}/.data_env && git config --global --add safe.directory ${containerWorkspaceFolder} && sudo apt-get update -qq && prek install --overwrite && uv sync --all-extras --link-mode=copy && npm --prefix frontend ci --no-audit --no-fund",
   "postStartCommand": "bash .devcontainer/scripts/mailserver-up.sh ${containerWorkspaceFolder}",
 
   // ─── VS Code extensions ────────────────────────────────────────────────
