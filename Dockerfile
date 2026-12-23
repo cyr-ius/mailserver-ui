@@ -1,7 +1,8 @@
-FROM ghcr.io/astral-sh/uv:0.13.9 AS uv
+# Base images are pinned by digest; Dependabot updates the tag and the digest together.
+FROM ghcr.io/astral-sh/uv:0.13.9@sha256:d3b601f0c7b118bc1753febf7c41cc80981df678445e0254284eecf84db79a7d AS uv
 
 # ─── Stage 1: Build Angular Frontend ──────────────────────────────────────
-FROM --platform=$BUILDPLATFORM node:26-slim AS web
+FROM --platform=$BUILDPLATFORM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS web
 
 WORKDIR /web/web
 
@@ -12,7 +13,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # ─── Stage 2: Build Fastapi Backend ──────────────────────────────────────
-FROM python:3.15-slim AS builder
+FROM python:3.15-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS builder
 
 COPY --from=uv /uv /bin/uv
 
@@ -36,7 +37,7 @@ COPY --from=web /web/backend/app/webui ./backend/app/webui
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-editable
 
 # ─── Stage 3: Final container ─────────────────────────────────────────────
-FROM python:3.15-slim AS runtime
+FROM python:3.15-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS runtime
 
 LABEL maintainer="cyr-ius <https://github.com/cyr-ius>"
 LABEL org.opencontainers.image.title="Docker Mailserver UI"

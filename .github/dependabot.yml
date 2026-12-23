@@ -13,6 +13,15 @@ updates:
     # Conventional Commits: CI actions do not ship with the application.
     commit-message:
       prefix: "chore(deps)"
+  - package-ecosystem: "docker"
+    target-branch: "dev"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # Conventional Commits: the base images ship with the application, so their
+    # security fixes are released in a patch.
+    commit-message:
+      prefix: "fix(deps)"
   - package-ecosystem: "uv"
     target-branch: "dev"
     directory: "/"
