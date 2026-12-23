@@ -193,6 +193,39 @@ describe('Mailboxes field errors', () => {
     await fixture.whenStable();
     expect(root.querySelector('[id="al-error-ann@a.example"]')?.textContent?.trim()).toBeTruthy();
   });
+
+  it.each([
+    ['info', 'info@a.example'],
+    ['Info@B.example', 'info@b.example'],
+  ])('adds the alias %s as %s and shows no error once emptied', async (typed, sent) => {
+    localStorage.clear();
+    const addAlias = vi.fn(async () => ({ alias: sent }));
+    TestBed.configureTestingModule({
+      providers: [
+        ...providers(),
+        {
+          provide: MailboxesService,
+          useValue: { listAliases: vi.fn(async () => []), addAlias },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(MailboxAliases);
+    fixture.componentRef.setInput('email', 'ann@a.example');
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const field = root.querySelector<HTMLInputElement>('[id="al-ann@a.example"]')!;
+    field.value = typed;
+    field.dispatchEvent(new Event('input'));
+    touch(root, '[id="al-ann@a.example"]');
+    root.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await vi.waitFor(() => expect(addAlias).toHaveBeenCalledWith('ann@a.example', sent));
+    await new Promise(resolve => setTimeout(resolve));
+    fixture.detectChanges();
+
+    expect(field.classList).not.toContain('is-invalid');
+    expect(root.querySelector('[id="al-error-ann@a.example"]')?.textContent?.trim()).toBe('');
+    expect(field.value).toBe('');
+  });
 });
 
 describe('Mailboxes refresh', () => {

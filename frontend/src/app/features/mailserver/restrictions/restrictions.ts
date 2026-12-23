@@ -93,7 +93,7 @@ export class Restrictions {
       try {
         await this.mailserver.addRestriction(this.kind(), address);
         this.success.set(msg('restrictions.added', { address }));
-        this.restrictionModel.set({ address: '' });
+        this.restrictionForm().reset({ address: '' });
         await this.load();
       } catch (err) {
         this.error.set(mailserverErrorMessage(err));

@@ -65,7 +65,7 @@ export class MailboxCredentials {
       try {
         await this.mailboxesService.resetPassword(email, password);
         this.notify.emit(msg('mailboxes.passwordUpdated', { email }));
-        this.pwModel.set({ password: '', confirm: '' });
+        this.passwordForm().reset({ password: '', confirm: '' });
       } catch (err) {
         this.formError.set(mailboxErrorMessage(err));
       } finally {

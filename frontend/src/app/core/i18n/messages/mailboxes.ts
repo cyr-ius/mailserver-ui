@@ -27,7 +27,8 @@ export const mailboxes = defineMessages({
     'mailboxes.loadingAliases': 'Loading aliases…',
     'mailboxes.noAliases': 'No aliases.',
     'mailboxes.newAliasAddress': 'New alias address',
-    'mailboxes.aliasPlaceholder': 'info@example.com',
+    'mailboxes.aliasPlaceholder': 'info',
+    'mailboxes.aliasHelp': '@{domain} is added when you leave the domain out.',
     'mailboxes.addAlias': 'Add alias',
     'mailboxes.sieveFilter': 'Sieve filter',
     'mailboxes.sieveDescription':
@@ -89,7 +90,8 @@ export const mailboxes = defineMessages({
     'mailboxes.loadingAliases': 'Chargement des alias…',
     'mailboxes.noAliases': 'Aucun alias.',
     'mailboxes.newAliasAddress': "Nouvelle adresse d'alias",
-    'mailboxes.aliasPlaceholder': 'info@exemple.com',
+    'mailboxes.aliasPlaceholder': 'info',
+    'mailboxes.aliasHelp': '@{domain} est ajouté si vous ne précisez pas de domaine.',
     'mailboxes.addAlias': "Ajouter l'alias",
     'mailboxes.sieveFilter': 'Filtre Sieve',
     'mailboxes.sieveDescription':

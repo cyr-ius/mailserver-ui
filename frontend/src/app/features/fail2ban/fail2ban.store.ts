@@ -162,7 +162,7 @@ export class Fail2banStore {
       try {
         await this.fail2ban.banIp(ip);
         this.actionSuccess.set(msg('fail2ban.ipBanned', { ip }));
-        this.banModel.set({ ip: '' });
+        this.banForm().reset({ ip: '' });
         await this.loadStatus();
       } catch (err) {
         this.actionError.set(this.messageFor(err));

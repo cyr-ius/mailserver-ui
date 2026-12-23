@@ -191,7 +191,7 @@ export class Mailboxes {
       try {
         await this.mailboxesService.create(address, password, cleanQuota || null);
         this.successMessage.set(msg('mailboxes.mailboxCreated', { email: address }));
-        this.createModel.set({ email: '', password: '', confirm: '', quota: '' });
+        this.createForm().reset({ email: '', password: '', confirm: '', quota: '' });
         // Open the domain sections, so the new mailbox is in sight.
         this.collapsedDomains.set(new Set());
         await this.loadMailboxes();

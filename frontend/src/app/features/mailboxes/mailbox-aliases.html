@@ -40,24 +40,29 @@
     }
   </ul>
 }
-<form class="row g-2 align-items-end" (submit)="onAddAlias(); $event.preventDefault()" novalidate>
+<form class="row g-2" (submit)="onAddAlias(); $event.preventDefault()" novalidate>
   <div class="col-12 col-sm-8">
     <label [attr.for]="'al-' + email()" class="form-label small mb-1">{{
       'mailboxes.newAliasAddress' | t
     }}</label>
     <input
       [id]="'al-' + email()"
-      type="email"
+      type="text"
+      inputmode="email"
       autocomplete="off"
       [placeholder]="'mailboxes.aliasPlaceholder' | t"
       class="form-control form-control-sm"
-      [attr.aria-describedby]="'al-error-' + email()"
+      [attr.aria-describedby]="'al-error-' + email() + ' al-help-' + email()"
       [class.is-invalid]="aliasForm.alias().touched() && aliasForm.alias().invalid()"
       [formField]="aliasForm.alias"
     />
     <app-field-error [errorId]="'al-error-' + email()" [field]="aliasForm.alias()" />
+    <div [id]="'al-help-' + email()" class="form-text">
+      {{ 'mailboxes.aliasHelp' | t: { domain: domain() } }}
+    </div>
   </div>
   <div class="col-12 col-sm-4">
+    <span class="form-label small mb-1 d-none d-sm-inline-block" aria-hidden="true">&nbsp;</span>
     <button
       type="submit"
       class="btn btn-sm btn-primary w-100"

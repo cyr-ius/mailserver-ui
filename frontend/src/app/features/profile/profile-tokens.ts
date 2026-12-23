@@ -127,7 +127,7 @@ export class ProfileTokens {
   protected startCreatePat(): void {
     this.newPat.set(null);
     this.patFormError.set(null);
-    this.patModel.set({ name: '' });
+    this.patForm().reset({ name: '' });
     this.expiresInDays.set(EXPIRY_OPTIONS[0].days);
     this.showPatForm.set(true);
   }
@@ -135,7 +135,7 @@ export class ProfileTokens {
   protected cancelCreatePat(): void {
     this.showPatForm.set(false);
     this.patFormError.set(null);
-    this.patModel.set({ name: '' });
+    this.patForm().reset({ name: '' });
   }
 
   protected createPat(): void {
@@ -152,7 +152,7 @@ export class ProfileTokens {
         this.newPat.set(created);
         this.copiedSecret.set(false);
         this.showPatForm.set(false);
-        this.patModel.set({ name: '' });
+        this.patForm().reset({ name: '' });
         await this.loadPats();
       } catch (err) {
         this.patFormError.set(this.apiErrorFor(err, msg('profile.createFailed')));
