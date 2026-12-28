@@ -213,6 +213,7 @@
                   </td>
                   <td class="text-end text-nowrap">
                     <button
+                      #manageButton
                       type="button"
                       class="btn btn-sm btn-outline-primary me-1"
                       (click)="toggleManage(m)"
@@ -247,6 +248,7 @@
                         [quota]="m.quota"
                         (notify)="successMessage.set($event)"
                         (quotaSaved)="loadMailboxes()"
+                        (closed)="toggleManage(m); manageButton.focus()"
                       />
                     </td>
                   </tr>

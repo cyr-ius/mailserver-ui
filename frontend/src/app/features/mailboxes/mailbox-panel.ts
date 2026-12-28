@@ -25,6 +25,8 @@ export class MailboxPanel {
   readonly notify = output<Message | null>();
   /** Emitted when the quota was stored, so the list reloads. */
   readonly quotaSaved = output<void>();
+  /** Emitted when the user folds the panel back. */
+  readonly closed = output<void>();
 
   protected readonly tabs: readonly { id: PanelTab; icon: string; label: MessageKey }[] = [
     { id: 'account', icon: 'bi-key', label: 'mailboxes.passwordAndQuota' },

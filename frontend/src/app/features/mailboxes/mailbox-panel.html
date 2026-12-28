@@ -1,27 +1,36 @@
 <div class="mailbox-panel p-3 p-lg-4">
-  <ul
-    class="nav nav-tabs mb-4"
-    role="tablist"
-    [attr.aria-label]="'mailboxes.settingsOf' | t: { email: email() }"
-  >
-    @for (tab of tabs; track tab.id) {
-      <li class="nav-item" role="presentation">
-        <button
-          type="button"
-          class="nav-link"
-          role="tab"
-          [id]="'tab-' + tab.id + '-' + email()"
-          [class.active]="activeTab() === tab.id"
-          [attr.aria-selected]="activeTab() === tab.id"
-          [attr.aria-controls]="'panel-' + tab.id + '-' + email()"
-          (click)="activeTab.set(tab.id)"
-        >
-          <i class="bi me-1" [class]="tab.icon" aria-hidden="true"></i>
-          {{ tab.label | t }}
-        </button>
-      </li>
-    }
-  </ul>
+  <div class="d-flex align-items-start gap-2 mb-4">
+    <ul
+      class="nav nav-tabs flex-grow-1"
+      role="tablist"
+      [attr.aria-label]="'mailboxes.settingsOf' | t: { email: email() }"
+    >
+      @for (tab of tabs; track tab.id) {
+        <li class="nav-item" role="presentation">
+          <button
+            type="button"
+            class="nav-link"
+            role="tab"
+            [id]="'tab-' + tab.id + '-' + email()"
+            [class.active]="activeTab() === tab.id"
+            [attr.aria-selected]="activeTab() === tab.id"
+            [attr.aria-controls]="'panel-' + tab.id + '-' + email()"
+            (click)="activeTab.set(tab.id)"
+          >
+            <i class="bi me-1" [class]="tab.icon" aria-hidden="true"></i>
+            {{ tab.label | t }}
+          </button>
+        </li>
+      }
+    </ul>
+    <button
+      type="button"
+      class="btn-close"
+      [attr.aria-label]="'common.close' | t"
+      [title]="'common.close' | t"
+      (click)="closed.emit()"
+    ></button>
+  </div>
 
   <!-- Hidden rather than removed: what is typed in a tab survives a switch. -->
   <div

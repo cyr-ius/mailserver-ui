@@ -128,6 +128,20 @@ describe('Mailboxes by domain', () => {
     expect(section('b.example')).toBeNull();
   });
 
+  it('folds the open mailbox back with the close button of its panel', async () => {
+    const { fixture, section } = await renderPage(MAILBOXES);
+    const manage = section('b.example')!.querySelector<HTMLButtonElement>('[aria-expanded]')!;
+    manage.click();
+    await fixture.whenStable();
+    expect(manage.getAttribute('aria-expanded')).toBe('true');
+
+    section('b.example')!.querySelector<HTMLButtonElement>('app-mailbox-panel .btn-close')!.click();
+    await fixture.whenStable();
+    expect(section('b.example')!.querySelector('app-mailbox-panel')).toBeNull();
+    expect(manage.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(manage);
+  });
+
   it('shows no domain header when there is a single domain', async () => {
     const { header, section } = await renderPage([MAILBOXES[0]]);
     expect(header('b.example')).toBeNull();
