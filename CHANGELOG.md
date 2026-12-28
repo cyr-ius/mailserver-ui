@@ -1,5 +1,22 @@
 # Changelog
 
+## [3.4.0](https://github.com/cyr-ius/mailserver-ui/compare/3.3.1...3.4.0) (2026-12-28)
+
+
+### Features
+
+* **mailboxes:** show the mailbox sizes and optionally their content ([afc2c1c](https://github.com/cyr-ius/mailserver-ui/commit/afc2c1cdde2be17f7452a989067d2c1ad68a9121))
+* **ui:** add a close button to the mailbox management panel ([636aba8](https://github.com/cyr-ius/mailserver-ui/commit/636aba854032f74aa87af612676bb5e4ea8473db))
+* **ui:** add a cross that clears the search fields ([0467472](https://github.com/cyr-ius/mailserver-ui/commit/04674724ceb2b066cfe19e938ce30b155a637150))
+
+
+### Bug Fixes
+
+* **deps:** Bump mkdocs-material from 9.8.2 to 9.8.3 ([#170](https://github.com/cyr-ius/mailserver-ui/issues/170)) ([f05b6df](https://github.com/cyr-ius/mailserver-ui/commit/f05b6df366c475d932c6a86fbf36d382cdeb6cf8))
+* **deps:** Bump prek from 0.6.1 to 0.6.2 ([#169](https://github.com/cyr-ius/mailserver-ui/issues/169)) ([f211c68](https://github.com/cyr-ius/mailserver-ui/commit/f211c68fc0e4c3a1ba199e834dcdc5e541238445))
+* **pending-actions:** detect a mailserver restart made outside the UI ([b2e05e5](https://github.com/cyr-ius/mailserver-ui/commit/b2e05e587a684d207e0e802e812e438760e8d1df))
+* **ui:** keep the header dropdowns above sticky table headers ([33ec751](https://github.com/cyr-ius/mailserver-ui/commit/33ec751e099edc0e23a781a059617ec38beabbcb))
+
 ## [3.3.1](https://github.com/cyr-ius/mailserver-ui/compare/3.3.0...3.3.1) (2026-12-23)
 
 
