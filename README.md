@@ -46,7 +46,10 @@ OIDC/SSO authentication.
   test button to check the configuration.
 - **Mailbox management** — create, reset the password of, and delete
   docker-mailserver accounts, with per-mailbox quotas. With several domains, the
-  list is grouped by domain, in collapsible sections.
+  list is grouped by domain, in collapsible sections. The
+  list shows the size of each mailbox. With `MAILBOX_CONTENT_ENABLED=true`,
+  administrators can also read the messages, as plain text; every access is
+  audited.
 - **Mailserver administration** — aliases (system & regex), relay hosts and
   exclusions, DKIM keys, DNS records, Postfix/Dovecot overrides, Sieve scripts,
   custom SpamAssassin rules and Postgrey whitelists, Rspamd overrides, Postfix
@@ -225,13 +228,14 @@ All settings are provided through environment variables (see
 
 Mailserver management is always on: all it needs is a reachable Docker socket.
 
-| Variable                     | Default      | Description                                       |
-| ---------------------------- | ------------ | ------------------------------------------------- |
-| `MAILSERVER_CONTAINER`       | `mailserver` | Name (or ID) of the docker-mailserver container.  |
-| `MAILSERVER_COMMAND_TIMEOUT` | `30`         | Timeout (s) of a single `docker exec` command.    |
-| `MAILSERVER_LOG_LINES`       | `200`        | Trailing mail log lines returned by the log view. |
-| `MAILSERVER_STATS_HOURS`     | `24`         | Time window covered by the dashboard statistics.  |
-| `MAILSERVER_STATS_LOG_LINES` | `20000`      | Log lines scanned to build those statistics.      |
+| Variable                     | Default      | Description                                                                                                                                     |
+| ---------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MAILSERVER_CONTAINER`       | `mailserver` | Name (or ID) of the docker-mailserver container.                                                                                                |
+| `MAILSERVER_COMMAND_TIMEOUT` | `30`         | Timeout (s) of a single `docker exec` command.                                                                                                  |
+| `MAILSERVER_LOG_LINES`       | `200`        | Trailing mail log lines returned by the log view.                                                                                               |
+| `MAILSERVER_STATS_HOURS`     | `24`         | Time window covered by the dashboard statistics.                                                                                                |
+| `MAILSERVER_STATS_LOG_LINES` | `20000`      | Log lines scanned to build those statistics.                                                                                                    |
+| `MAILBOX_CONTENT_ENABLED`    | `false`      | Let administrators read the messages in the mailboxes (read-only, every access is audited). Private mail: enable it only if you are allowed to. |
 
 The docker CLI (`docker`) and the config directory inside the mailserver
 container (`/tmp/docker-mailserver`) are constants, not settings.

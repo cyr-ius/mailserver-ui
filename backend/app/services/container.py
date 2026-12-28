@@ -13,6 +13,7 @@ passed as positional arguments or streamed on stdin — never interpolated into
 the script string — so nothing reaches a shell for evaluation.
 """
 
+import base64
 import logging
 import subprocess
 
@@ -87,6 +88,19 @@ def run_in_container(args: list[str], *, timeout: int, check: bool = True) -> st
     status *that produced output*.
     """
     return _docker_exec(args, timeout=timeout, check=check)
+
+
+def read_command_output(args: list[str], *, timeout: int, max_bytes: int) -> bytes:
+    """Run a command in the container and return at most ``max_bytes`` of its raw output.
+
+    For output that may be large or in any encoding, such as mail: it is cut
+    inside the container and carried in Base64. The exit status of the command
+    is lost in the pipe, so the caller must check what it gets.
+    """
+    script = 'max=$1; shift; "$@" | head -c "$max" | base64 -w0'
+    return base64.b64decode(
+        _docker_exec(["sh", "-c", script, "sh", str(max_bytes), *args], timeout=timeout)
+    )
 
 
 def restart_container(*, timeout: int) -> None:

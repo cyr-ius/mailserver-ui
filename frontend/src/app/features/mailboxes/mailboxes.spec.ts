@@ -17,6 +17,21 @@ const MAILBOXES: Mailbox[] = [
   { email: 'bob@a.example', domain: 'a.example', quota: '512M' },
 ];
 
+const USAGE = {
+  mailboxes: [
+    ['zoe@b.example', 10],
+    ['bob@a.example', 2048],
+  ].map(([email, used_bytes]) => ({
+    email,
+    used_bytes,
+    limit_bytes: null,
+    percent: null,
+    message_count: 1,
+  })),
+  total_used_bytes: 2058,
+  total_limit_bytes: null,
+};
+
 /** The mailbox list, loaded with MAILBOXES, and its protected state. */
 async function render() {
   localStorage.clear();
@@ -29,7 +44,8 @@ async function render() {
         provide: MailboxesService,
         useValue: {
           list: vi.fn(async () => MAILBOXES),
-          features: vi.fn(async () => ({ quotas_enabled: true })),
+          features: vi.fn(async () => ({ quotas_enabled: true, content_enabled: false })),
+          usage: vi.fn(async () => USAGE),
         },
       },
     ],
@@ -75,6 +91,18 @@ describe('Mailboxes list', () => {
   });
 });
 
+describe('Mailboxes size', () => {
+  it('sorts by stored size, an unknown one last', async () => {
+    const page = await render();
+    page['sort'].toggle('size');
+    expect(emails(page['visibleMailboxes']())).toEqual([
+      'zoe@b.example',
+      'bob@a.example',
+      'ann@a.example',
+    ]);
+  });
+});
+
 describe('Mailboxes by domain', () => {
   /** The rendered page, listing the given mailboxes. */
   async function renderPage(rows: Mailbox[]) {
@@ -88,7 +116,8 @@ describe('Mailboxes by domain', () => {
           provide: MailboxesService,
           useValue: {
             list: vi.fn(async () => rows),
-            features: vi.fn(async () => ({ quotas_enabled: true })),
+            features: vi.fn(async () => ({ quotas_enabled: true, content_enabled: false })),
+            usage: vi.fn(async () => USAGE),
           },
         },
       ],
@@ -165,7 +194,8 @@ describe('Mailboxes field errors', () => {
       provide: MailboxesService,
       useValue: {
         list: vi.fn(async () => MAILBOXES),
-        features: vi.fn(async () => ({ quotas_enabled: true })),
+        features: vi.fn(async () => ({ quotas_enabled: true, content_enabled: false })),
+        usage: vi.fn(async () => USAGE),
         listAliases: vi.fn(async () => []),
         getSieveScript: vi.fn(async () => ({ content: '', configured: false })),
       },
@@ -265,7 +295,8 @@ describe('Mailboxes refresh', () => {
           provide: MailboxesService,
           useValue: {
             list,
-            features: vi.fn(async () => ({ quotas_enabled: true })),
+            features: vi.fn(async () => ({ quotas_enabled: true, content_enabled: false })),
+            usage: vi.fn(async () => USAGE),
             listAliases: vi.fn(async () => []),
             getSieveScript: vi.fn(async () => ({ content: '', configured: false })),
           },
@@ -332,5 +363,68 @@ describe('Mailbox panel', () => {
     await fixture.whenStable();
     expect(root.querySelector('[id="rpw-ann@a.example"]')).toBe(password);
     expect(password.value).toBe('typed-but-not-saved');
+  });
+});
+
+describe('Mailbox content', () => {
+  async function renderPanel(contentEnabled: boolean) {
+    const service = {
+      listAliases: vi.fn(async () => []),
+      getSieveScript: vi.fn(async () => ({ content: '', configured: false })),
+      listFolders: vi.fn(async () => [
+        { name: 'INBOX', message_count: 1, unseen_count: 1, size_bytes: 10 },
+      ]),
+      listMessages: vi.fn(async () => ({
+        total: 1,
+        messages: [
+          { uid: 7, received_at: null, size_bytes: 10, seen: false, sender: 'x@y', subject: 'Hi' },
+        ],
+      })),
+      getMessage: vi.fn(async () => ({
+        uid: 7,
+        received_at: null,
+        sender: 'x@y',
+        recipients: '',
+        subject: 'Hi',
+        body: '<img src=x onerror=alert(1)>',
+        attachments: [],
+        truncated: false,
+      })),
+    };
+    TestBed.configureTestingModule({
+      providers: [{ provide: MailboxesService, useValue: service }],
+    });
+    const fixture = TestBed.createComponent(MailboxPanel);
+    fixture.componentRef.setInput('email', 'ann@a.example');
+    fixture.componentRef.setInput('contentEnabled', contentEnabled);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const tab = root.querySelector<HTMLButtonElement>('[id="tab-content-ann@a.example"]');
+    return { fixture, root, service, tab };
+  }
+
+  it('has no tab unless reading messages is enabled', async () => {
+    expect((await renderPanel(false)).tab).toBeNull();
+  });
+
+  it('reads nothing before its tab is opened, then shows a message as plain text', async () => {
+    const { fixture, root, service, tab } = await renderPanel(true);
+    expect(service.listFolders).not.toHaveBeenCalled();
+
+    tab!.click();
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(root.querySelector('.list-group-item-action:not(:disabled)')).not.toBeNull();
+    });
+    expect(service.listMessages).toHaveBeenCalledWith('ann@a.example', 'INBOX', 25, 0);
+    expect(await axeViolations(root)).toEqual([]);
+
+    root.querySelector<HTMLButtonElement>('.list-group-item-action')!.click();
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(root.querySelector('pre')?.textContent).toBe('<img src=x onerror=alert(1)>');
+    });
+    expect(root.querySelector('img')).toBeNull();
+    expect(await axeViolations(root)).toEqual([]);
   });
 });

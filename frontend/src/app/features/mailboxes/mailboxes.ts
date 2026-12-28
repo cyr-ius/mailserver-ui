@@ -6,9 +6,10 @@ import { passwordPolicyError } from '../../core/password-policy';
 import { PasswordPolicy } from '../../shared/password-policy/password-policy';
 import { AuthService } from '../../core/auth.service';
 import { MailboxesService } from '../../core/mailboxes.service';
-import { Mailbox } from '../../core/mailbox.models';
+import { Mailbox, MailboxUsage } from '../../core/mailbox.models';
 import { SortHeader } from '../../shared/sort-header/sort-header';
 import { FieldError } from '../../shared/field-error/field-error';
+import { formatBytes } from '../../shared/format';
 import { eventValue } from '../../shared/event-value';
 import { TableSearch } from '../../shared/table-search/table-search';
 import { TableSort, compareNullable, compareText, matchesQuery } from '../../shared/table-sort';
@@ -17,7 +18,7 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { QUOTA_PATTERN, mailboxErrorMessage } from './mailbox-error';
 import { MailboxPanel } from './mailbox-panel';
 
-type MailboxColumn = 'email' | 'quota';
+type MailboxColumn = 'email' | 'size' | 'quota';
 
 /** The visible mailboxes of one domain: a section of the table. */
 interface DomainGroup {
@@ -36,11 +37,22 @@ function quotaSize(quota: string | null): number | null {
   return match ? Number(match[1]) * QUOTA_UNITS[match[2]] : null;
 }
 
-/** Compare two mailboxes on a column, ascending. An unlimited quota sorts last. */
-function compareMailboxes(column: MailboxColumn, a: Mailbox, b: Mailbox): number {
+/** Compare two mailboxes on a column, ascending. An unlimited quota, an unknown size sort last. */
+function compareMailboxes(
+  usage: ReadonlyMap<string, MailboxUsage>,
+  column: MailboxColumn,
+  a: Mailbox,
+  b: Mailbox
+): number {
   switch (column) {
     case 'email':
       return compareText(a.email, b.email);
+    case 'size':
+      return compareNullable(
+        usage.get(a.email)?.used_bytes,
+        usage.get(b.email)?.used_bytes,
+        (x, y) => x - y
+      );
     case 'quota':
       return compareNullable(quotaSize(a.quota), quotaSize(b.quota), (x, y) => x - y);
   }
@@ -67,6 +79,7 @@ export class Mailboxes {
   private readonly router = inject(Router);
 
   protected readonly eventValue = eventValue;
+  protected readonly formatBytes = formatBytes;
 
   protected onQuotaFilter(event: Event): void {
     this.quotaFilter.set(eventValue(event) as QuotaFilter);
@@ -74,12 +87,15 @@ export class Mailboxes {
 
   protected readonly currentUser = this.auth.user;
   protected readonly mailboxes = signal<Mailbox[]>([]);
+  /** What each mailbox stores, by email; empty until Dovecot answered. */
+  protected readonly usage = signal<ReadonlyMap<string, MailboxUsage>>(new Map());
+  protected readonly usageLoading = signal(false);
   protected readonly query = signal('');
   protected readonly domainFilter = signal('');
   protected readonly quotaFilter = signal<QuotaFilter>('all');
   protected readonly sort = new TableSort<MailboxColumn>({
     key: 'mailboxes',
-    columns: ['email', 'quota'],
+    columns: ['email', 'size', 'quota'],
     column: 'email',
   });
   protected readonly domains = computed(() =>
@@ -94,7 +110,8 @@ export class Mailboxes {
         (quota === 'all' || (quota === 'limited') === (m.quota !== null)) &&
         matchesQuery(this.query(), m.email, m.quota)
     );
-    return this.sort.apply(rows, compareMailboxes);
+    const usage = this.usage();
+    return this.sort.apply(rows, (column, a, b) => compareMailboxes(usage, column, a, b));
   });
   /** Visible mailboxes by domain; the table sort applies inside each domain. */
   protected readonly groups = computed<DomainGroup[]>(() => {
@@ -113,6 +130,10 @@ export class Mailboxes {
   protected readonly loggingOut = signal(false);
   /** False when ENABLE_QUOTAS=0: a quota is stored but Dovecot never enforces it. */
   protected readonly quotasEnabled = signal(true);
+
+  private readonly contentAllowed = signal(false);
+  /** Reading the messages is for administrators, when MAILBOX_CONTENT_ENABLED is set. */
+  protected readonly contentEnabled = computed(() => this.contentAllowed() && this.auth.isAdmin());
 
   protected readonly successMessage = signal<Message | null>(null);
 
@@ -143,6 +164,7 @@ export class Mailboxes {
     // what is typed in it survive.
     this.loading.set(this.mailboxes().length === 0);
     this.loadError.set(null);
+    void this.loadUsage();
     try {
       this.mailboxes.set(await this.mailboxesService.list());
     } catch {
@@ -152,10 +174,25 @@ export class Mailboxes {
     }
   }
 
+  /** Read the sizes apart: Dovecot is slower than the list, which must not wait for it. */
+  private async loadUsage(): Promise<void> {
+    this.usageLoading.set(true);
+    try {
+      const { mailboxes } = await this.mailboxesService.usage();
+      this.usage.set(new Map(mailboxes.map(usage => [usage.email, usage])));
+    } catch {
+      this.usage.set(new Map());
+    } finally {
+      this.usageLoading.set(false);
+    }
+  }
+
   /** Read the toggles the warnings depend on; a failure just leaves them unstated. */
   private async loadFeatures(): Promise<void> {
     try {
-      this.quotasEnabled.set((await this.mailboxesService.features()).quotas_enabled);
+      const features = await this.mailboxesService.features();
+      this.quotasEnabled.set(features.quotas_enabled);
+      this.contentAllowed.set(features.content_enabled);
     } catch {
       this.quotasEnabled.set(true);
     }

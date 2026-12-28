@@ -86,7 +86,8 @@ async function audit(component: Type<unknown>): Promise<string[]> {
         provide: MailboxesService,
         useValue: {
           list: async () => [{ email: 'alice@example.com', domain: 'example.com', quota: '1G' }],
-          features: async () => ({ quotas_enabled: true }),
+          features: async () => ({ quotas_enabled: true, content_enabled: false }),
+          usage: async () => ({ mailboxes: [], total_used_bytes: 0, total_limit_bytes: null }),
         },
       },
     ],

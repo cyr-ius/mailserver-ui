@@ -8,6 +8,9 @@ import {
   Mailbox,
   MailboxCreateRequest,
   MailboxFeatures,
+  MailboxFolder,
+  MailboxMessage,
+  MailboxMessagePage,
   MailboxPasswordUpdateRequest,
   MailboxSieveScript,
   MailboxSieveScriptUpdateRequest,
@@ -109,6 +112,36 @@ export class MailboxesService {
   async deleteSieveScript(email: string): Promise<void> {
     await firstValueFrom(
       this.http.delete<void>(`/api/mailboxes/${encodeURIComponent(email)}/sieve`)
+    );
+  }
+
+  /** List the folders of a mail account (admin only, when enabled). */
+  async listFolders(email: string): Promise<MailboxFolder[]> {
+    return firstValueFrom(
+      this.http.get<MailboxFolder[]>(`/api/mailboxes/${encodeURIComponent(email)}/folders`)
+    );
+  }
+
+  /** List one page of the messages of a folder, the latest first. */
+  async listMessages(
+    email: string,
+    folder: string,
+    limit: number,
+    offset: number
+  ): Promise<MailboxMessagePage> {
+    return firstValueFrom(
+      this.http.get<MailboxMessagePage>(`/api/mailboxes/${encodeURIComponent(email)}/messages`, {
+        params: { folder, limit, offset },
+      })
+    );
+  }
+
+  /** Return one message as plain text, without marking it as read. */
+  async getMessage(email: string, folder: string, uid: number): Promise<MailboxMessage> {
+    return firstValueFrom(
+      this.http.get<MailboxMessage>(`/api/mailboxes/${encodeURIComponent(email)}/messages/${uid}`, {
+        params: { folder },
+      })
     );
   }
 }

@@ -4,35 +4,67 @@ Manages docker-mailserver mail accounts (``postfix-accounts.cf``), their quotas
 (``dovecot-quotas.cf``), their inbound aliases (``postfix-virtual.cf``) and their
 personal Sieve filter (``<email>.dovecot.sieve``), stored in the shared config
 volume. Every operation requires at least the ``mailbox_manager`` role.
+
+Reading the messages themselves is for administrators only, and only when
+``MAILBOX_CONTENT_ENABLED`` allows it.
 """
 
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Path, Query, Response, status
 from fastapi.concurrency import run_in_threadpool
 
 from ..auth import SessionUser
-from ..depends import AuditDep, PageDep, PathText, require_mailbox_manager
+from ..config import get_settings
+from ..depends import (
+    AuditDep,
+    PageDep,
+    PathText,
+    QueryText,
+    require_admin,
+    require_mailbox_manager,
+)
+from ..exceptions import ForbiddenException
 from ..models.mailbox_models import (
     Alias,
     AliasCreate,
     Mailbox,
     MailboxCreate,
     MailboxFeatures,
+    MailboxFolder,
+    MailboxMessage,
+    MailboxMessagePage,
     MailboxPasswordUpdate,
     MailboxSieveScript,
     MailboxSieveScriptUpdate,
     MailboxUsageSummary,
     QuotaUpdate,
 )
-from ..services import mailbox_service
+from ..services import mailbox_content_service, mailbox_service
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/mailboxes", tags=["mailboxes"])
 
 ManagerDep = Annotated[SessionUser, Depends(require_mailbox_manager)]
+
+
+def require_content_reader(
+    response: Response,
+    admin: Annotated[SessionUser, Depends(require_admin)],
+) -> SessionUser:
+    """Dependency enforcing an administrator, when reading messages is enabled.
+
+    The answer is private mail: no browser nor proxy may keep a copy.
+    """
+    if not get_settings().mailbox_content_enabled:
+        raise ForbiddenException("Reading mailbox content is disabled")
+    response.headers["Cache-Control"] = "no-store"
+    return admin
+
+
+ContentReaderDep = Annotated[SessionUser, Depends(require_content_reader)]
 
 
 # ── Accounts ──────────────────────────────────────────────────────────────────
@@ -180,3 +212,55 @@ async def delete_sieve_script(email: PathText, _manager: ManagerDep, audit: Audi
     """Remove the personal Sieve filter of a mail account (mailbox manager)."""
     await run_in_threadpool(mailbox_service.delete_sieve_script, email)
     await audit.record("mailserver", "mailbox.sieve.delete", target=email)
+
+
+# ── Content (read-only) ───────────────────────────────────────────────────────
+
+
+@router.get("/{email}/folders", response_model=list[MailboxFolder])
+async def list_folders(
+    email: PathText, _reader: ContentReaderDep, page: PageDep
+) -> list[MailboxFolder]:
+    """List the folders of a mail account (admin only, when enabled)."""
+    return page.apply(await run_in_threadpool(mailbox_content_service.list_folders, email))
+
+
+@router.get("/{email}/messages", response_model=MailboxMessagePage)
+async def list_messages(
+    email: PathText,
+    _reader: ContentReaderDep,
+    audit: AuditDep,
+    folder: QueryText = "INBOX",
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> MailboxMessagePage:
+    """List the messages of a folder, the latest first (admin only, when enabled)."""
+    result = await run_in_threadpool(
+        mailbox_content_service.list_messages, email, folder, limit=limit, offset=offset
+    )
+    await audit.record(
+        "mailserver", "mailbox.content.list", target=email, detail=f"Folder: {folder}"
+    )
+    return result
+
+
+@router.get("/{email}/messages/{uid}", response_model=MailboxMessage)
+async def get_message(
+    email: PathText,
+    uid: Annotated[int, Path(ge=1, le=2**32 - 1)],
+    _reader: ContentReaderDep,
+    audit: AuditDep,
+    folder: QueryText = "INBOX",
+) -> MailboxMessage:
+    """Return one message as plain text (admin only, when enabled).
+
+    The message is not marked as read.
+    """
+    result = await run_in_threadpool(mailbox_content_service.get_message, email, folder, uid)
+    await audit.record(
+        "mailserver",
+        "mailbox.content.read",
+        target=email,
+        detail=f"Folder: {folder}, message: {uid}",
+    )
+    return result

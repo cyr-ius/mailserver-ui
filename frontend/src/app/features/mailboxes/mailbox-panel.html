@@ -5,7 +5,7 @@
       role="tablist"
       [attr.aria-label]="'mailboxes.settingsOf' | t: { email: email() }"
     >
-      @for (tab of tabs; track tab.id) {
+      @for (tab of tabs(); track tab.id) {
         <li class="nav-item" role="presentation">
           <button
             type="button"
@@ -15,7 +15,7 @@
             [class.active]="activeTab() === tab.id"
             [attr.aria-selected]="activeTab() === tab.id"
             [attr.aria-controls]="'panel-' + tab.id + '-' + email()"
-            (click)="activeTab.set(tab.id)"
+            (click)="openTab(tab.id)"
           >
             <i class="bi me-1" [class]="tab.icon" aria-hidden="true"></i>
             {{ tab.label | t }}
@@ -62,4 +62,16 @@
   >
     <app-mailbox-sieve [email]="email()" (notify)="notify.emit($event)" />
   </div>
+  @if (contentEnabled()) {
+    <div
+      role="tabpanel"
+      [id]="'panel-content-' + email()"
+      [attr.aria-labelledby]="'tab-content-' + email()"
+      [hidden]="activeTab() !== 'content'"
+    >
+      @if (contentOpened()) {
+        <app-mailbox-content [email]="email()" />
+      }
+    </div>
+  }
 </div>

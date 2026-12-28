@@ -13,6 +13,7 @@ These Pydantic schemas describe the request/response shapes only; persistence is
 handled by :mod:`app.services.mailbox_service`.
 """
 
+from datetime import datetime
 from typing import Annotated
 
 from pydantic import BaseModel, EmailStr, Field
@@ -91,6 +92,57 @@ class MailboxFeatures(BaseModel):
     # False when ``ENABLE_QUOTAS=0``: a quota is stored in ``dovecot-quotas.cf``
     # but Dovecot never enforces it.
     quotas_enabled: bool = False
+    # True when ``MAILBOX_CONTENT_ENABLED`` lets administrators read the messages.
+    content_enabled: bool = False
+
+
+class MailboxFolder(BaseModel):
+    """One folder of a mail account."""
+
+    name: str
+    message_count: int
+    unseen_count: int
+    size_bytes: int
+
+
+class MailboxMessageSummary(BaseModel):
+    """One message in the list of a folder."""
+
+    uid: int
+    received_at: datetime | None
+    size_bytes: int
+    seen: bool
+    sender: str
+    subject: str
+
+
+class MailboxMessagePage(BaseModel):
+    """One page of the messages of a folder, the latest received first."""
+
+    # Messages in the whole folder.
+    total: int
+    messages: list[MailboxMessageSummary] = Field(default_factory=list)
+
+
+class MailboxAttachment(BaseModel):
+    """A file attached to a message; its content is never served."""
+
+    name: str
+    content_type: str
+
+
+class MailboxMessage(BaseModel):
+    """One message, reduced to plain text."""
+
+    uid: int
+    received_at: datetime | None
+    sender: str
+    recipients: str
+    subject: str
+    body: str
+    attachments: list[MailboxAttachment] = Field(default_factory=list)
+    # True when the message was too large to be read whole.
+    truncated: bool = False
 
 
 class Alias(BaseModel):

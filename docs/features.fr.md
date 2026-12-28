@@ -34,6 +34,9 @@
 - **Gestion des boîtes aux lettres** : création, réinitialisation du mot de passe
   et suppression des comptes docker-mailserver, avec quotas par boîte.
   Avec plusieurs domaines, la liste est groupée par domaine, en sections repliables.
+  La liste indique la taille de chaque boîte. Avec `MAILBOX_CONTENT_ENABLED=true`,
+  les administrateurs peuvent aussi lire les messages, en texte brut ; chaque accès
+  est audité.
 - **Administration du serveur de mail** : alias (système et regex), relais et
   exclusions, clés DKIM, enregistrements DNS, surcharges Postfix/Dovecot, scripts
   Sieve, règles SpamAssassin personnalisées et listes blanches Postgrey,

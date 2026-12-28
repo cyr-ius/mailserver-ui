@@ -24,14 +24,15 @@ pour la liste commentée).
 La gestion du serveur de mail est toujours active : il lui suffit d'un socket
 Docker joignable.
 
-| Variable                     | Défaut       | Description                                                  |
-| ---------------------------- | ------------ | ------------------------------------------------------------ |
-| `MAILSERVER_CONTAINER`       | `mailserver` | Nom (ou ID) du conteneur docker-mailserver.                  |
-| `MAILSERVER_COMMAND_TIMEOUT` | `30`         | Délai maximal (s) d'une commande `docker exec`.              |
-| `MAILSERVER_RESTART_TIMEOUT` | `120`        | Délai maximal (s) d'un `docker restart` du serveur de mail.  |
-| `MAILSERVER_LOG_LINES`       | `200`        | Dernières lignes du journal de mail renvoyées à l'interface. |
-| `MAILSERVER_STATS_HOURS`     | `24`         | Fenêtre de temps des statistiques du tableau de bord.        |
-| `MAILSERVER_STATS_LOG_LINES` | `20000`      | Lignes de journal lues pour établir ces statistiques.        |
+| Variable                     | Défaut       | Description                                                                                                                                                            |
+| ---------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MAILSERVER_CONTAINER`       | `mailserver` | Nom (ou ID) du conteneur docker-mailserver.                                                                                                                            |
+| `MAILSERVER_COMMAND_TIMEOUT` | `30`         | Délai maximal (s) d'une commande `docker exec`.                                                                                                                        |
+| `MAILSERVER_RESTART_TIMEOUT` | `120`        | Délai maximal (s) d'un `docker restart` du serveur de mail.                                                                                                            |
+| `MAILSERVER_LOG_LINES`       | `200`        | Dernières lignes du journal de mail renvoyées à l'interface.                                                                                                           |
+| `MAILSERVER_STATS_HOURS`     | `24`         | Fenêtre de temps des statistiques du tableau de bord.                                                                                                                  |
+| `MAILSERVER_STATS_LOG_LINES` | `20000`      | Lignes de journal lues pour établir ces statistiques.                                                                                                                  |
+| `MAILBOX_CONTENT_ENABLED`    | `false`      | Autorise les administrateurs à lire les messages des boîtes (lecture seule, chaque accès est audité). Correspondance privée : à n'activer que si vous y êtes autorisé. |
 
 Le client docker (`docker`) et le répertoire de configuration dans le conteneur
 du serveur de mail (`/tmp/docker-mailserver`) sont des constantes, pas des

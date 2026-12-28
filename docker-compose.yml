@@ -48,6 +48,8 @@ services:
     environment:
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
       - MAILSERVER_CONTAINER=${MAILSERVER_CONTAINER:-mailserver}
+      # Let administrators read the stored messages (private mail, see .env.example)
+      - MAILBOX_CONTENT_ENABLED=${MAILBOX_CONTENT_ENABLED:-false}
       # Docker API reached through the filtering proxy below, never the raw socket
       - DOCKER_HOST=tcp://docker-socket-proxy:2375
     ports:
