@@ -33,6 +33,7 @@ _KNOWN_PREFIXES = (
     "DATABASE_",
     "FAIL2BAN_",
     "LOG_LEVEL",
+    "MAILBOX_",
     "MAILSERVER_",
     "OIDC_",
     "PAT_",

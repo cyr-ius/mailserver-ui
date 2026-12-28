@@ -159,6 +159,11 @@
                   'mailboxes.email' | t
                 }}</app-sort-header>
               </th>
+              <th scope="col" [attr.aria-sort]="sort.aria('size')">
+                <app-sort-header [sort]="sort" column="size">{{
+                  'mailboxes.size' | t
+                }}</app-sort-header>
+              </th>
               <th scope="col" [attr.aria-sort]="sort.aria('quota')">
                 <app-sort-header [sort]="sort" column="quota">{{
                   'mailboxes.quota' | t
@@ -171,7 +176,7 @@
             @if (domains().length > 1) {
               <tbody>
                 <tr>
-                  <th scope="rowgroup" colspan="3" class="bg-body-tertiary">
+                  <th scope="rowgroup" colspan="4" class="bg-body-tertiary">
                     <button
                       type="button"
                       class="btn btn-sm btn-link p-0 text-reset text-decoration-none fw-semibold"
@@ -205,6 +210,32 @@
                 <tr>
                   <td class="fw-medium text-break">{{ m.email }}</td>
                   <td>
+                    @if (usage().get(m.email); as used) {
+                      <span class="text-nowrap">{{ formatBytes(used.used_bytes) }}</span>
+                      @if (used.percent !== null) {
+                        <span
+                          class="badge ms-1"
+                          [class.text-bg-danger]="used.percent >= 90"
+                          [class.text-bg-warning]="used.percent >= 75 && used.percent < 90"
+                          [class.text-bg-light]="used.percent < 75"
+                          [title]="'dashboard.quotaUsedBy' | t: { email: m.email }"
+                          >{{ used.percent }} %</span
+                        >
+                      }
+                      <div class="small text-body-secondary">
+                        {{ 'mailboxes.messageCount' | t: { count: used.message_count } }}
+                      </div>
+                    } @else if (usageLoading()) {
+                      <span class="placeholder-glow d-block" aria-hidden="true">
+                        <span class="placeholder col-6"></span>
+                      </span>
+                    } @else {
+                      <span class="text-body-secondary small">{{
+                        'mailboxes.sizeUnknown' | t
+                      }}</span>
+                    }
+                  </td>
+                  <td>
                     @if (m.quota) {
                       <span class="badge text-bg-light">{{ m.quota }}</span>
                     } @else {
@@ -213,6 +244,7 @@
                   </td>
                   <td class="text-end text-nowrap">
                     <button
+                      #manageButton
                       type="button"
                       class="btn btn-sm btn-outline-primary me-1"
                       (click)="toggleManage(m)"
@@ -241,12 +273,14 @@
                 </tr>
                 @if (managingEmail() === m.email) {
                   <tr>
-                    <td colspan="3" class="p-0">
+                    <td colspan="4" class="p-0">
                       <app-mailbox-panel
                         [email]="m.email"
                         [quota]="m.quota"
+                        [contentEnabled]="contentEnabled()"
                         (notify)="successMessage.set($event)"
                         (quotaSaved)="loadMailboxes()"
+                        (closed)="toggleManage(m); manageButton.focus()"
                       />
                     </td>
                   </tr>
@@ -256,7 +290,7 @@
           } @empty {
             <tbody>
               <tr>
-                <td colspan="3" class="text-center text-body-secondary py-4">
+                <td colspan="4" class="text-center text-body-secondary py-4">
                   {{
                     (mailboxes().length ? 'mailboxes.noMailboxMatches' : 'mailboxes.noMailboxes')
                       | t

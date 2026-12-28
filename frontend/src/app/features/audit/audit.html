@@ -24,13 +24,10 @@
       <form class="row g-2 align-items-end" (submit)="applyFilters(); $event.preventDefault()">
         <div class="col-12 col-md-3">
           <label for="audit-search" class="form-label small mb-1">{{ 'audit.search' | t }}</label>
-          <input
-            id="audit-search"
-            type="search"
-            class="form-control form-control-sm"
+          <app-search-input
+            inputId="audit-search"
             [placeholder]="'audit.actionTargetDetailAddress' | t"
-            [value]="search()"
-            (input)="search.set(eventValue($event))"
+            [(query)]="search"
           />
         </div>
         <div class="col-12 col-md-2">

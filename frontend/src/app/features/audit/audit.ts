@@ -18,6 +18,7 @@ import {
   categoryLabel,
 } from '../../core/audit.models';
 import { eventValue } from '../../shared/event-value';
+import { SearchInput } from '../../shared/search-input/search-input';
 import { SortHeader } from '../../shared/sort-header/sort-header';
 import { TableSort } from '../../shared/table-sort';
 import { LocalDatePipe, TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -28,7 +29,7 @@ const PAGE_SIZE = 50;
 /** Read-only view of the audit trail, with filters and paging. */
 @Component({
   selector: 'app-audit',
-  imports: [LocalDatePipe, SortHeader, TranslatePipe],
+  imports: [LocalDatePipe, SearchInput, SortHeader, TranslatePipe],
   templateUrl: './audit.html',
   styleUrl: './audit.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

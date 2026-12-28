@@ -5,6 +5,7 @@ argument or on stdin.
 """
 
 import subprocess
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -65,3 +66,11 @@ def test_a_failed_command_is_a_bad_gateway(
 
     with pytest.raises(BadGatewayException):
         container.run_in_container(["supervisorctl", "status"], timeout=5)
+
+
+def test_the_start_time_reported_by_docker_is_read_as_utc(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Docker prints nanoseconds, which a ``datetime`` cannot hold."""
+    run = _Recorder(stdout="2026-12-28T12:01:44.801205655Z\n")
+    monkeypatch.setattr(container.subprocess, "run", run)
+
+    assert container.started_at(timeout=5) == datetime(2026, 12, 28, 12, 1, 44, 801205, tzinfo=UTC)

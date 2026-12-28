@@ -77,6 +77,7 @@ that breaks one must not weaken its test: fix the change.
 | Every state-changing route is recorded in the audit trail, without any secret.                                                                 | `tests/test_routers.py`            |
 | A value cannot forge another line of a mailserver configuration file.                                                                          | `tests/test_mailserver_service.py` |
 | The initial administrator password is never generated at startup nor logged; only the CLI sets it.                                             | `tests/test_cli.py`                |
+| Mailbox messages are served only when `MAILBOX_CONTENT_ENABLED` is set, to administrators, and each access is audited.                         | `tests/test_mailboxes.py`          |
 | Services do not depend on FastAPI.                                                                                                             | `tests/test_audit_service.py`      |
 | An async route never calls a blocking service on the event loop.                                                                               | `tests/test_routers.py`            |
 | The Alembic revisions build exactly the schema of the models.                                                                                  | `tests/test_database.py`           |

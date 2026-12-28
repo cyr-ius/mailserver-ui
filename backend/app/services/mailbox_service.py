@@ -98,9 +98,19 @@ def _require_mailbox(address: str) -> None:
         raise NotFoundException("Mailbox", address)
 
 
+def existing_address(email: str) -> str:
+    """Return the normalised address of an account, raising when there is none."""
+    address = _normalise_email(email)
+    _require_mailbox(address)
+    return address
+
+
 def get_features() -> MailboxFeatures:
-    """Return the mailserver toggles bearing on mailbox management."""
-    return MailboxFeatures(quotas_enabled=mailserver_service.feature_enabled("ENABLE_QUOTAS"))
+    """Return the toggles bearing on mailbox management."""
+    return MailboxFeatures(
+        quotas_enabled=mailserver_service.feature_enabled("ENABLE_QUOTAS"),
+        content_enabled=get_settings().mailbox_content_enabled,
+    )
 
 
 def list_mailboxes() -> list[Mailbox]:
@@ -225,7 +235,13 @@ def get_usage() -> MailboxUsageSummary:
     maildir of its own, for one. ``postfix-accounts.cf`` is this app's source of
     truth, so those rows are dropped: the usage list must hold exactly the
     mailboxes :func:`list_mailboxes` returns, or the dashboard contradicts itself.
+
+    With ``ENABLE_QUOTAS=0`` Dovecot has no ``quota`` command: the sizes of the
+    folders are added up instead, and no account has a limit.
     """
+    if not mailserver_service.feature_enabled("ENABLE_QUOTAS"):
+        return _usage_from_folders()
+
     output = container.run_in_container(
         ["doveadm", "-f", "tab", "quota", "get", "-A"],
         timeout=get_settings().mailserver_command_timeout,
@@ -265,6 +281,28 @@ def get_usage() -> MailboxUsageSummary:
         total_limit_bytes=sum(u.limit_bytes or 0 for u in mailboxes)
         if every_account_capped
         else None,
+    )
+
+
+def _usage_from_folders() -> MailboxUsageSummary:
+    """Return the usage of every mail account as the sum of its folders."""
+    output = container.run_in_container(
+        ["doveadm", "-f", "tab", "mailbox", "status", "-A", "messages vsize", "*"],
+        timeout=get_settings().mailserver_command_timeout,
+    )
+    usages = {mailbox.email: MailboxUsage(email=mailbox.email) for mailbox in list_mailboxes()}
+    for line in output.splitlines()[1:]:  # Skip the header row.
+        fields = line.split("\t")
+        if len(fields) != 4:
+            continue
+        usage = usages.get(fields[0].strip().lower())
+        if usage is None:  # An alias or a stale maildir, not a mail account.
+            continue
+        usage.message_count += _parse_doveadm_amount(fields[2]) or 0
+        usage.used_bytes += _parse_doveadm_amount(fields[3]) or 0
+    mailboxes = sorted(usages.values(), key=lambda u: u.used_bytes, reverse=True)
+    return MailboxUsageSummary(
+        mailboxes=mailboxes, total_used_bytes=sum(u.used_bytes for u in mailboxes)
     )
 
 

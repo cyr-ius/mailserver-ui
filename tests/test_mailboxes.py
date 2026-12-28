@@ -8,7 +8,9 @@ import pytest
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from app.config import get_settings
 from app.models.audit_models import AuditLog
+from app.services import container
 
 from .conftest import TEST_PASSWORD, MakeUser, login_as
 from .fake_container import install_config_store
@@ -73,3 +75,38 @@ async def test_an_unknown_mailbox_is_not_found(
     response = await manager.request(method, path, json=body)
 
     assert response.status_code == expected
+
+
+async def test_messages_are_read_only_when_enabled_and_every_read_is_audited(
+    client: httpx.AsyncClient,
+    make_user: MakeUser,
+    session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    install_config_store(monkeypatch)["postfix-accounts.cf"] = "alice@example.com|hash\n"
+
+    def run(args: list[str], **_: object) -> bytes:
+        if "status" in args:
+            return b'[{"mailbox":"INBOX","messages":"1","unseen":"1","vsize":"9"}]'
+        if "json" in args:
+            return b"[]"
+        return b"date.received.unixtime: 1798460269\ntext:\nSubject: private\n\nhello\n"
+
+    monkeypatch.setattr(container, "read_command_output", run)
+    login_as(client, await make_user("root", "admin"))
+    urls = [f"/api/mailboxes/alice@example.com/{p}" for p in ("folders", "messages", "messages/7")]
+
+    assert [(await client.get(url)).status_code for url in urls] == [403, 403, 403]
+
+    monkeypatch.setattr(get_settings(), "mailbox_content_enabled", True)
+    responses = [await client.get(url) for url in urls]
+    assert [r.status_code for r in responses] == [200, 200, 200]
+    assert {r.headers["Cache-Control"] for r in responses} == {"no-store"}
+    assert responses[2].json()["body"] == "hello\n"
+
+    trail = (await session.exec(select(AuditLog).order_by(col(AuditLog.id)))).all()
+    assert [(e.actor, e.action, e.target) for e in trail] == [
+        ("root", "mailbox.content.list", "alice@example.com"),
+        ("root", "mailbox.content.read", "alice@example.com"),
+    ]
+    assert all("private" not in e.detail for e in trail)

@@ -1,0 +1,125 @@
+<p class="small text-body-secondary">
+  <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>
+  {{ 'mailboxes.contentNotice' | t }}
+</p>
+
+@if (error(); as msg) {
+  <div class="alert alert-danger py-2" role="alert">{{ msg | t }}</div>
+}
+
+@if (message(); as m) {
+  <button type="button" class="btn btn-sm btn-outline-secondary mb-3" (click)="message.set(null)">
+    <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
+    {{ 'mailboxes.backToMessages' | t }}
+  </button>
+  <h3 class="h6 text-break">{{ m.subject || ('mailboxes.noSubject' | t) }}</h3>
+  <dl class="row small mb-2">
+    <dt class="col-sm-2">{{ 'mailboxes.messageFrom' | t }}</dt>
+    <dd class="col-sm-10 mb-1 text-break">{{ m.sender || '—' }}</dd>
+    <dt class="col-sm-2">{{ 'mailboxes.messageTo' | t }}</dt>
+    <dd class="col-sm-10 mb-1 text-break">{{ m.recipients || '—' }}</dd>
+    <dt class="col-sm-2">{{ 'common.date' | t }}</dt>
+    <dd class="col-sm-10 mb-1">{{ (m.received_at | localDate: 'medium') ?? '—' }}</dd>
+    @if (m.attachments.length > 0) {
+      <dt class="col-sm-2">{{ 'mailboxes.attachments' | t }}</dt>
+      <dd class="col-sm-10 mb-1 text-break">
+        @for (file of m.attachments; track $index) {
+          <span class="badge text-bg-secondary text-wrap me-1">
+            <i class="bi bi-paperclip" aria-hidden="true"></i>
+            {{ file.name || file.content_type }}
+          </span>
+        }
+      </dd>
+    }
+  </dl>
+  @if (m.truncated) {
+    <div class="alert alert-warning py-2" role="alert">{{ 'mailboxes.messageCut' | t }}</div>
+  }
+  <!-- Plain text only: a message never brings its own markup or remote images. -->
+  <pre
+    class="message-body border rounded bg-body p-3 mb-0"
+    tabindex="0"
+    role="region"
+    [attr.aria-label]="'mailboxes.messageText' | t"
+    >{{ m.body || ('mailboxes.emptyMessage' | t) }}</pre>
+} @else {
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    <select
+      class="form-select form-select-sm w-auto mw-100"
+      [attr.aria-label]="'mailboxes.folder' | t"
+      [disabled]="loading() || folders().length === 0"
+      (change)="onFolder($event)"
+    >
+      @for (f of folders(); track f.name) {
+        <option [value]="f.name" [selected]="f.name === folder()">
+          {{ f.name }} ({{ f.message_count }}) — {{ formatBytes(f.size_bytes) }}
+        </option>
+      }
+    </select>
+    <button
+      type="button"
+      class="btn btn-sm btn-outline-secondary"
+      [disabled]="loading()"
+      (click)="refresh()"
+    >
+      @if (loading()) {
+        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+      } @else {
+        <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>
+      }
+      {{ 'common.refresh' | t }}
+    </button>
+  </div>
+
+  @if (messages().length > 0) {
+    <div class="list-group">
+      @for (m of messages(); track m.uid) {
+        <button
+          type="button"
+          class="list-group-item list-group-item-action py-2"
+          [disabled]="loading()"
+          (click)="openMessage(m.uid)"
+        >
+          <span class="d-flex justify-content-between gap-3 small text-body-secondary">
+            <span class="text-truncate">{{ m.sender || '—' }}</span>
+            <span class="text-nowrap">
+              {{ m.received_at | localDate: 'short' }} · {{ formatBytes(m.size_bytes) }}
+            </span>
+          </span>
+          <span class="d-block text-truncate" [class.fw-semibold]="!m.seen">
+            @if (!m.seen) {
+              <span class="visually-hidden">{{ 'mailboxes.unread' | t }}</span>
+            }
+            {{ m.subject || ('mailboxes.noSubject' | t) }}
+          </span>
+        </button>
+      }
+    </div>
+  } @else if (!loading() && !error()) {
+    <p class="text-body-secondary small mb-0">{{ 'mailboxes.noMessages' | t }}</p>
+  }
+
+  @if (pageCount() > 1) {
+    <div class="d-flex justify-content-end align-items-center gap-2 mt-2">
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        [disabled]="loading() || page() === 0"
+        (click)="goToPage(page() - 1)"
+      >
+        {{ 'audit.previous' | t }}
+      </button>
+      <span class="small text-body-secondary">
+        {{ 'audit.page' | t: { page: page() + 1, pageCount: pageCount() } }}
+      </span>
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        [disabled]="loading() || page() + 1 >= pageCount()"
+        (click)="goToPage(page() + 1)"
+      >
+        {{ 'audit.next' | t }}
+      </button>
+    </div>
+  }
+}

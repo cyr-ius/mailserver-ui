@@ -113,6 +113,12 @@ class Settings(BaseSettings):
     # can overflow this window; the endpoint reports how many lines it read.
     mailserver_stats_log_lines: int = 20000
 
+    # ── Mailbox content ───────────────────────────────────────────────────────
+    # Let administrators read the messages stored in the mailboxes. Off by
+    # default and not editable in the UI: private mail is at stake, so the choice
+    # belongs to whoever deploys the application. Every read is audited.
+    mailbox_content_enabled: bool = False
+
     # ── Fail2ban (docker-mailserver) ──────────────────────────────────────────
     # Fail2ban lives inside the mailserver container and cannot be driven through
     # the shared config files, so it is managed with ``docker exec`` too. Whether

@@ -1,0 +1,16 @@
+/* Some browsers draw their own cross: keep only ours, the same everywhere. */
+input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* Keep the text clear of the cross. */
+.clearable {
+  padding-right: 1.75rem;
+}
+
+.clear {
+  /* Above the focused field, which Bootstrap raises to 5 in an input group. */
+  z-index: 6;
+  padding: 0.5rem;
+  font-size: 0.625rem;
+}

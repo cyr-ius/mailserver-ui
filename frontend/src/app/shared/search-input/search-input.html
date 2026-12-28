@@ -1,0 +1,25 @@
+<div class="input-group input-group-sm">
+  <span class="input-group-text">
+    <i class="bi bi-search" aria-hidden="true"></i>
+  </span>
+  <input
+    #field
+    type="search"
+    class="form-control"
+    [class.clearable]="query()"
+    [attr.id]="inputId()"
+    [placeholder]="placeholder()"
+    [attr.aria-label]="label()"
+    [value]="query()"
+    (input)="query.set(eventValue($event))"
+  />
+</div>
+@if (query()) {
+  <button
+    type="button"
+    class="btn-close clear position-absolute top-50 end-0 translate-middle-y"
+    [attr.aria-label]="'common.clearSearch' | t"
+    [title]="'common.clearSearch' | t"
+    (click)="clear()"
+  ></button>
+}

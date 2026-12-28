@@ -23,14 +23,15 @@ for the annotated list).
 
 Mailserver management is always on: all it needs is a reachable Docker socket.
 
-| Variable                     | Default      | Description                                          |
-| ---------------------------- | ------------ | ---------------------------------------------------- |
-| `MAILSERVER_CONTAINER`       | `mailserver` | Name (or ID) of the docker-mailserver container.     |
-| `MAILSERVER_COMMAND_TIMEOUT` | `30`         | Timeout (s) of a single `docker exec` command.       |
-| `MAILSERVER_RESTART_TIMEOUT` | `120`        | Timeout (s) of a `docker restart` of the mailserver. |
-| `MAILSERVER_LOG_LINES`       | `200`        | Trailing mail log lines returned by the log view.    |
-| `MAILSERVER_STATS_HOURS`     | `24`         | Time window covered by the dashboard statistics.     |
-| `MAILSERVER_STATS_LOG_LINES` | `20000`      | Log lines scanned to build those statistics.         |
+| Variable                     | Default      | Description                                                                                                                                     |
+| ---------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MAILSERVER_CONTAINER`       | `mailserver` | Name (or ID) of the docker-mailserver container.                                                                                                |
+| `MAILSERVER_COMMAND_TIMEOUT` | `30`         | Timeout (s) of a single `docker exec` command.                                                                                                  |
+| `MAILSERVER_RESTART_TIMEOUT` | `120`        | Timeout (s) of a `docker restart` of the mailserver.                                                                                            |
+| `MAILSERVER_LOG_LINES`       | `200`        | Trailing mail log lines returned by the log view.                                                                                               |
+| `MAILSERVER_STATS_HOURS`     | `24`         | Time window covered by the dashboard statistics.                                                                                                |
+| `MAILSERVER_STATS_LOG_LINES` | `20000`      | Log lines scanned to build those statistics.                                                                                                    |
+| `MAILBOX_CONTENT_ENABLED`    | `false`      | Let administrators read the messages in the mailboxes (read-only, every access is audited). Private mail: enable it only if you are allowed to. |
 
 The docker CLI (`docker`) and the config directory inside the mailserver
 container (`/tmp/docker-mailserver`) are constants, not settings.

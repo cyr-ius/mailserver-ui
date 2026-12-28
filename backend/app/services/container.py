@@ -13,8 +13,10 @@ passed as positional arguments or streamed on stdin — never interpolated into
 the script string — so nothing reaches a shell for evaluation.
 """
 
+import base64
 import logging
 import subprocess
+from datetime import datetime
 
 from ..config import DOCKER_BINARY, MAILSERVER_CONFIG_DIR, get_settings
 from ..exceptions import BadGatewayException
@@ -89,6 +91,19 @@ def run_in_container(args: list[str], *, timeout: int, check: bool = True) -> st
     return _docker_exec(args, timeout=timeout, check=check)
 
 
+def read_command_output(args: list[str], *, timeout: int, max_bytes: int) -> bytes:
+    """Run a command in the container and return at most ``max_bytes`` of its raw output.
+
+    For output that may be large or in any encoding, such as mail: it is cut
+    inside the container and carried in Base64. The exit status of the command
+    is lost in the pipe, so the caller must check what it gets.
+    """
+    script = 'max=$1; shift; "$@" | head -c "$max" | base64 -w0'
+    return base64.b64decode(
+        _docker_exec(["sh", "-c", script, "sh", str(max_bytes), *args], timeout=timeout)
+    )
+
+
 def restart_container(*, timeout: int) -> None:
     """Restart the mailserver container and block until it is running again.
 
@@ -98,6 +113,25 @@ def restart_container(*, timeout: int) -> None:
     has finished initialising.
     """
     _run_docker([DOCKER_BINARY, "restart", get_settings().mailserver_container], timeout=timeout)
+
+
+def started_at(*, timeout: int) -> datetime:
+    """Return when the mailserver container last started, whoever started it."""
+    out = _run_docker(
+        [
+            DOCKER_BINARY,
+            "container",
+            "inspect",
+            "--format",
+            "{{.State.StartedAt}}",
+            get_settings().mailserver_container,
+        ],
+        timeout=timeout,
+    ).strip()
+    try:
+        return datetime.fromisoformat(out)
+    except ValueError as exc:
+        raise BadGatewayException("Docker returned an invalid container start time.") from exc
 
 
 # ── Config files inside the container ─────────────────────────────────────────

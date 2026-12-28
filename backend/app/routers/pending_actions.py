@@ -27,7 +27,11 @@ AdminDep = Annotated[SessionUser, Depends(require_admin)]
 
 @router.get("", response_model=PendingActionsSummary)
 async def list_pending_actions(session: SessionDep, _admin: AdminDep) -> PendingActionsSummary:
-    """Return every pending action, most recently changed first (admin only)."""
+    """Return every pending action, most recently changed first (admin only).
+
+    Those a restart made outside this application already applied are dropped first.
+    """
+    await pending_action_service.clear_applied(session)
     return await pending_action_service.summary(session)
 
 

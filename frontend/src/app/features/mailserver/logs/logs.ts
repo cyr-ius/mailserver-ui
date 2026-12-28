@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Message } from '../../../core/i18n/i18n.service';
 import { LocalDatePipe, TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { MailserverService } from '../../../core/mailserver.service';
+import { SearchInput } from '../../../shared/search-input/search-input';
 import { TableSort, compareText } from '../../../shared/table-sort';
 import { mailserverErrorMessage } from '../../../shared/mailserver-error';
 
@@ -62,7 +63,7 @@ function parseLogLine(raw: string): MailLogEntry {
 /** Trailing lines of the mailserver mail log. */
 @Component({
   selector: 'app-mailserver-logs',
-  imports: [LocalDatePipe, TranslatePipe],
+  imports: [LocalDatePipe, SearchInput, TranslatePipe],
   templateUrl: './logs.html',
   styleUrl: './logs.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -123,9 +124,5 @@ export class Logs {
 
   protected onProductFilter(event: Event): void {
     this.productFilter.set((event.target as HTMLSelectElement).value);
-  }
-
-  protected onFilterInput(event: Event): void {
-    this.filter.set((event.target as HTMLInputElement).value);
   }
 }

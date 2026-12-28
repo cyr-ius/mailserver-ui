@@ -49,6 +49,46 @@ export interface MailboxUsageSummary {
 export interface MailboxFeatures {
   /** False when ENABLE_QUOTAS=0: a quota is stored but Dovecot never enforces it. */
   quotas_enabled: boolean;
+  /** True when MAILBOX_CONTENT_ENABLED lets administrators read the messages. */
+  content_enabled: boolean;
+}
+
+/** One folder of a mail account. */
+export interface MailboxFolder {
+  name: string;
+  message_count: number;
+  unseen_count: number;
+  size_bytes: number;
+}
+
+/** One message in the list of a folder. */
+export interface MailboxMessageSummary {
+  uid: number;
+  received_at: string | null;
+  size_bytes: number;
+  seen: boolean;
+  sender: string;
+  subject: string;
+}
+
+/** One page of a folder, the latest message first. */
+export interface MailboxMessagePage {
+  /** Messages in the whole folder. */
+  total: number;
+  messages: MailboxMessageSummary[];
+}
+
+/** One message, reduced to plain text by the API. */
+export interface MailboxMessage {
+  uid: number;
+  received_at: string | null;
+  sender: string;
+  recipients: string;
+  subject: string;
+  body: string;
+  attachments: { name: string; content_type: string }[];
+  /** True when the message was too large to be read whole. */
+  truncated: boolean;
 }
 
 /** An alias address forwarding to a mailbox. */
