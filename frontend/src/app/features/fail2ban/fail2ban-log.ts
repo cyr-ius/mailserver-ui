@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 
 import { LocalDatePipe, TranslatePipe } from '../../core/i18n/translate.pipe';
 import { eventValue } from '../../shared/event-value';
+import { SearchInput } from '../../shared/search-input/search-input';
 import { Fail2banStore } from './fail2ban.store';
 
 /** "Log" tab: the trailing lines of the fail2ban log, parsed, searchable and sortable. */
 @Component({
   selector: 'app-fail2ban-log',
-  imports: [LocalDatePipe, TranslatePipe],
+  imports: [LocalDatePipe, SearchInput, TranslatePipe],
   templateUrl: './fail2ban-log.html',
   styleUrl: './fail2ban-log.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

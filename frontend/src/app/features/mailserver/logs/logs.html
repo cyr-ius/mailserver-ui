@@ -31,20 +31,12 @@
     <div class="text-center text-body-secondary py-4">{{ 'logs.empty' | t }}</div>
   } @else {
     <div class="d-flex align-items-center gap-2 mb-2">
-      <div class="input-group input-group-sm flex-grow-1 mail-log-search">
-        <span class="input-group-text" id="log-search-icon">
-          <i class="bi bi-search" aria-hidden="true"></i>
-        </span>
-        <input
-          type="search"
-          class="form-control"
-          [placeholder]="'common.searchLog' | t"
-          [attr.aria-label]="'logs.search' | t"
-          aria-describedby="log-search-icon"
-          [value]="filter()"
-          (input)="onFilterInput($event)"
-        />
-      </div>
+      <app-search-input
+        class="flex-grow-1 mail-log-search"
+        [label]="'logs.search' | t"
+        [placeholder]="'common.searchLog' | t"
+        [(query)]="filter"
+      />
       <select
         class="form-select form-select-sm w-auto"
         [attr.aria-label]="'logs.filterByProduct' | t"

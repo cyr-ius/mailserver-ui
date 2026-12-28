@@ -12,20 +12,12 @@
   </div>
 } @else {
   <div class="d-flex align-items-center gap-2 mb-2">
-    <div class="input-group input-group-sm flex-grow-1 fail2ban-log-search">
-      <span class="input-group-text" id="log-search-icon">
-        <i class="bi bi-search" aria-hidden="true"></i>
-      </span>
-      <input
-        type="search"
-        class="form-control"
-        [placeholder]="'common.searchLog' | t"
-        [attr.aria-label]="'fail2ban.searchTheFail2banLog' | t"
-        aria-describedby="log-search-icon"
-        [value]="store.logFilter()"
-        (input)="store.logFilter.set(eventValue($event))"
-      />
-    </div>
+    <app-search-input
+      class="flex-grow-1 fail2ban-log-search"
+      [label]="'fail2ban.searchTheFail2banLog' | t"
+      [placeholder]="'common.searchLog' | t"
+      [(query)]="store.logFilter"
+    />
     <select
       class="form-select form-select-sm w-auto"
       [attr.aria-label]="'fail2ban.filterByLevel' | t"
