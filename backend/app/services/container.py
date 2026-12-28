@@ -16,6 +16,7 @@ the script string — so nothing reaches a shell for evaluation.
 import base64
 import logging
 import subprocess
+from datetime import datetime
 
 from ..config import DOCKER_BINARY, MAILSERVER_CONFIG_DIR, get_settings
 from ..exceptions import BadGatewayException
@@ -112,6 +113,25 @@ def restart_container(*, timeout: int) -> None:
     has finished initialising.
     """
     _run_docker([DOCKER_BINARY, "restart", get_settings().mailserver_container], timeout=timeout)
+
+
+def started_at(*, timeout: int) -> datetime:
+    """Return when the mailserver container last started, whoever started it."""
+    out = _run_docker(
+        [
+            DOCKER_BINARY,
+            "container",
+            "inspect",
+            "--format",
+            "{{.State.StartedAt}}",
+            get_settings().mailserver_container,
+        ],
+        timeout=timeout,
+    ).strip()
+    try:
+        return datetime.fromisoformat(out)
+    except ValueError as exc:
+        raise BadGatewayException("Docker returned an invalid container start time.") from exc
 
 
 # ── Config files inside the container ─────────────────────────────────────────
